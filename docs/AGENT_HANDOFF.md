@@ -1,6 +1,7 @@
 # Agent Handoff — persistent development context
 
-> Read this first. Then `docs/ARCHITECTURE.md`, `docs/KNOWN_ISSUES.md`,
+> Read this first. `docs/DESIGN.md` is the complete self-contained design
+> (every rule, number, save format and asset definition). Then `docs/ARCHITECTURE.md`, `docs/KNOWN_ISSUES.md`,
 > `docs/DEVELOPMENT_ROADMAP.md`. Update the **State** and **Dev log** sections
 > at the end of every working session and commit them.
 
@@ -93,6 +94,14 @@ python3 scripts/gen-config-doc.py config-dump > docs/CONFIGURATION.md
 ```
 
 ## Dev log (newest first)
+
+### 2026-12-13 — design doc (Claude Code, cloud)
+- Added `docs/DESIGN.md`: self-contained design + rebuild-from-scratch spec for
+  handing to other AIs. Appendices generated from the repo (config keys with
+  `Validate()` ranges, `/zombieconfig` names, block/item/entity JSON, recipes,
+  lang, patch, modinfo). Regenerate the appendices if assets/config change.
+- Fixed a stale `SpawnMinDistance` description (claimed dormant wakes keep it
+  from every player; that was the removed dead wake path).
 
 ### 2026-11-24 — live /zombieconfig, quick start (Claude Code, cloud)
 - Owner: hold the merge; add missing short names, live config apply, and an

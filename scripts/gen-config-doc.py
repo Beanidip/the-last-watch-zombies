@@ -68,7 +68,7 @@ D = {
     "zombiepopdailyaddlimit": "NEW ambient zombies per zone per sunset cycle, shared by all players in the zone. Dormant wakes in a zone start only once this is spent. 0 disables ambient creation.",
     "DormantPopulationCap": "Global cap on stored dormant zombies for natural additions (expiry, seeds, death-Alpha fallback). /zombieween bypasses it.",
     "SpawnMaxLightLevel": "Max MaxTimeOfDayLight (sun+block light) at feet and head, inclusive, for ambient/dormant/death-Alpha placement. 0–31.",
-    "SpawnMinDistance": "Minimum horizontal spawn distance from the player (20–96). Dormant wakes also keep this from every player.",
+    "SpawnMinDistance": "Minimum horizontal distance from the player a spawn or dormant wake is centred on (20–96). Other players only need SpawnMinimumOtherPlayerDistance.",
     "SpawnMaxDistance": "Maximum horizontal spawn distance (clipped to the player's zone).",
     "SpawnAlphaOnPlayerDeath": "Spawn an Alpha 12–16 blocks from a player's death site after they respawn (falls back to a dormant Alpha).",
     "SpawnMinimumOtherPlayerDistance": "Spawns keep at least this distance from every other online player. 2–64.",

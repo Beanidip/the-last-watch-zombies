@@ -105,6 +105,7 @@ Output: `dist/thelastwatchzombies_2.0.10.zip`. Details are in
 
 ## Documentation
 
+[Design doc (complete, rebuild-level)](docs/DESIGN.md) ·
 [Architecture](docs/ARCHITECTURE.md) ·
 [Features](docs/FEATURES.md) ·
 [Population system](docs/POPULATION_SYSTEM.md) ·

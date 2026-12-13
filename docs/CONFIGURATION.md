@@ -52,7 +52,7 @@ bash scripts/refresh-config-files.sh vs-server
 | `AmbientSpawnChancePerSecond` | main | `0.3` | A | Per occupied zone, chance per second of one NEW ambient spawn attempt. |
 | `zombiepopdailyaddlimit` | main | `5` | A | NEW ambient zombies per zone per sunset cycle, shared by all players in the zone. Dormant wakes in a zone start only once this is spent. 0 disables ambient creation. |
 | `SpawnMaxLightLevel` | main | `12` | A | Max MaxTimeOfDayLight (sun+block light) at feet and head, inclusive, for ambient/dormant/death-Alpha placement. 0–31. |
-| `SpawnMinDistance` | main | `20` | A | Minimum horizontal spawn distance from the player (20–96). Dormant wakes also keep this from every player. |
+| `SpawnMinDistance` | main | `20` | A | Minimum horizontal distance from the player a spawn or dormant wake is centred on (20–96). Other players only need SpawnMinimumOtherPlayerDistance. |
 | `SpawnMaxDistance` | main | `48` | A | Maximum horizontal spawn distance (clipped to the player's zone). |
 | `SpawnMinimumOtherPlayerDistance` | advanced | `12` | A | Spawns keep at least this distance from every other online player. 2–64. |
 | `SpawnPositionAttempts` | advanced | `64` | A | Candidate columns per placement attempt (8–256). |
