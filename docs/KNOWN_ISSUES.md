@@ -33,7 +33,7 @@ perf risk), Low (cosmetic, diagnostics, docs).
 | 10 | Per-ground-storage 2 s tick listener for bait detection | Performance | Confirmed (code) | Medium (large servers) | #5 | Fixed 2.0.10 |
 | 11 | Sunset industry scan (~304k block reads per zone) on main thread | Performance | Confirmed (code) | Medium (many players) | #9 | Fixed 2.0.10 |
 | 12 | Unbounded explored-zone ledger and `/zombieween` pool growth | Performance/persistence | Confirmed (code) | Medium (large worlds) | #8, #9 | Open |
-| 13 | Opening horde wave at 17:55 may be blocked by daylight | Horde | Plausible | Low–Medium | #4, #9 | Open |
+| 13 | Opening horde wave at 17:55 may be blocked by daylight | Horde | Plausible | Low–Medium | #4, #9 | Fixed 2.1 |
 | 14 | Prey detection ignores walls; sneaking never loses an acquired target | AI | Design question | Low | roadmap M4 | Open |
 | 15 | Client funeral-mask durability uses client's local config | Equipment | Confirmed (code) | Low | #10 | Open |
 | 16 | Static Harmony instance shared by client and server sides | Compatibility | Plausible | Low | — | Open |
@@ -230,6 +230,10 @@ RNG draw per dormant individual. Needs measurement (see `TESTING.md` stress
 plan) before large public events.
 
 ### 13. Opening horde wave in daylight
+
+**Fixed in 2.1:** `HordeSpawnIgnoreSunLight` (on) makes horde waves check only
+block light, so twilight no longer blocks the 17:55 wave; torch-lit areas
+remain protected. Covered by `EcologyRegression.HordeLight`. Not verified in game.
 
 Scheduled hordes begin at 17:55. With `HordeSpawnIgnoreLightLevel=false` and
 `SpawnMaxLightLevel=12`, outdoor `MaxTimeOfDayLight` at 17:55 may exceed 12 so

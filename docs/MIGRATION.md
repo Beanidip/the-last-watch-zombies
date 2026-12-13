@@ -54,6 +54,16 @@ Score → attraction **radius (zone rings)** via `AttractionTierRadius`:
 | ≥ 0.65 | 8 |
 | ≥ 0.90 | 10 |
 
+### Zone noise (2.1)
+
+Each zone also carries an event-driven `NoiseScore` (saved, `LastWatchSave` v9):
++0.002 per block a player places, +0.003 per block a player breaks, +0.08 per
+bell ring, capped at `ZoneMaxNoiseScore` (0.35). Zones with noise are scoring
+candidates; the noise is added to the zone's attraction score at the daily roll
+and then multiplied by `ZoneNoiseDecayMultiplier` (0.5; values below 0.01
+become 0). Bells ring after the roll, so a ring counts toward the next sunset.
+No world scans: only existing place/break events and bell announcements.
+
 ## 3. Pit bonfires (independent lure)
 
 A lit bonfire books its fuel stack count for the upcoming roll at ignition
@@ -102,6 +112,15 @@ validation fails nothing moves and an error is logged).
 * **Big bonfire** (12 stacks) 3 rings away: 0.72/√3 ≈ 0.42 per zombie per night,
   and the bonfire's own zone keeps everything it has.
 
+### Alpha-led packs (2.1)
+
+Planning is done per origin zone (`PlanZoneMigration`). Dormant Alphas roll
+first; each Alpha that moves pulls up to `AlphaMigrationPackSize` (5) dormant
+normals from the same zone (its own chunk first, keeping each source chunk's
+height band) along the same step to the same landing chunk. The remaining
+normals then roll independently. The pack only adds transfers to the same
+atomic transaction, so validation and conservation are unchanged.
+
 ## 5. Watchtower bells
 
 After a committed migration, for every zone with a bell (only loaded bells
@@ -115,7 +134,12 @@ ring; a loaded position that is no longer a bell is removed):
 
 Players within `ZoneBellRangeZones` (1) zone rings hear the sound and get a
 chat message. A global chat line announces the total moved if
-`ZoneMigrationChatAnnouncement` is on.
+`ZoneMigrationChatAnnouncement` is on. Each ring adds noise to the bell's zone.
+
+**Inspection (2.1):** right-clicking a bell (2 s per-player cooldown) gives a
+qualitative reading of the bell's zone (quiet, restless, gathering, overrun) and
+the direction of the heaviest adjacent zone, read from the dormant pool — no
+raw numbers.
 
 ## 6. How players influence migration
 

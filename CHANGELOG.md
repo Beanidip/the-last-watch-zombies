@@ -4,6 +4,60 @@ All notable changes to The Last Watch Zombies. Gameplay versions follow
 `modinfo.json`. Repository-only changes (docs, tooling, CI) are listed under
 the version they were made against and do not change the packaged gameplay.
 
+## [2.1.0] — unreleased (branch `feature/2.1-counterplay-ecology`)
+
+Gameplay / counterplay
+- **Offline infection grace** (`InfectionPauseWhileOffline`, on, main,
+  `/zombieconfig infectionpauseoffline`): server-only player attribute
+  `seventhnight-infection-last-seen-day` updated each infection tick and on
+  disconnect; on login the infection, first-dose and last-dose days shift by the
+  time spent offline and the Traits-tab deadlines are republished immediately.
+  Cleared on cure and respawn.
+- **Horde twilight fix** (`HordeSpawnIgnoreSunLight`, on, main,
+  `/zombieconfig hordeignoresunlight`): horde waves check block light only, so
+  the 17:55 opening wave is no longer blocked by twilight; torches still protect.
+- **Dormant-first wakes** (`DormantWakeBeforeAmbient`, on, main,
+  `/zombieconfig dormantfirst`): zones wake stored zombies before creating new
+  ambient ones. Off restores ambient-first.
+- **Screamer wind-up** (`ScreamerWindupSeconds` 2, advanced): the Screamer
+  stands still after its scream; killing it during the wind-up cancels all 10
+  summons. 0 = instant.
+- **Bloater reinforcement strip** (`BloaterReinforcementDamage` 30, main,
+  `/zombieconfig bloaterreinforcementdamage`; `BloaterReinforcementRadius` 3,
+  advanced): a Bloater's real death removes reinforcement strength in a sphere,
+  preserving owners/groups, never breaking blocks, respecting claims,
+  block entities and `ProtectReinforcedBlocks`.
+- **Zone noise** (`ZoneMaxNoiseScore` 0.35, `ZoneNoiseDecayMultiplier` 0.5,
+  advanced): player block placing/breaking and bell rings raise a zone's
+  attraction at the next sunset roll, then decay. `LastWatchSave` v9 adds
+  `NoiseScore` (v1–9 load; unknown versions still fail closed).
+- **Alpha-led migration packs** (`AlphaMigrationPackSize` 5, advanced): a
+  migrating dormant Alpha takes up to 5 dormant normals from its zone along the
+  same step. Same atomic transaction and conservation checks.
+- **Bell inspection:** right-click a watchtower bell for a qualitative reading
+  of the dead nearby and the direction of the heaviest adjacent zone (new block
+  class `SeventhNightWatchtowerBell`; block code unchanged).
+
+Assets / lang
+- Removed the orphaned Alpha funeral mask lang entries (the item does not exist).
+- Rot Covered Tunic description now says it is made with 16 raw Rot.
+- Rot Concentrate description now matches the recipe: all four pot slots with
+  equal Rot; 1 Rot per slot (4 total) per concentrate (6 per slot brews 6).
+  (`portionSizeLitres` only applies to liquids and has no effect on Rot.)
+- New `blockdesc-watchtowerbell`.
+
+Internals / tooling
+- `ReinforcementWear` + `IReinforcementAccess`: one owner-preserving wear rule for
+  sieges and Bloaters (siege behaviour unchanged).
+- `scripts/gen-design-appendices.py` regenerates `docs/DESIGN.md` appendices;
+  part of `scripts/refresh-config-files.sh` and its CI drift check.
+- `validate-assets.py` checks the bell class, orphaned mask keys and the
+  tunic/concentrate descriptions against their recipes.
+- 1,992 regression assertions (89 new: `tests/EcologyRegression.cs`,
+  `VariantRegression.RunCounterplay`); new tests mutation-checked.
+
+Not verified in a running game or dedicated server.
+
 ## [2.0.10] — unreleased (branch `fix/2.0.10-stability`)
 
 Gameplay

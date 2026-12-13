@@ -7,12 +7,16 @@
 > Numeric defaults and asset definitions in the appendices are generated from
 > the repository; the narrative was written from the source code.
 >
-> **Snapshot:** version **2.0.10** (unreleased) on branch
-> `fix/2.0.10-stability` of https://github.com/Beanidip/the-last-watch-zombies
-> (2026-12). `main` still carries 2.0.9 gameplay. Author: **Beani**. License: MIT.
+> **Snapshot:** version **2.1.0** (unreleased) on branch
+> `feature/2.1-counterplay-ecology` (built on `fix/2.0.10-stability`) of
+> https://github.com/Beanidip/the-last-watch-zombies (2026-12). `main` still
+> carries 2.0.9 gameplay. 2.1 additions (offline infection grace, horde
+> block-light rule, dormant-first wakes, Screamer wind-up, Bloater reinforcement
+> strip, zone noise, Alpha-led packs, bell inspection) are verified by tests
+> only, not yet in game. Author: **Beani**. License: MIT.
 > The author has confirmed in game: rusty-gear loot, the 2-day cure window,
 > horsetail-poultice recipe, Traits-tab display and the single infection
-> message. Everything else is verified by code reading and 1,903 automated
+> message. Everything else is verified by code reading and 1,992 automated
 > assertions, not by long multiplayer play.
 
 ---
@@ -96,10 +100,10 @@ you thought you had cleared. Every seventh night, they come in force.
 | Time scale | Loop |
 |---|---|
 | Seconds | Zombie notices you (32 blocks), pursues, bites; you fight, sneak or flee. Stuck zombies batter walls. |
-| One night | Each occupied zone spawns up to 5 fresh zombies in the dark (light ≤ 12), then wakes its stored (dormant) zombies in small batches. |
+| One night | Each occupied zone first wakes its stored (dormant) zombies in small batches, then — once none are waiting — spawns up to 5 fresh zombies in the dark (light ≤ 12). |
 | Each sunset (18:00) | Migration roll: stored zombies drift between zones toward attraction; bells ring; daily quotas reset. |
 | Every 7th night | Horde: raven cry at 17:55, 10 real minutes of waves scaled to player count; zombies hit harder at walls and open doors. |
-| Days | Infection clock: 2 days to start the cure, 7 days until death if untreated, 6 daily doses to cure. |
+| Days | Infection clock (paused while you are offline): 2 days to start the cure, 7 days until death if untreated, 6 daily doses to cure. |
 | Weeks | Settlements grow louder (paths, strongholds, industry); populations concentrate around them; bonfires and masks become strategic. |
 
 ---
@@ -142,8 +146,8 @@ Key consequences:
   count is added to the pool at its current chunk (if the pool is under its cap;
   otherwise it simply vanishes).
 * Dormant zombies leave the pool only by **reactivation** near a Survival
-  player in their zone, at night, after that zone's 5 fresh zombies for the
-  night have spawned.
+  player in their zone, at night. By default (`DormantWakeBeforeAmbient`)
+  they wake **before** any fresh ambient zombies are created in that zone.
 
 ### 3.3 Population flow
 
@@ -155,12 +159,12 @@ Key consequences:
                                        ▼
                                ACTIVE ZOMBIES ──── killed ──► corpse (30 s) ► loot, gone
                                   │    ▲
-           idle 300 s, no player  │    │ reactivation (night, zone ambient quota spent,
+           idle 300 s, no player  │    │ reactivation (night, before ambient by default,
            within 64 blocks       ▼    │  3/zone & 8 global per 5 s, same placement rules)
                                DORMANT POOL ◄── trader seed (10, once/zone)
                                   │    ▲   ◄── /snseed, /zombieween, death-Alpha fallback
                      sunset       │    │
-                     migration ───┘────┘ (counts move ≤1 zone, 2 during hordes)
+                     migration ───┘────┘ (counts move ≤1 zone, 2 during hordes; Alphas lead packs)
 ```
 
 ---
@@ -208,7 +212,11 @@ spawn fails (the slot/count is not consumed).
   (melee 0.25 dmg every 1.5 s, seek players within 15) that dies after 20
   simulated seconds (`lastwatchtemporaryswarm` behavior). Zombies never target bees.
 * **Screamer** — on first clear sight of a target within 16 blocks, plays a
-  scream (48-block range) and arms **10** summons with a 60 s retry window.
+  scream (48-block range) and stands still for a **wind-up** of
+  `ScreamerWindupSeconds` (2; ticked every 0.5 s, frozen while spawns are
+  paused; saved as `lastwatch-scream-windup-remaining`). Killing it during the
+  wind-up arms **no** summons. If it survives, it arms **10** summons with a
+  60 s retry window (0 s wind-up = the pre-2.1 instant behaviour).
   Each 0.5 s step tries one summon: an ordinary zombie (never a special, so no
   chains) 4–10 blocks away, needs solid ground, room, unclaimed land, no living
   agent in the spot, active cap free, global budget 4/s. Summons ignore
@@ -218,7 +226,13 @@ spawn fails (the slot/count is not consumed).
   within `BloaterBurstRadius` (4) with a clear line takes `BloaterBurstDamage`
   (4) poison damage and gets "rot poison" for `BloaterPoisonSeconds` (10) at
   `BloaterPoisonDamagePerSecond` (0.5). Rot poison is separate from infection
-  and is cleared on respawn. No block damage.
+  and is cleared on respawn. **Reinforcement strip (2.1):** every reinforced
+  block within a sphere of `BloaterReinforcementRadius` (3) loses
+  `BloaterReinforcementDamage` (30) strength, re-applied under the original
+  owner and group (unknown owner → unchanged); at 0 only the reinforcement is
+  cleared — blocks are never broken. Skipped entirely if
+  `ProtectReinforcedBlocks`, `!BlockBreakingEnabled` or damage 0; per block it
+  uses the siege protection filter (claims, block entities, protected codes).
 
 ### 4.2 AI (per zombie, server side)
 
@@ -294,8 +308,8 @@ nights; plus `AmbientSpawnRequiresNight` (on) for new ambient zombies.
 
 Algorithm per tick:
 1. Collect online Survival players in **dimension 0**; group them by zone.
-2. If below the active cap: for each occupied zone (random order) that still has
-   ambient slots (`zombiepopdailyaddlimit` 5 per zone per sunset cycle, shared
+2. If below the active cap: for each occupied zone (random order) that is not
+   waiting for dormant wakes (dormant-first, §4.4) and still has ambient slots (`zombiepopdailyaddlimit` 5 per zone per sunset cycle, shared
    by everyone in the zone) and is not in placement backoff: roll
    `p = 1 − (1 − AmbientSpawnChancePerSecond)^dt` (0.30/s). On success pick a
    random player in the zone and run **placement** (below). A successful spawn
@@ -317,6 +331,11 @@ heights (±8 for hordes), within 32 blocks of the player's Y:
   ≤ `SpawnMaxLightLevel` (12), unless horde + `HordeSpawnIgnoreLightLevel`;
 * no living zombie within 1 block horizontally / 2 vertically;
 * every online player ≥ `SpawnMinimumOtherPlayerDistance` (12) away.
+
+Light rule (`Rules.GetSpawnLightMode`): ambient spawns and dormant wakes check
+`MaxTimeOfDayLight`; horde waves check **only block light** when
+`HordeSpawnIgnoreSunLight` (on), so twilight at 17:55 never blocks a wave while
+torch-lit areas still do; `HordeSpawnIgnoreLightLevel` ignores light entirely.
 
 **Spawn** (`Spawn`): refuse if paused or at `MaxActiveZombies` (250, 0 =
 unlimited; "active" = alive and loaded, tracked by an O(1) ID set maintained by
@@ -345,14 +364,19 @@ despawns are ignored (the entity stays in its chunk save).
 
 **Reactivation** (core tick, every `DormantWakeIntervalSeconds` 5 s, only if
 below the active cap): for each zone with an online Survival player (dimension
-0, random order) that has dormant counts, **zero remaining ambient slots**, an
-unspent daily wake limit (`DormantReactivationPerZonePerDay`, 0 = unlimited)
+0, random order) that has dormant counts, an unspent daily wake limit (`DormantReactivationPerZonePerDay`, 0 = unlimited)
 and no backoff: try up to `DormantWakeBatchSize` (3) wakes, bounded globally by
 `DormantMaxTotalWakesPerPass` (8) per pass, failures included; stop the zone on
 the first failure. Each try uses the same placement as ambient spawning; on a
 valid site take one count from the first non-empty chunk of that zone (Alpha
 first), `Spawn` it (variant re-rolled; Alpha stays Alpha), and **only after a
 successful spawn** decrement the count and record the wake.
+
+**Ordering:** with `DormantWakeBeforeAmbient` (on, 2.1 default) a zone wakes
+dormant zombies without waiting for its ambient quota, and creates **no new
+ambient zombies while it still has dormant ones to wake** (unless its daily
+wake cap is hit). Off = legacy ambient-first: wakes start only after the zone's
+5 ambient slots are spent.
 
 **Invariants:** counts never negative (validated on load, decremented only
 after success); failed wakes never lose population; the running total
@@ -382,6 +406,7 @@ strongholds, settlement, a Survival player at sunset, industry, or livestock):
 | Forge block entity near the surface (8 below to 24 above heightmap) in loaded chunks | +0.08 |
 | Active charcoal pit block entity | +0.10 |
 | Anvil block entity | +0.06 |
+| Zone noise (2.1, event-driven, max `ZoneMaxNoiseScore` 0.35) | +0.002 per block a player places, +0.003 per block a player breaks, +0.08 per bell ring; added to the score at the roll, then ×`ZoneNoiseDecayMultiplier` (0.5), <0.01 → 0 |
 
 Industry is only scanned in zones with a Survival player or a stronghold, by
 enumerating the block entities of the zone's loaded chunks.
@@ -398,11 +423,15 @@ stacks for today has **no outbound migration**; 6/9/12 stacks lure from 1/2/3 ri
 * each bonfire lure in range: `min(0.85, 0.02 + 0.70) / √d`.
 `chanceToMove = min(0.85, max(0.02, strongest single influence))`.
 
-**Per dormant individual:** with probability `chanceToMove`, pick a goal by
-weight; "stay" does nothing; otherwise move **one zone step** toward the goal
-(**two** if a horde is active), landing in a random chunk column of the
-destination zone, same height band. All moves form one atomic transaction
-(validated before any debit; conservation checked after).
+**Per dormant individual** (planned per origin zone by
+`LastWatchZones.PlanZoneMigration`): with probability `chanceToMove`, pick a
+goal by weight; "stay" does nothing; otherwise move **one zone step** toward the
+goal (**two** if a horde is active), landing in a random chunk column of the
+destination zone, same height band. **Alphas roll first:** each Alpha that
+moves pulls up to `AlphaMigrationPackSize` (5) dormant normals from its zone
+(its own chunk first) to the same landing chunk; the remaining normals then
+roll independently. All moves form one atomic transaction (validated before
+any debit; conservation checked after).
 
 **Bells** (after a committed migration, loaded bells only): 3 rings if the
 bell's zone holds more than `ZoneBellOverrunThreshold` (30) dormant, 2 if
@@ -443,8 +472,8 @@ night counts as done.
 * Opening wave: per Survival player in dimension 0, random
   `HordeInitialMinZombiesPerPlayer (3) … HordeWaveMaxZombiesPerPlayer (5)` fresh
   zombies, 20–48 blocks away (golden-angle radial search, not clipped to zones,
-  ±8 heights), obeying active cap, light (unless overridden) and claims (unless
-  overridden), **not** spending ambient quotas. Shortfalls are retried every
+  ±8 heights), obeying active cap, **block light only** by default (sun and
+  twilight ignored, §4.3) and claims (unless overridden), **not** spending ambient quotas. Shortfalls are retried every
   `HordeInitialRetrySeconds` (10) for up to 120 s.
 * Existing zombies within 28 blocks of a player moan once.
 * Waves every `HordeWaveIntervalSeconds` (180): `HordeWaveMin (1) … Max (5)` per player.
@@ -477,6 +506,15 @@ server stalls capped at 10 ticks).
   — so any course started inside the window can always be finished on schedule
   with one interval of slack. Reaching it kills the player ("turned"). If
   `InfectionFatalEnabled` is off, infection never kills.
+
+**Offline grace (2.1, `InfectionPauseWhileOffline` on):** while infected, the
+server-only attribute `seventhnight-infection-last-seen-day` is updated every
+1 s tick and on disconnect. On login (`PlayerReady`, or the first infection tick
+of the session if that comes first) the offline time `now − lastSeen` is added
+to the infection day, first-dose day and last-dose day, `lastSeen` becomes
+`now`, and the Traits-tab deadlines are republished at once. Applied once per
+session. Cleared on cure and respawn. Off = the calendar keeps running while
+players are away.
 
 **Taking the cure** (right-click Mycobiotic Cure; server decides): not infected
 → message, not consumed; past fatal deadline → dies; first dose after the start
@@ -556,8 +594,13 @@ if `SiegeEnabled` and `BlockBreakingEnabled`:
 
 #### 4.9.2 Watchtower bell
 
-`watchtowerbell` (3 copper ingots + 2 sticks). Records its position; rings after
-migrations (§4.5). Shown on the admin map count.
+`watchtowerbell` (3 copper ingots + 2 sticks), class `SeventhNightWatchtowerBell`.
+Records its position; rings after migrations (§4.5), each ring adding zone
+noise. **Right-click** (2 s per-player cooldown) gives a diegetic reading read
+straight from the dormant pool (`DormantInZone`, no world scan): own zone
+quiet / restless / gathering (≥ threshold/3) / overrun (≥
+`ZoneBellOverrunThreshold`), plus the compass direction and level of the
+heaviest adjacent zone — never raw numbers.
 
 #### 4.9.3 Pit bonfire
 
@@ -690,11 +733,13 @@ transaction), `Zombie` (+ partials `ZombieVariants.cs`, `ZombiePalisadeTrap.cs`,
 `WatchZone`, `ZombieMaskService`, `RotCoveredTunicService`, `RotTunicVisuals`,
 `BlockPitBonfire`/`BlockEntityPitBonfire`, `ItemInfectionCure`,
 `TemporaryZombieSwarm`, `CompatibilityHooks` (Harmony), `InfectionTrait`,
-`PopulationContracts` (interfaces). ~6,250 lines of C# in 24 files.
+`PopulationContracts` (interfaces), `ReinforcementWear` (+ `IReinforcementAccess`,
+shared owner-preserving wear for sieges and Bloaters), `BlockWatchtowerBell` /
+`BellReport` (bell inspection). ~6,600 lines of C# in 26 files.
 
 Registered classes: entity `SeventhNightZombie`; entity behavior
 `lastwatchtemporaryswarm`; item `SeventhNightInfectionCure`; block
-`SeventhNightPitBonfire`; block entity `SeventhNightPitBonfireBE`; BE behavior
+`SeventhNightPitBonfire`, `SeventhNightWatchtowerBell`; block entity `SeventhNightPitBonfireBE`; BE behavior
 `LastWatchRotBait` (attached to vanilla ground storage by a JSON patch).
 
 ### 5.2 Timers and event hooks
@@ -740,7 +785,7 @@ sunset; bait = events; active cap is O(1).
 | Key | Format |
 |---|---|
 | `seventhnightzombies-dormant-population-v1` | UTF-8 JSON `{"Version":2,"Chunks":[{"Dimension":0,"X":cx,"Y":cy,"Z":cz,"Normal":n,"Alpha":n}]}` (older snapshots may also carry `"AwaitDeparture":false`, ignored). Load accepts Version 1–2; rejects null, negative or duplicate chunks (throws → server shuts down, no save). |
-| `seventhnightzombies-lastwatch-zones-v1` | UTF-8 JSON `LastWatchSave` (6.2), written with `DefaultValueHandling.IgnoreAndPopulate`; Version 1–8 accepted (v<4 bonfire migration, v<5 roll-schedule migration). Same corruption policy. |
+| `seventhnightzombies-lastwatch-zones-v1` | UTF-8 JSON `LastWatchSave` (6.2), written with `DefaultValueHandling.IgnoreAndPopulate`; **Version 9** written, 1–9 accepted (v<4 bonfire migration, v<5 roll-schedule migration, v9 adds `NoiseScore`). Unknown versions fail closed. |
 | `thelastwatch-stake-timers` | JSON list `[{"X","Y","Z","Dimension","Code","Remaining"}]` (Remaining clamped 0–30) |
 | `seventhnight-day-origin` | 8 bytes, little-endian double |
 | `seventhnight-last-natural-horde-night` | 8 bytes, long |
@@ -749,19 +794,19 @@ sunset; bait = events; active cap is O(1).
 ### 6.2 `LastWatchSave` JSON
 
 ```json
-{ "Version": 8, "LastDailyRoll": 123,
+{ "Version": 9, "LastDailyRoll": 123,
   "Zones": [ { "Dimension": 0, "X": 1, "Z": -2,
       "AmbientPopulationAddedToday": 0, "DormantReactivatedToday": 0,
       "AmbientPopulationAddedByPlayer": { "<playerUid>": 2 },
       "PlayerDeaths": 0, "StonePaths": 40, "PermanentSettlement": true,
-      "TraderPopulationSeeded": false,
+      "TraderPopulationSeeded": false, "NoiseScore": 0.12,
       "Bells":      [ { "X": 0, "Y": 0, "Z": 0, "Dimension": 0 } ],
       "Strongholds":[ { "X": 0, "Y": 0, "Z": 0, "Dimension": 0, "StrongholdStrength": 300 } ],
       "Bonfires":   [ { "X": 0, "Y": 0, "Z": 0, "Dimension": 0, "BonfireBurnUntilHours": 0.0, "BonfireFuelStacks": 0 } ],
       "BonfireDailyRecords": [ { "Day": 41, "PeakFuelStacks": 9 } ] } ],
   "ExploredZones": [ { "Dimension": 0, "X": 1, "Z": -2 } ] }
 ```
-Empty collections are omitted. Zones are pruned unless they hold something
+Empty collections and a zero `NoiseScore` are omitted. Zones are pruned unless they hold something
 worth saving. Strongholds saved without strength load as copper (50).
 
 ### 6.3 Entity / player attributes
@@ -775,6 +820,7 @@ worth saving. Strongholds saved without strength load as copper (50).
 | `seventhnight-last-cure-dose-day` | watched | double | last dose day |
 | `seventhnight-first-cure-dose-day` | watched | double | first dose day (estimated for old saves from last dose − (doses−1)·interval) |
 | `seventhnight-infection-fatal-day`, `-cure-start-by-day`, `-cure-next-dose-day`, `-cure-doses-required` | watched | double/int | Traits-tab display (−1 = n/a) |
+| `seventhnight-infection-last-seen-day` | player server-only | double | last calendar day the infected player was online (offline grace) |
 | `seventhnight-quiet-bandage` | watched | bool | mute pain sounds |
 | `seventhnightzombies-active-mask-tier` | watched | int | 1 while mask camouflage active |
 | `seventhnightzombies-rot-tunic-damage-remaining` / `-damage-timer` | server-only | float/double | tunic sickness |
@@ -786,7 +832,7 @@ worth saving. Strongholds saved without strength load as copper (50).
 | `seventhnight-horde-spawn` | zombie watched | bool | spawned by a horde |
 | `seventhnight-npc-interest-started/-used/-expired` | zombie watched | bool/double/bool | NPC attention window |
 | `thelastwatch-palisade-trap-seconds` | zombie server-only | double | stake hold remaining |
-| `lastwatch-ability-cooldown`, `lastwatch-scream-used/-remaining/-retry-seconds`, `lastwatch-burst-used` | zombie | mixed | variant abilities |
+| `lastwatch-ability-cooldown`, `lastwatch-scream-used/-remaining/-retry-seconds/-windup-remaining`, `lastwatch-burst-used` | zombie | mixed | variant abilities |
 | `lastwatch-swarm-age` | bee entity | double | swarm lifetime |
 | `psychedelic` | player watched | float | vanilla mushroom visual channel |
 
@@ -894,7 +940,7 @@ csproj `<Version>`.
   downloads the official dedicated server (SHA-256 pinned) — never commit game
   assemblies. Windows: `BUILD-WINDOWS.ps1` / `TEST-WINDOWS.ps1` against a game install.
 * Tests: `tests/Regression.csproj` console program compiling `src/**` directly;
-  1,903 assertions. Pure rules are tested directly; server paths through a
+  1,992 assertions. Pure rules are tested directly; server paths through a
   `DispatchProxy` fake server API (`Fake.Make<T>`, `Fixture` in
   `tests/VariantRegression.cs`, zombies built with `GetUninitializedObject`).
   Not covered: real pathfinding, chunk loading, networking, rendering, full
@@ -958,8 +1004,7 @@ in this document.
 4. Large explored worlds: the explored-zone ledger is unbounded and
    `/zombieween` can create a very large dormant pool; `/lastwatch` and map
    snapshots copy the whole pool.
-5. Opening horde waves at 17:55 may be blocked by daylight (light ≤ 12) and
-   rely on the 2-minute retries.
+5. (Resolved in 2.1 by `HordeSpawnIgnoreSunLight`: horde waves ignore sun/twilight.)
 6. Detection ignores walls; sneaking never breaks an existing pursuit.
 7. Client mask durability display uses the client's local config.
 8. `DetectionRange` cannot be configured below 32.
@@ -975,8 +1020,12 @@ in this document.
   risk/reward, but iron (300) can make bases near-immune outside hordes.
 * Bonfires are the only player tool to *move* hordes; masks are the only way to
   hide presence at sunset.
-* Infection after 7 days with a 2-day start window is harsh on players who log
-  off (the calendar keeps running while they are away).
+* Infection deadlines pause offline (2.1), which removes log-off deaths but
+  also lets a player "freeze" an infection by logging out; admins can turn
+  `InfectionPauseWhileOffline` off for hardcore servers.
+* Dormant-first wakes make a zone's population return before any new zombies
+  appear, so heavily migrated-to settlements feel busy quickly; ambient-first
+  can be restored with `/zombieconfig dormantfirst off`.
 * Variant identity is lost in dormancy (a stored Grabber may return as a Zombie).
 
 ---
@@ -1038,6 +1087,9 @@ clamps (expressions refer to other keys).
 | `BloaterRotDrop` | main | `32` | 1 – 64 | Extra rot dropped when a Bloater dies (on top of normal corpse loot). Range 1–64. |
 | `BloaterPoisonSeconds` | main | `10.0` | 0 – 60 | Duration of the lingering rot poison (cleared on respawn). Range 0–60. |
 | `BloaterPoisonDamagePerSecond` | main | `0.5` | 0 – 5 | Lingering poison damage per real second. Range 0–5. |
+| `BloaterReinforcementDamage` | main | `30` | 0 – 300 | Reinforcement strength a Bloater's real death removes from each reinforced block within BloaterReinforcementRadius (owner/group kept; at 0 strength only the reinforcement is cleared — blocks are never broken). Respects claims, block entities, ProtectReinforcedBlocks and BlockBreakingEnabled. 0 disables. |
+| `BloaterReinforcementRadius` | advanced | `3` | 1 – 8 | Sphere radius (blocks) of the Bloater reinforcement strip. |
+| `ScreamerWindupSeconds` | advanced | `2.0` | 0 – 10 | Seconds a Screamer stands still telegraphing after its scream before the 10 summons arm; killing it during the wind-up cancels them. 0 = instant (pre-2.1). |
 
 #### Spawning, light and time
 
@@ -1072,6 +1124,7 @@ clamps (expressions refer to other keys).
 | `ZombiePresenceCheckSeconds` | main | `10.0` | 2 – 60 | How often each idle zombie re-checks nearby players (shared 5 s snapshot). Range 2–60. |
 | `DormantPopulationCap` | main | `250` | 0 – 1000000 | Global cap on stored dormant zombies for natural additions (expiry, seeds, death-Alpha fallback). /zombieween bypasses it. |
 | `DormantReactivationPerZonePerDay` | main | `0` | 0 – 10000 | Max dormant wakes per zone per cycle (0 = unlimited). |
+| `DormantWakeBeforeAmbient` | main | `true` | on/off | Dormant-first: an occupied zone wakes its stored zombies before creating new ambient ones (no new ambient spawns there while dormant zombies wait, unless the daily wake cap is hit). Off = legacy ambient-first order. |
 | `DormantWakeBatchSize` | main | `3` | 1 – 16 | Max wake attempts per zone per pass (failures count). 1–16. |
 | `DormantWakeIntervalSeconds` | main | `5.0` | 1 – 60 | Seconds between wake passes. 1–60. |
 | `DormantMaxTotalWakesPerPass` | advanced | `8` | 1 – 32 | Max wake attempts per pass across all zones. 1–32. |
@@ -1108,6 +1161,9 @@ clamps (expressions refer to other keys).
 | `ZoneBellOverrunThreshold` | main | `30` | 0 – 10000 | Dormant count in a bell zone that triggers three rings. |
 | `ZoneMigrationChatAnnouncement` | main | `true` | on/off | Server-wide chat line after each migration that moved zombies. |
 | `LastWatchVerboseLogging` | advanced | `false` | on/off | Log a line after each migration. |
+| `ZoneMaxNoiseScore` | advanced | `0.35` | 0 – 1 | Cap on a zone's event-driven noise (+0.002 per block placed, +0.003 per block broken by a player, +0.08 per bell ring), added to its sunset attraction score. |
+| `ZoneNoiseDecayMultiplier` | advanced | `0.5` | 0 – 1 | Noise is multiplied by this after each daily roll (below 0.01 becomes 0). |
+| `AlphaMigrationPackSize` | advanced | `5` | 0 – 20 | Dormant normals each migrating Alpha pulls from its zone along the same step to the same landing chunk. 0 disables packs. |
 
 #### Seventh-night hordes
 
@@ -1124,6 +1180,7 @@ clamps (expressions refer to other keys).
 | `HordeInitialRetrySeconds` | main | `10.0` | 2 – 60 | Retry interval for a short opening wave. |
 | `HordeInitialRetryWindowSeconds` | main | `120.0` | HordeInitialRetrySeconds – 600 | How long opening-wave retries continue. |
 | `HordeSpawnIgnoreLightLevel` | main | `false` | on/off | Let horde waves ignore the light limit. |
+| `HordeSpawnIgnoreSunLight` | main | `true` | on/off | Horde waves check only block light (torches, lanterns) against SpawnMaxLightLevel, ignoring sunlight/twilight, so the 17:55 opening wave appears while lit areas stay protected. Ignored when HordeSpawnIgnoreLightLevel is on. |
 | `HordeSpawnsInClaims` | main | `false` | on/off | Let horde waves spawn inside land claims (claims still protect blocks). |
 | `HordeMigrationMaxZoneSteps` | main | `2` | 1 – 2 | Zone steps a migrant may take when a horde is active at the roll (1–2). |
 | `HordeDetectionRange` | main | `80.0` | 4 – 128 | Detection radius while a horde is active. |
@@ -1144,6 +1201,7 @@ clamps (expressions refer to other keys).
 | `CureDosesRequired` | main | `6` | 1 – 10 | Mycobiotic Cure doses needed. Each accepted dose also heals 20 HP. |
 | `CureDoseIntervalDays` | main | `1.0` | 0.05 – 30 | Minimum in-game days between doses. |
 | `CureStartWindowDays` | main | `2.0` | 0.05 – InfectionFatalDays | In-game days after infection within which the FIRST dose must be taken (later first doses are refused; ignored when InfectionFatalEnabled is false). A course started in time can always finish: while treated, the fatal deadline is max(infection + InfectionFatalDays, first dose + CureDosesRequired × CureDoseIntervalDays). 0.05–InfectionFatalDays. |
+| `InfectionPauseWhileOffline` | main | `true` | on/off | Infection deadlines pause while the player is offline: on login the infection, first-dose and last-dose days shift forward by the in-game time spent away (tracked in the server-only attribute seventhnight-infection-last-seen-day). |
 | `TreatedInfectionTickSeconds` | main | `20.0` | InfectionTickSeconds – 180 | Poison tick interval after the first dose (≥ InfectionTickSeconds). |
 | `CurePsychedelicEnabled` | main | `true` | on/off | Visual 'psychedelic' strength 0.4→2.0 across the course of doses. |
 
@@ -1249,7 +1307,7 @@ clamps (expressions refer to other keys).
 
 ## Appendix B — `/zombieconfig` short names
 
-`grabberchance`→`GrabberSpawnChance`, `hivechance`→`HiveSpawnChance`, `screamerchance`→`ScreamerSpawnChance`, `bloaterchance`→`BloaterSpawnChance`, `leapcooldown`→`GrabberLeapCooldownSeconds`, `beecooldown`→`HiveBeeCooldownSeconds`, `diagnostics`→`PerformanceDiagnostics`, `ambientlimit`→`ZombiePopDailyAddLimit`, `dormantpopulationcap`→`DormantPopulationCap`, `despawndelay`→`ZombieIdleDespawnSeconds`, `npcinterest`→`NpcTraderInterestSeconds`, `nightonly`→`AmbientSpawnRequiresNight`, `strictnightonly`→`ZombieSpawnNightOnly`, `hordeonly`→`ZombieSpawnHordeNightOnly`, `activecap`→`MaxActiveZombies`, `blockbreaking`→`BlockBreakingEnabled`, `blockbreakinterval`→`BlockBreakIntervalSeconds`, `blockbreakchance`→`BlockBreakChance`, `nonhordereinforcementdamage`→`NonHordeBlockReinforcementDamage`, `hordereinforcementdamage`→`HordeBlockReinforcementDamage`, `protectreinforced`→`ProtectReinforcedBlocks`, `spawnchance`→`AmbientSpawnChancePerSecond`, `spawnlight`→`SpawnMaxLightLevel`, `spawnmindistance`→`SpawnMinDistance`, `spawnmaxdistance`→`SpawnMaxDistance`, `hordedays`→`HordeEveryDays`, `hordeduration`→`HordeDurationSeconds`, `hordewaveinterval`→`HordeWaveIntervalSeconds`, `hordewavemin`→`HordeWaveMinZombiesPerPlayer`, `hordewavemax`→`HordeWaveMaxZombiesPerPlayer`, `routebudget`→`AiRouteRequestsPerSecond`, `scanbudget`→`AiPreyScansPerSecond`, `scaninterval`→`AiPreyScanIntervalSeconds`, `lastseen`→`ZombieLostTargetPursuitSeconds`, `keepaliverange`→`ZombieKeepActiveRadiusBlocks`, `stayactive`→`ZombieStayActiveNearPlayers`, `wakebatch`→`DormantWakeBatchSize`, `wakeinterval`→`DormantWakeIntervalSeconds`, `wakeglobalbatch`→`DormantMaxTotalWakesPerPass`, `dormantreactivation`→`DormantReactivationPerZonePerDay`, `migrationhour`→`ZoneMigrationHour`, `migrationchance`→`ZoneBaseDailyMigrationChance`, `migrationmaxchance`→`ZoneMaxDailyMigrationChance`, `strongholdbonus`→`ZoneStrongholdBonus`, `playerbonus`→`ZonePlayerPresenceBonus`, `bonfirebonus`→`ZoneBonfireAttractionBonus`, `migrationannounce`→`ZoneMigrationChatAnnouncement`, `fatality`→`InfectionFatalEnabled`, `fataldays`→`InfectionFatalDays`, `curestartwindow`→`CureStartWindowDays`, `rustygears`→`CorpseRustyGears`, `protectclaims`→`ProtectClaims`, `normalhits`→`NormalHitsToInfect`, `alphahits`→`AlphaHitsToInfect`, `curedoses`→`CureDosesRequired`, `doseinterval`→`CureDoseIntervalDays`, `attackdamage`→`AttackDamage`, `detectionrange`→`DetectionRange`, `hordeblockbreakchance`→`HordeBlockBreakChance`, `deathalpha`→`SpawnAlphaOnPlayerDeath`
+`grabberchance`→`GrabberSpawnChance`, `hivechance`→`HiveSpawnChance`, `screamerchance`→`ScreamerSpawnChance`, `bloaterchance`→`BloaterSpawnChance`, `leapcooldown`→`GrabberLeapCooldownSeconds`, `beecooldown`→`HiveBeeCooldownSeconds`, `diagnostics`→`PerformanceDiagnostics`, `ambientlimit`→`ZombiePopDailyAddLimit`, `dormantpopulationcap`→`DormantPopulationCap`, `despawndelay`→`ZombieIdleDespawnSeconds`, `npcinterest`→`NpcTraderInterestSeconds`, `nightonly`→`AmbientSpawnRequiresNight`, `strictnightonly`→`ZombieSpawnNightOnly`, `hordeonly`→`ZombieSpawnHordeNightOnly`, `activecap`→`MaxActiveZombies`, `blockbreaking`→`BlockBreakingEnabled`, `blockbreakinterval`→`BlockBreakIntervalSeconds`, `blockbreakchance`→`BlockBreakChance`, `nonhordereinforcementdamage`→`NonHordeBlockReinforcementDamage`, `hordereinforcementdamage`→`HordeBlockReinforcementDamage`, `protectreinforced`→`ProtectReinforcedBlocks`, `spawnchance`→`AmbientSpawnChancePerSecond`, `spawnlight`→`SpawnMaxLightLevel`, `spawnmindistance`→`SpawnMinDistance`, `spawnmaxdistance`→`SpawnMaxDistance`, `hordedays`→`HordeEveryDays`, `hordeduration`→`HordeDurationSeconds`, `hordewaveinterval`→`HordeWaveIntervalSeconds`, `hordewavemin`→`HordeWaveMinZombiesPerPlayer`, `hordewavemax`→`HordeWaveMaxZombiesPerPlayer`, `routebudget`→`AiRouteRequestsPerSecond`, `scanbudget`→`AiPreyScansPerSecond`, `scaninterval`→`AiPreyScanIntervalSeconds`, `lastseen`→`ZombieLostTargetPursuitSeconds`, `keepaliverange`→`ZombieKeepActiveRadiusBlocks`, `stayactive`→`ZombieStayActiveNearPlayers`, `wakebatch`→`DormantWakeBatchSize`, `wakeinterval`→`DormantWakeIntervalSeconds`, `wakeglobalbatch`→`DormantMaxTotalWakesPerPass`, `dormantreactivation`→`DormantReactivationPerZonePerDay`, `migrationhour`→`ZoneMigrationHour`, `migrationchance`→`ZoneBaseDailyMigrationChance`, `migrationmaxchance`→`ZoneMaxDailyMigrationChance`, `strongholdbonus`→`ZoneStrongholdBonus`, `playerbonus`→`ZonePlayerPresenceBonus`, `bonfirebonus`→`ZoneBonfireAttractionBonus`, `migrationannounce`→`ZoneMigrationChatAnnouncement`, `fatality`→`InfectionFatalEnabled`, `fataldays`→`InfectionFatalDays`, `curestartwindow`→`CureStartWindowDays`, `rustygears`→`CorpseRustyGears`, `protectclaims`→`ProtectClaims`, `normalhits`→`NormalHitsToInfect`, `alphahits`→`AlphaHitsToInfect`, `curedoses`→`CureDosesRequired`, `doseinterval`→`CureDoseIntervalDays`, `attackdamage`→`AttackDamage`, `detectionrange`→`DetectionRange`, `hordeblockbreakchance`→`HordeBlockBreakChance`, `deathalpha`→`SpawnAlphaOnPlayerDeath`, `infectionpauseoffline`→`InfectionPauseWhileOffline`, `hordeignoresunlight`→`HordeSpawnIgnoreSunLight`, `dormantfirst`→`DormantWakeBeforeAmbient`, `bloaterreinforcementdamage`→`BloaterReinforcementDamage`
 
 ## Appendix C — Block and item definitions
 
@@ -1287,7 +1345,7 @@ Transform (GUI/hand/ground) entries omitted.
 
 **`seventhnightzombies/blocktypes/watchtowerbell.json`**
 ```json
-{"code": "watchtowerbell", "class": "Block", "drawtype": "json", "blockmaterial": "Metal", "creativeinventory": {"general": ["*"]}, "textures": {"bell": {"base": "game:entity/lore/bell/bell"}}, "resistance": 2.0, "lightAbsorption": 0, "sounds": {"place": "game:block/stone", "break": "game:block/stone"}, "attributes": {"reinforcable": true}, "shape": {"base": "seventhnightzombies:block/watchtowerbell"}, "sideopaque": {"all": false}, "sidesolid": {"all": false}, "collisionbox": {"x1": 0.0625, "y1": 0.03125, "z1": 0.24746, "x2": 0.9375, "y2": 0.89114, "z2": 0.75254}, "selectionbox": {"x1": 0.0625, "y1": 0.03125, "z1": 0.24746, "x2": 0.9375, "y2": 0.89114, "z2": 0.75254}}
+{"code": "watchtowerbell", "class": "SeventhNightWatchtowerBell", "drawtype": "json", "blockmaterial": "Metal", "creativeinventory": {"general": ["*"]}, "textures": {"bell": {"base": "game:entity/lore/bell/bell"}}, "resistance": 2.0, "lightAbsorption": 0, "sounds": {"place": "game:block/stone", "break": "game:block/stone"}, "attributes": {"reinforcable": true}, "shape": {"base": "seventhnightzombies:block/watchtowerbell"}, "sideopaque": {"all": false}, "sidesolid": {"all": false}, "collisionbox": {"x1": 0.0625, "y1": 0.03125, "z1": 0.24746, "x2": 0.9375, "y2": 0.89114, "z2": 0.75254}, "selectionbox": {"x1": 0.0625, "y1": 0.03125, "z1": 0.24746, "x2": 0.9375, "y2": 0.89114, "z2": 0.75254}}
 ```
 
 **`seventhnightzombies/itemtypes/creature.json`**
@@ -1402,13 +1460,11 @@ Transform (GUI/hand/ground) entries omitted.
  "item-rotconcentrate": "Rot Concentrate",
  "item-mycobiotic": "Mycobiotic",
  "item-mycobioticcure": "Mycobiotic Cure",
- "itemdesc-rotconcentrate": "Cook six Rot in each of the four cooking-pot ingredient slots (24 total) to brew one concentrate. Sneak + right-click the top of a solid floor to place a pile. Attracts zombies within 32 blocks; they eat one concentrate from the pile every two seconds until it is empty.",
+ "itemdesc-rotconcentrate": "Cook Rot in a cooking pot with all four ingredient slots filled with the same amount of Rot: each Rot per slot (4 Rot in total) brews one concentrate, so 6 Rot in each slot (24 total) brews 6. Sneak + right-click the top of a solid floor to place a pile. Attracts zombies within 32 blocks; they eat one concentrate from the pile every two seconds until it is empty, and give up on a pile they cannot reach.",
  "itemdesc-mycobiotic": "Rot concentrate brewed with a poisonous mushroom.",
  "itemdesc-mycobioticcure": "Craft from Mycobiotic plus a clean bandage or a horsetail poultice. Take the first dose within two in-game days of infection, then one dose at least one in-game day apart until six doses cure the infection.",
- "item-clothes-face-alphafuneralmask": "Alpha Funeral Mask",
- "itemdesc-clothes-face-alphafuneralmask": "500 durability. While worn and crouching, zombies ignore you and follow your lead. Costs 1 durability every 5 real seconds of crouching.",
  "item-rotcoveredtunic": "Rot Covered Tunic",
- "itemdesc-rotcoveredtunic": "Grass clothing saturated with Rot Concentrate. Zombies ignore you immediately while the tunic is worn and has durability. Consumes 1 durability each second it is equipped (20 total). Slows walking speed by 30% while worn; taking it off restores normal speed. Causes 3 HP of sickness on first wear of each tunic.",
+ "itemdesc-rotcoveredtunic": "A grass shirt smeared with raw Rot: craft it from 16 Rot (two in each slot around a grass shirt). Zombies ignore you while the tunic is worn and has durability. Consumes 1 durability each second it is equipped (20 total). Slows walking speed by 30% while worn; taking it off restores normal speed. Causes 3 HP of sickness on first wear of each tunic.",
  "block-watchtowerbell": "Watch Tower Bell",
  "block-stronghold": "Copper Stronghold (50 reinforcement)",
  "block-pitbonfire": "Pit Bonfire Starter",
@@ -1435,7 +1491,8 @@ Transform (GUI/hand/ground) entries omitted.
  "traitdesc-infected-dose-in": "in {0}",
  "traitdesc-infected-fatal": "Fatal in {0}.",
  "traitdesc-infected-notfatal": "Not fatal.",
- "infected-acquired": "You have acquired the trait: Zombie infection. See Character > Traits."
+ "infected-acquired": "You have acquired the trait: Zombie infection. See Character > Traits.",
+ "blockdesc-watchtowerbell": "Rings when the dead migrate nearby. Right-click to read how restless the dead are in this area."
 }
 ```
 
@@ -1461,7 +1518,7 @@ Ground-storage patch:
     "Beani"
   ],
   "description": "Unified zombie survival with zone spawning, dormant populations, migration, settlements, infection, and seventh-night hordes.",
-  "version": "2.0.10",
+  "version": "2.1.0",
   "side": "Universal",
   "requiredOnClient": true,
   "requiredOnServer": true,

@@ -1,3 +1,17 @@
+# 2.1.0 — counterplay and zone ecology (unreleased)
+
+- **Infection pauses while you're offline.** Logging out no longer eats your cure window: when you return, every infection deadline moves forward by the time you were away. Admins: `InfectionPauseWhileOffline`.
+- **Hordes arrive on time.** At 17:55 the opening wave no longer fails because of twilight. Only torches, lanterns and other block light keep horde zombies from appearing next to you. Admins: `HordeSpawnIgnoreSunLight`.
+- **The dead come home first.** A zone now wakes its stored (dormant) zombies before it creates new ones. Admins: `/zombieconfig dormantfirst off` restores the old order.
+- **Screamers wind up.** After its scream a Screamer stands still for 2 seconds. Kill it in that window and no reinforcements come.
+- **Bloaters eat reinforcement.** A Bloater that dies near your walls strips 30 reinforcement from blocks within 3 blocks. It never breaks blocks, and claimed land is safe.
+- **Noise draws the dead.** Building, digging and ringing bells make a zone a little louder at the next sunset; the noise fades each day.
+- **Alphas lead packs.** A migrating Alpha brings up to 5 stored zombies with it.
+- **Read the bell.** Right-click a watchtower bell to hear how restless the dead are nearby and which way they gather.
+- Fixed item descriptions for Rot Concentrate (4 Rot per concentrate, one in each pot slot) and the Rot Covered Tunic (16 raw Rot).
+
+---
+
 # 2.0.10 — stability update (unreleased)
 
 Gameplay changes:

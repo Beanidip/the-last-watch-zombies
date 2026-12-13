@@ -107,11 +107,18 @@ Failure handling: `SpawnRetryBackoff` — after 3 consecutive failures in a zone
 wait 15 s, then 30 s, then 60 s (max). Success clears it; leaving the zone
 clears it.
 
-### Ordering rule: ambient first
+### Ordering rule: dormant first (2.1 default)
 
-`CanReactivateDormant` returns false while the zone still has NEW ambient slots
-(`zombiepopdailyaddlimit`, default 5). So each night a zone first produces up
-to five fresh ambient zombies, then starts returning its dormant population.
+With `DormantWakeBeforeAmbient` (on) a zone wakes its stored zombies without
+waiting for its ambient quota, and `AmbientWaitsForDormant` holds back NEW
+ambient spawns in any occupied zone that still has dormant zombies to wake
+(unless its `DormantReactivationPerZonePerDay` cap is hit). Fresh ambient
+zombies appear only once the zone's stored population is back.
+
+With the setting off (legacy ambient-first), `CanReactivateDormant` returns
+false while the zone still has NEW ambient slots (`zombiepopdailyaddlimit`,
+default 5): each night a zone first produces up to five fresh ambient zombies,
+then starts returning its dormant population.
 `DormantReactivationPerZonePerDay = 0` (default) means no daily limit on wakes.
 
 ## 5. Invariants and how the code enforces them

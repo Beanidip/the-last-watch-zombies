@@ -9,18 +9,18 @@
 
 | Field | Value |
 |---|---|
-| Project version | **2.0.10** (unreleased) on `fix/2.0.10-stability`; `main` = 2.0.9 gameplay + docs/tooling until merged |
+| Project version | **2.1.0** (unreleased) on `feature/2.1-counterplay-ecology` (branched from `fix/2.0.10-stability`); `main` = 2.0.9 gameplay + docs/tooling |
 | Game target | Vintage Story 1.22.7, .NET 10 |
 | Repository | https://github.com/Beanidip/the-last-watch-zombies (visibility: **public** — owner confirmed public is fine) |
 | Primary branch | `main` |
-| Current development branch | `fix/2.0.10-stability` (gameplay fixes). Use `feature/<topic>` or `fix/<issue#>-<slug>` branches for code changes |
+| Current development branch | `feature/2.1-counterplay-ecology`. Use `feature/<topic>` or `fix/<issue#>-<slug>` branches for code changes |
 | Pristine baseline | commit `b1f4675` on branch **`baseline/v2.0.9`** (never move/rebase it). Tree is byte-identical to `TheLastWatchZombies_Source_v2.0.9_Stable.zip` (SHA-256 `8c43186eb50a11f65ef7620f56a744259054bef74c7e51f985b5facc5b6ad062`). Parent `11b5b30` is the owner's GitHub "Initial commit" (LICENSE only) |
 | Tag `v2.0.9` | **Not on GitHub yet.** The cloud agent session's proxy blocks tag pushes. Owner: run the command below once |
-| Last completed task | Horsetail poultice as alternative cure binder; infection shown in the Traits tab (on top of the 2.0.10 stability fixes) |
+| Last completed task | 2.1: offline infection grace, horde block-light rule, dormant-first wakes, Screamer wind-up, Bloater reinforcement strip, zone noise (save v9), Alpha-led packs, bell inspection, lang hygiene |
 | Build status | ✅ Release build 0 warnings / 0 errors (local Linux + GitHub Actions) |
-| Test status | ✅ 1903/1903 regression assertions locally on 2.0.10. Owner reported the first 2.0.10 build working in game (CI result: see the branch's latest Actions run). ❌ no dedicated-server or in-game test performed by agents yet |
+| Test status | ✅ 1992/1992 regression assertions locally on 2.1.0 (CI: see the branch's latest Actions run). ❌ 2.1 features not yet tested in game |
 | Open known issues | `docs/KNOWN_ISSUES.md`: 8 fixed in 2.0.10 (code + tests), 8 open (#1 smoke test, #2/#8 zombieween cure loss, #11 horde restart, #12-scale growth, #13 late-join horde, …) |
-| Immediate next steps | Owner review/merge of `fix/2.0.10-stability`; dedicated-server smoke test (#1); in-game run of TESTING §4 F/G/H; then #11 horde persistence and #8 zombieween cure loss |
+| Immediate next steps | Owner playtest of 2.1 (TESTING §4.K); merge order: `fix/2.0.10-stability` → `main`, then this branch; dedicated-server smoke test (#1); #11 horde persistence; #8 zombieween cure loss |
 | Issue backlog | #1 build smoke test · #2 population tests · #3 migration tests + vacuous check · #4 spawning verification · #5 AI perf · #6 infection/cure feasibility · #7 siege/ghost strongholds · #8 zombieween cure loss/growth · #9 stress tests · #10 docs/config review · #11 horde restart · #12 unreachable bait · #13 late-join horde (design) |
 
 Create the tag (owner, from any clone):
@@ -94,6 +94,21 @@ python3 scripts/gen-config-doc.py config-dump > docs/CONFIGURATION.md
 ```
 
 ## Dev log (newest first)
+
+### 2026-12-13 — 2.1 counterplay & zone ecology (Claude Code, cloud)
+- Branch `feature/2.1-counterplay-ecology` off `fix/2.0.10-stability`; version 2.1.0.
+- Added 9 settings (4 main with /zombieconfig names, 5 advanced); `LastWatchSave` v9
+  (`NoiseScore`); new server-only attribute `seventhnight-infection-last-seen-day`;
+  new zombie attribute `lastwatch-scream-windup-remaining`; new block class
+  `SeventhNightWatchtowerBell` (code unchanged).
+- Offline clock resumes on PlayerReady OR the first infection tick of the session
+  (whichever first) so a tick between join and ready cannot kill on stale deadlines.
+- Migration planning extracted to static `PlanZoneMigration` (per zone; Alphas first).
+- Reinforcement wear shared via `ReinforcementWear`/`IReinforcementAccess` (tests use
+  `FakeReinforcement`). Fixture gained `Claimed`, `BrokenBlocks`, UID-specific PlayerByUid.
+- Legacy tests pinned to `DormantWakeBeforeAmbient=false` / `ScreamerWindupSeconds=0`.
+- `scripts/gen-design-appendices.py` + refresh/CI check for DESIGN.md appendices.
+- Tests 1992/1992; 10 mutations caught. Nothing run in game.
 
 ### 2026-12-13 — design doc (Claude Code, cloud)
 - Added `docs/DESIGN.md`: self-contained design + rebuild-from-scratch spec for

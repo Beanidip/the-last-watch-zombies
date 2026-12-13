@@ -50,36 +50,38 @@ v2.0.9 source; syntax is exactly as registered (VS chat command API).
 
 | Short name | Config field | Short name | Config field |
 |---|---|---|---|
-| `grabberchance` | `GrabberSpawnChance` | `routebudget` | `AiRouteRequestsPerSecond` |
-| `hivechance` | `HiveSpawnChance` | `scanbudget` | `AiPreyScansPerSecond` |
-| `screamerchance` | `ScreamerSpawnChance` | `scaninterval` | `AiPreyScanIntervalSeconds` |
-| `bloaterchance` | `BloaterSpawnChance` | `lastseen` | `ZombieLostTargetPursuitSeconds` |
-| `leapcooldown` | `GrabberLeapCooldownSeconds` | `keepaliverange` | `ZombieKeepActiveRadiusBlocks` |
-| `beecooldown` | `HiveBeeCooldownSeconds` | `stayactive` | `ZombieStayActiveNearPlayers` |
-| `diagnostics` | `PerformanceDiagnostics` | `wakebatch` | `DormantWakeBatchSize` |
-| `ambientlimit` | `ZombiePopDailyAddLimit` | `wakeinterval` | `DormantWakeIntervalSeconds` |
-| `dormantpopulationcap` | `DormantPopulationCap` | `wakeglobalbatch` | `DormantMaxTotalWakesPerPass` |
-| `despawndelay` | `ZombieIdleDespawnSeconds` | `dormantreactivation` | `DormantReactivationPerZonePerDay` |
-| `npcinterest` | `NpcTraderInterestSeconds` | `migrationhour` | `ZoneMigrationHour` |
-| `nightonly` | `AmbientSpawnRequiresNight` | `migrationchance` | `ZoneBaseDailyMigrationChance` |
-| `strictnightonly` | `ZombieSpawnNightOnly` | `migrationmaxchance` | `ZoneMaxDailyMigrationChance` |
-| `hordeonly` | `ZombieSpawnHordeNightOnly` | `strongholdbonus` | `ZoneStrongholdBonus` |
-| `activecap` | `MaxActiveZombies` | `playerbonus` | `ZonePlayerPresenceBonus` |
-| `blockbreaking` | `BlockBreakingEnabled` | `bonfirebonus` | `ZoneBonfireAttractionBonus` |
-| `blockbreakinterval` | `BlockBreakIntervalSeconds` | `migrationannounce` | `ZoneMigrationChatAnnouncement` |
-| `blockbreakchance` | `BlockBreakChance` | `fatality` | `InfectionFatalEnabled` |
-| `nonhordereinforcementdamage` | `NonHordeBlockReinforcementDamage` | `fataldays` | `InfectionFatalDays` |
-| `hordereinforcementdamage` | `HordeBlockReinforcementDamage` | `curestartwindow` | `CureStartWindowDays` |
-| `protectreinforced` | `ProtectReinforcedBlocks` | `rustygears` | `CorpseRustyGears` |
-| `spawnchance` | `AmbientSpawnChancePerSecond` | `protectclaims` | `ProtectClaims` |
-| `spawnlight` | `SpawnMaxLightLevel` | `normalhits` | `NormalHitsToInfect` |
-| `spawnmindistance` | `SpawnMinDistance` | `alphahits` | `AlphaHitsToInfect` |
-| `spawnmaxdistance` | `SpawnMaxDistance` | `curedoses` | `CureDosesRequired` |
-| `hordedays` | `HordeEveryDays` | `doseinterval` | `CureDoseIntervalDays` |
-| `hordeduration` | `HordeDurationSeconds` | `attackdamage` | `AttackDamage` |
-| `hordewaveinterval` | `HordeWaveIntervalSeconds` | `detectionrange` | `DetectionRange` |
-| `hordewavemin` | `HordeWaveMinZombiesPerPlayer` | `hordeblockbreakchance` | `HordeBlockBreakChance` |
-| `hordewavemax` | `HordeWaveMaxZombiesPerPlayer` | `deathalpha` | `SpawnAlphaOnPlayerDeath` |
+| `grabberchance` | `GrabberSpawnChance` | `scaninterval` | `AiPreyScanIntervalSeconds` |
+| `hivechance` | `HiveSpawnChance` | `lastseen` | `ZombieLostTargetPursuitSeconds` |
+| `screamerchance` | `ScreamerSpawnChance` | `keepaliverange` | `ZombieKeepActiveRadiusBlocks` |
+| `bloaterchance` | `BloaterSpawnChance` | `stayactive` | `ZombieStayActiveNearPlayers` |
+| `leapcooldown` | `GrabberLeapCooldownSeconds` | `wakebatch` | `DormantWakeBatchSize` |
+| `beecooldown` | `HiveBeeCooldownSeconds` | `wakeinterval` | `DormantWakeIntervalSeconds` |
+| `diagnostics` | `PerformanceDiagnostics` | `wakeglobalbatch` | `DormantMaxTotalWakesPerPass` |
+| `ambientlimit` | `ZombiePopDailyAddLimit` | `dormantreactivation` | `DormantReactivationPerZonePerDay` |
+| `dormantpopulationcap` | `DormantPopulationCap` | `migrationhour` | `ZoneMigrationHour` |
+| `despawndelay` | `ZombieIdleDespawnSeconds` | `migrationchance` | `ZoneBaseDailyMigrationChance` |
+| `npcinterest` | `NpcTraderInterestSeconds` | `migrationmaxchance` | `ZoneMaxDailyMigrationChance` |
+| `nightonly` | `AmbientSpawnRequiresNight` | `strongholdbonus` | `ZoneStrongholdBonus` |
+| `strictnightonly` | `ZombieSpawnNightOnly` | `playerbonus` | `ZonePlayerPresenceBonus` |
+| `hordeonly` | `ZombieSpawnHordeNightOnly` | `bonfirebonus` | `ZoneBonfireAttractionBonus` |
+| `activecap` | `MaxActiveZombies` | `migrationannounce` | `ZoneMigrationChatAnnouncement` |
+| `blockbreaking` | `BlockBreakingEnabled` | `fatality` | `InfectionFatalEnabled` |
+| `blockbreakinterval` | `BlockBreakIntervalSeconds` | `fataldays` | `InfectionFatalDays` |
+| `blockbreakchance` | `BlockBreakChance` | `curestartwindow` | `CureStartWindowDays` |
+| `nonhordereinforcementdamage` | `NonHordeBlockReinforcementDamage` | `rustygears` | `CorpseRustyGears` |
+| `hordereinforcementdamage` | `HordeBlockReinforcementDamage` | `protectclaims` | `ProtectClaims` |
+| `protectreinforced` | `ProtectReinforcedBlocks` | `normalhits` | `NormalHitsToInfect` |
+| `spawnchance` | `AmbientSpawnChancePerSecond` | `alphahits` | `AlphaHitsToInfect` |
+| `spawnlight` | `SpawnMaxLightLevel` | `curedoses` | `CureDosesRequired` |
+| `spawnmindistance` | `SpawnMinDistance` | `doseinterval` | `CureDoseIntervalDays` |
+| `spawnmaxdistance` | `SpawnMaxDistance` | `attackdamage` | `AttackDamage` |
+| `hordedays` | `HordeEveryDays` | `detectionrange` | `DetectionRange` |
+| `hordeduration` | `HordeDurationSeconds` | `hordeblockbreakchance` | `HordeBlockBreakChance` |
+| `hordewaveinterval` | `HordeWaveIntervalSeconds` | `deathalpha` | `SpawnAlphaOnPlayerDeath` |
+| `hordewavemin` | `HordeWaveMinZombiesPerPlayer` | `infectionpauseoffline` | `InfectionPauseWhileOffline` |
+| `hordewavemax` | `HordeWaveMaxZombiesPerPlayer` | `hordeignoresunlight` | `HordeSpawnIgnoreSunLight` |
+| `routebudget` | `AiRouteRequestsPerSecond` | `dormantfirst` | `DormantWakeBeforeAmbient` |
+| `scanbudget` | `AiPreyScansPerSecond` | `bloaterreinforcementdamage` | `BloaterReinforcementDamage` |
 
 Any other setting must be edited in the JSON files while the server is stopped
 (see `CONFIGURATION.md`). Server owners: `QUICKSTART.md` (shipped in the mod ZIP)

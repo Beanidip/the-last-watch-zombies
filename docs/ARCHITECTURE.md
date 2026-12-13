@@ -49,6 +49,8 @@ Non-ModSystem services owned by `SeventhNightSystem`:
 | `ZombieMaskService` | `src/ZombieMaskService.cs` | Funeral-mask camouflage + durability drain |
 | `RotCoveredTunicService` | `src/RotCoveredTunicService.cs` | Tunic camouflage, durability drain, first-wear sickness |
 | `CompatibilityHooks` | `src/CompatibilityHooks.cs` | Harmony prefix on `EntityPlayer.PlayEntitySound` (mute pain sounds with an eye bandage); postfix on `CharacterSystem.getClassTraitText` (client) appending the infection line from `InfectionTrait` |
+| `ReinforcementWear`, `IReinforcementAccess` | `src/ReinforcementWear.cs` | Owner/group-preserving reinforcement wear shared by siege strikes and Bloater deaths (2.1) |
+| `BlockWatchtowerBell`, `BellReport` | `src/WatchtowerBell.cs` | Bell right-click inspection from the dormant pool (2.1) |
 | `InfectionTrait` | `src/InfectionTrait.cs` | Formats the Traits-tab infection line from watched attributes the server publishes (`SyncInfectionDisplay`) |
 | `RotTunicVisuals` | `src/RotTunicVisuals.cs` | `AssetsFinalize`: copies vanilla grass-shirt shape/attachment data onto the tunic |
 
@@ -135,7 +137,7 @@ migration** when the calendar passes `ZoneMigrationHour` on a new day.
 | SaveGame key | Owner | Format | Contents |
 |---|---|---|---|
 | `seventhnightzombies-dormant-population-v1` | `ZombiePopulation` | JSON `PopulationSnapshot` v2 | Dormant chunk counts |
-| `seventhnightzombies-lastwatch-zones-v1` | `LastWatchZones` | JSON `LastWatchSave` v8 | Zone states, `LastDailyRoll`, explored-zone ledger |
+| `seventhnightzombies-lastwatch-zones-v1` | `LastWatchZones` | JSON `LastWatchSave` v9 (2.1 adds `NoiseScore`; v1–9 load) | Zone states, `LastDailyRoll`, explored-zone ledger |
 | `thelastwatch-stake-timers` | `SeventhNightSystem` | JSON list | Triggered stake countdowns |
 | `seventhnight-day-origin` | `SeventhNightSystem` | 8-byte double | Day origin for the horde calendar (`OutbreakDays`) |
 | `seventhnight-last-natural-horde-night` | `SeventhNightSystem` | 8-byte long | Last scheduled horde night already run |

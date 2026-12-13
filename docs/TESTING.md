@@ -66,6 +66,7 @@ harness.
 | 2026-11-24 | `b1f4675` (v2.0.9 baseline) | ✅ 0 warnings / 0 errors (.NET 10.0.115, Linux, VS 1.22.7 server assemblies) | ✅ 1825/1825 | Local, this audit |
 | 2026-11-24 | `808aa6a` | ✅ | ✅ 1825/1825 | GitHub Actions run 1 (first valid workflow) |
 | 2026-11-24 | — | — | — | Dedicated-server load test **not run** (blocked in the audit environment) |
+| 2026-12-13 | `feature/2.1-counterplay-ecology` (2.1.0) | ✅ 0 warnings / 0 errors | ✅ 1992/1992 | Local. 89 new assertions; 10 feature mutations each caught by a named failure. Not run in game |
 | 2026-11-24 | `fix/2.0.10-stability` + live `/zombieconfig`, quick start | ✅ 0 warnings / 0 errors | ✅ 1903/1903 | Local. Live apply tested against the fake server API, not in game |
 | 2026-11-24 | `fix/2.0.10-stability` + single infection message | ✅ 0 warnings / 0 errors | ✅ 1888/1888 | Local. Owner confirmed poultice recipe and Traits tab work in game |
 | 2026-11-24 | `fix/2.0.10-stability` + poultice recipe & Traits tab | ✅ 0 warnings / 0 errors | ✅ 1885/1885 | Local. Harmony target signature asserted against 1.22.7. Owner confirmed the earlier 2.0.10 build works in game (screenshot); Traits tab and poultice recipe not yet seen in game |
@@ -149,6 +150,17 @@ excerpts and `/lastwatch` output for each row.
 3. Each online player +2 cures; full inventory → ground drop; inventory with one free space (KNOWN_ISSUES #2).
 4. Save/restart → counts and explored ledger persist.
 5. Natural wakes afterwards still obey night/light/claims/cap.
+
+### K. 2.1 counterplay and zone ecology
+1. Get infected (4 bites), note `/zombieinfection`, log out for ~1 in-game day (server keeps running), log back in → deadlines in Traits and `/zombieinfection` moved forward by the time away; `/zombieconfig infectionpauseoffline off` → no shift.
+2. Seventh night: at 17:55 on open ground in twilight, the opening wave appears within seconds; standing in a torch-lit (block light > 12) area, no horde zombie spawns there.
+3. Seed a zone (`/snseed`), stand in it at night → dormant zombies wake before any new ambient spawns (`/lastwatch` shows ambient 0/5 while dormant drops); `/zombieconfig dormantfirst off` → old order.
+4. `/zombiespawn screamer` in view: it screams and stands still ~2 s; kill it in that window → no summons. Let it finish → 10 summons over time.
+5. Reinforce walls (copper stronghold zone), kill a Bloater beside them → reinforcement drops by 30 (check with plumb and square), no block destroyed; claimed walls unaffected; `protectreinforced on` → no change.
+6. Build/dig a lot in one zone, then `/zombiecycle` (or wait for sunset) → that zone attracts migration; noise fades over following sunsets.
+7. `/snseed` plus an Alpha in a neighbouring zone, run `/zombiecycle` repeatedly → Alpha arrivals bring groups of normals; global dormant total unchanged.
+8. Right-click a watchtower bell in quiet, seeded and overrun zones → wording changes (quiet / restless / gathering / overrun) and points toward the busiest neighbouring zone; no numbers shown.
+9. Upgrade a 2.0.x world: zone data loads, then saves as v9; downgrade is not supported (v9 saves are rejected by older versions' fail-closed loader).
 
 ### J. Performance / stress
 1. 250 active zombies (`/snseed` + night, or repeated `/zombiespawn`) around two players: record `/zombieperf` (`system.tick`, `ai.entityTick` max/avg, `ai.routes.deferred`) and server TPS over 10 minutes.

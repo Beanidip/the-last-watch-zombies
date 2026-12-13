@@ -1,4 +1,4 @@
-# Verified Feature Inventory — v2.0.10 (branch `fix/2.0.10-stability`)
+# Verified Feature Inventory — v2.1.0 (branch `feature/2.1-counterplay-ecology`)
 
 Status legend: **Implemented** = present in source and exercised by unit tests or
 clearly wired end-to-end in code; **Implemented (untested in game)** = wired in
@@ -14,8 +14,8 @@ mission description; deviations from it are called out.
 | Alpha Zombie | `alphazombie` | 44 | 1.65 | 1.25× damage, +32 detection, 2 hits infect, followed by normals, spawns after player deaths, 1/10 funeral-mask drop | Implemented |
 | Grabber | `grabber` | 24 | 1.15 | leap (physics impulse) at prey 2–7 blocks away, 8 s cooldown; green tint; 2.25 tall | Implemented (untested in game) |
 | Hive Zombie | `hivezombie` | 28 | 0.9 | releases a hostile vanilla-bee swarm (20 s life, ≤3 per 16 blocks) every 30 s with clear line | Implemented (untested in game) |
-| Screamer | `screamer` | 18 | 1.0 | one scream on first clear sight → summons 10 normals over up to 60 s (respect pause/claims/cap; no chains) | Implemented (untested in game) |
-| Bloater | `bloater` | 40 | 0.7 | on real death: +32 rot, 4 poison damage + 0.5 HP/s for 10 s to Survival players within 4 blocks with clear line; never on expiry | Implemented (untested in game) |
+| Screamer | `screamer` | 18 | 1.0 | one scream on first clear sight, 2 s wind-up (killing it cancels everything, 2.1) → summons 10 normals over up to 60 s (respect pause/claims/cap; no chains) | Implemented (untested in game) |
+| Bloater | `bloater` | 40 | 0.7 | on real death: +32 rot, 4 poison damage + 0.5 HP/s for 10 s to Survival players within 4 blocks with clear line; never on expiry; strips 30 reinforcement within 3 blocks (owners kept, never breaks blocks, 2.1) | Implemented (untested in game) |
 
 * Variant roll for every non-Alpha natural spawn (ambient, horde, dormant
   reactivation, `/snspawn`): Grabber 4%, Hive 2%, Screamer 1%, Bloater 3%,
@@ -57,7 +57,8 @@ mission description; deviations from it are called out.
 ## Persistent population & migration
 
 See `POPULATION_SYSTEM.md` and `MIGRATION.md`. Dormant pool, zone index,
-ambient-first reactivation, sunset migration with tiered attraction, bonfire
+dormant-first reactivation (2.1; ambient-first optional), Alpha-led migration
+packs (2.1), event-driven zone noise (2.1), sunset migration with tiered attraction, bonfire
 pinning/lures, bells, trader seeding, explored-zone ledger: **Implemented**.
 Radius-based wake mode: **inert**.
 
@@ -68,6 +69,7 @@ Radius-based wake mode: **inert**.
 | Scheduled every 7th night at 17:55 (5 min before sunset roll) | — | Implemented (calendar unit-tested) |
 | 600 real seconds; opening wave 3–5 per player; waves every 180 s of 1–5 per player | — | Implemented |
 | Opening-wave shortfall retries every 10 s for 120 s | — | Implemented |
+| Horde waves check block light only (twilight never blocks them; torches do) | `HordeSpawnIgnoreSunLight=on` | Implemented 2.1 (unit-tested rule) |
 | Horde waves ignore ambient quotas; obey active cap, light (unless overridden), claims (unless overridden) | — | Implemented |
 | Raven caw + 3 moans per player; nearby zombies moan | — | Implemented |
 | Hordes raise detection to 80, siege chance to 90%, reinforcement damage to 2, open doors | — | Implemented |
@@ -82,6 +84,7 @@ Radius-based wake mode: **inert**.
 | Regular / Alpha hits to infect (within 60 s, damaging hits only; counted silently, one chat line on infection) | 4 / 2 | Implemented (unit-tested) |
 | Poison 0.2 HP every 10 real s; 20 s once treatment starts | — | Implemented |
 | First dose must be taken within 2 in-game days of infection (later first doses refused, not consumed; window ignored if fatality is off) | `CureStartWindowDays=2` | Implemented 2.0.10 (unit + fixture tested) |
+| Deadlines pause while offline (all infection timestamps shift on login) | `InfectionPauseWhileOffline=on` | Implemented 2.1 (fixture-tested) |
 | Fatal after 7 in-game days untreated; while treated, deadline extends to first dose + 6 days so a timely course always finishes | on | Implemented 2.0.10 (unit + fixture tested) |
 | 6 doses, ≥1 in-game day apart; early/invalid doses not consumed | — | Implemented (unit-tested spacing) |
 | Each accepted dose heals 20 HP | — | Implemented |
@@ -117,7 +120,7 @@ countdown, published by the server).
 | Copper stronghold | 5 copper ingots | auto-reinforce **50** | Implemented |
 | Iron stronghold | 5 iron ingots | auto-reinforce **300**; strongest tier in the zone wins | Implemented |
 | Stronghold-zone convenience | — | in a stronghold zone, a player with claim access may break their own reinforced blocks without removing reinforcement first | Implemented |
-| Watchtower bell | 3 copper ingots + 2 sticks | 1/2/3 rings after migration (neighbour arrivals / local arrivals / >30 dormant here); shown on map | Implemented |
+| Watchtower bell | 3 copper ingots + 2 sticks | Right-click: qualitative reading of nearby dormant zombies and their direction (2.1). 1/2/3 rings after migration (neighbour arrivals / local arrivals / >30 dormant here); shown on map | Implemented |
 | Pit bonfire | 3 resin + 1 cattail tops | add 4 firewood (right-click), ignite over full 32-firewood ground piles connected beneath (≤128 piles, same zone); burns 9 in-game hours; ≥3 stacks pins zone population, 6/9/12 lure from 1/2/3 rings; yields 1–2 charcoal per pile and consumes the starter | Implemented |
 | Sharpened stakes | 2 sticks + knife + 2 firewood + rope → vanilla `game:palisadestakes-west` | any zombie within 2 blocks is held 3–20 s and takes 5 damage; first trigger starts a 30 s countdown (persisted) after which the stake becomes a loose stick; reusable until then; re-catchable after release | Implemented (unit-tested rules). Brief's "zombie capture … destruction after activation … loose-stick drop" matches: the stake is *replaced by* a loose-stick block rather than dropping an item |
 | Rot Concentrate bait | sneak + right-click a floor → vanilla ground pile | zombies within 32 blocks (same dimension) prioritise the pile, eat 1 per pile per 2 s, then resume; only loaded piles indexed (event-driven, 2.0.10). A zombie that makes no progress toward a pile for 15 s ignores it for 60 s | Implemented (give-up 2.0.10) |
