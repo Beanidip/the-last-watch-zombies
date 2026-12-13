@@ -505,6 +505,52 @@ public sealed class LastWatchZones : ModSystem, IZombieWorldDirector
         player.SendMessage(0, BellReading(pos), EnumChatType.Notification);
     }
 
+    // Noise heard at a zone at the sunset roll, muffled by rain at its centre.
+    // Precipitation is sampled only for zones that actually have noise.
+    internal double ZoneNoiseContribution(WatchZone zone, double noise, int seaLevel)
+    {
+        if (noise <= 0) return 0;
+        var (x, y, z) = ZoneCenter(zone, seaLevel);
+        return Rules.RainAdjustedNoise(noise, core.Environment.Precipitation(x, y, z), core.Settings);
+    }
+    static (double X, double Y, double Z) ZoneCenter(WatchZone zone, int seaLevel)
+    {
+        int side = WatchZone.ChunksPerSide * GlobalConstants.ChunkSize;
+        return (zone.X * side + side / 2.0, seaLevel, zone.Z * side + side / 2.0);
+    }
+    // Zone-centre temporal stability, sampled lazily once per zone and kept in
+    // memory. Never sampled during a temporal storm (vanilla subtracts the
+    // storm's glitch strength), so storms cannot poison the cache.
+    readonly Dictionary<WatchZone, double> zoneStability = new();
+    internal double? ZoneStability(WatchZone zone, int seaLevel)
+    {
+        if (zoneStability.TryGetValue(zone, out double cached)) return cached;
+        if (core.TemporalStormActive) return null;
+        var (x, y, z) = ZoneCenter(zone, seaLevel);
+        double value = core.Environment.TemporalStability(x, y, z);
+        zoneStability[zone] = value;
+        return value;
+    }
+    // Sunset rift leak: +1 dormant normal at the centre chunk of each explored
+    // dimension-0 zone whose stability is below UnstableZoneRiftLeakThreshold,
+    // while the zone holds fewer than UnstableZoneRiftLeakZoneCap dormant and
+    // the pool is under DormantPopulationCap. Returns the number added.
+    internal int RunRiftLeak(IEnumerable<WatchZone> explored, int seaLevel)
+    {
+        var c = core.Settings;
+        if (!c.UnstableZoneRiftLeakEnabled || c.UnstableZoneRiftLeakZoneCap <= 0) return 0;
+        int added = 0;
+        foreach (var zone in explored)
+        {
+            if (Population.DormantCount >= c.DormantPopulationCap) break;
+            if (zone.Dimension != 0) continue;
+            if (ZoneStability(zone, seaLevel) is not double stability || stability >= c.UnstableZoneRiftLeakThreshold) continue;
+            if (Population.DormantInZone(zone) >= c.UnstableZoneRiftLeakZoneCap) continue;
+            if (Population.AddZoneCenterDormant(zone, seaLevel)) added++;
+        }
+        return added;
+    }
+
     public const double NoisePerBlockPlaced = 0.002;
     public const double NoisePerBlockBroken = 0.003;
     public const double NoisePerBellRing = 0.08;
@@ -1067,7 +1113,7 @@ public sealed class LastWatchZones : ModSystem, IZombieWorldDirector
                 ((industryAtSunset.GetValueOrDefault(key) & 1) != 0 ? C.ZoneForgeActivityBonus : 0) +
                 ((industryAtSunset.GetValueOrDefault(key) & 2) != 0 ? C.ZoneCharcoalActivityBonus : 0) +
                 ((industryAtSunset.GetValueOrDefault(key) & 4) != 0 ? C.ZoneAnvilActivityBonus : 0) +
-                (t?.NoiseScore ?? 0);
+                ZoneNoiseContribution(key, t?.NoiseScore ?? 0, sapi.World.SeaLevel);
             if (score <= 0) continue;
             int reach = AttractionTierRadius(score, C);
             attraction[key] = (score, reach);
@@ -1191,6 +1237,16 @@ public sealed class LastWatchZones : ModSystem, IZombieWorldDirector
                     AddNoise(state, NoisePerBellRing, C);
                 }
             }
+        }
+        // Temporal rift leak: unstable explored zones gain a dormant zombie each
+        // daily roll (both caps respected). Not run for /zombiecycle.
+        int leaked = 0;
+        if (finishDay && C.UnstableZoneRiftLeakEnabled)
+        {
+            List<WatchZone> explored;
+            lock (exploredLock) explored = exploredZones.ToList();
+            leaked = RunRiftLeak(explored, sapi.World.SeaLevel);
+            core.Profiler.Count("migration.riftLeak", leaked);
         }
         if (finishDay) foreach (var z in zones.Values) ResetDailyAllowances(z, finishedDay);
         if (finishDay) PruneEmptyZones();

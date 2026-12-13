@@ -7,16 +7,18 @@
 > Numeric defaults and asset definitions in the appendices are generated from
 > the repository; the narrative was written from the source code.
 >
-> **Snapshot:** version **2.1.0** (unreleased) on branch
-> `feature/2.1-counterplay-ecology` (built on `fix/2.0.10-stability`) of
+> **Snapshot:** version **2.2.0** (unreleased) on branch
+> `feature/2.2-weather-instability` (built on `feature/2.1-counterplay-ecology`,
+> itself on `fix/2.0.10-stability`) of
 > https://github.com/Beanidip/the-last-watch-zombies (2026-12). `main` still
 > carries 2.0.9 gameplay. 2.1 additions (offline infection grace, horde
 > block-light rule, dormant-first wakes, Screamer wind-up, Bloater reinforcement
-> strip, zone noise, Alpha-led packs, bell inspection) are verified by tests
-> only, not yet in game. Author: **Beani**. License: MIT.
+> strip, zone noise, Alpha-led packs, bell inspection) and 2.2 additions (Bitter
+> Poultice, rain and temporal-storm modifiers, temporal-instability variant
+> scaling and rift leak) are verified by tests only, not yet in game. Author: **Beani**. License: MIT.
 > The author has confirmed in game: rusty-gear loot, the 2-day cure window,
 > horsetail-poultice recipe, Traits-tab display and the single infection
-> message. Everything else is verified by code reading and 1,992 automated
+> message. Everything else is verified by code reading and 2,056 automated
 > assertions, not by long multiplayer play.
 
 ---
@@ -191,6 +193,14 @@ All share: eye height 1.65–2.0, knockback resistance 0.3 (Alpha 0.5),
 1.05, can climb ladders (climb up 0.028 / down 0.02), `deaddecay` 10000 h (the
 mod handles corpses itself), no JSON drops (loot is code-driven).
 
+**Temporal instability (2.2):** before the roll, `Spawn` samples vanilla
+temporal stability at the spawn site (dimension 0 only;
+`SystemTemporalStability.GetTemporalStability`, which already includes any
+storm's glitch). Below `UnstableZoneStabilityThreshold` (0.85) the four special
+chances are multiplied by `1 + t × (UnstableZoneMaxVariantMultiplier − 1)` with
+`t = (threshold − stability) / threshold` (max 2.5× at zero stability), then
+normalized if they exceed 1. Alphas are still never rolled.
+
 **Variant roll** (every non-Alpha natural spawn: ambient, horde, dormant
 reactivation, `/snspawn`): one random number `r∈[0,1)`; Grabber if `r<0.04`,
 Hive if `<0.06`, Screamer if `<0.07`, Bloater if `<0.10`, else Zombie. Chances
@@ -264,6 +274,13 @@ Alphas). **No line-of-sight check.** A sneaking player is only acquired within
 40% of the range and with 25% chance per scan, and is always detected within 4
 blocks; once acquired, sneaking does not shake a zombie. If an NPC is nearer
 than a detected player, a second query prefers the player.
+
+**Weather (2.2):** each prey scan samples vanilla precipitation at the zombie
+(`WeatherSystemBase.GetPrecipitation`). At or above
+`RainPrecipitationThreshold` (0.2) the range is ×`RainDetectionRangeMultiplier`
+(0.75). While a temporal storm is active (cached once per core tick from
+`SystemTemporalStability.StormData.nowStormActive`) `TemporalStormDetectionBonus`
+(16) is added after the rain multiplier.
 
 **NPC interest:** a zombie may chase traders/NPCs for `NpcTraderInterestSeconds`
 (120) per encounter window; the window is renewed only after it loses a player
@@ -372,6 +389,12 @@ valid site take one count from the first non-empty chunk of that zone (Alpha
 first), `Spawn` it (variant re-rolled; Alpha stays Alpha), and **only after a
 successful spawn** decrement the count and record the wake.
 
+**Temporal storms (2.2):** while a storm is active and
+`TemporalStormWakesDormantAnytime` (on), the dormant pass also runs outside the
+night schedule (`DormantWakeWindowOpen`) and its placement ignores sunlight
+(block light still protects). Pause, claims, the active cap and the wake
+budgets still apply; ambient spawning stays on its normal schedule.
+
 **Ordering:** with `DormantWakeBeforeAmbient` (on, 2.1 default) a zone wakes
 dormant zombies without waiting for its ambient quota, and creates **no new
 ambient zombies while it still has dormant ones to wake** (unless its daily
@@ -440,6 +463,16 @@ Players within `ZoneBellRangeZones` (1) rings hear `watchbell` (one ring per
 1.1 s) and get a chat line. If `ZoneMigrationChatAnnouncement` (on), everyone
 gets "[The Last Watch] The undead are migrating! N dormant zombie(s) moved into
 M zone(s)…".
+
+**Weather and instability at the roll (2.2):** a zone's noise contribution is
+×`RainNoiseMultiplier` (0.5) when it rains at the zone centre (sampled only for
+zones with noise). After the bells, if `UnstableZoneRiftLeakEnabled` (on), every
+explored dimension-0 zone whose centre stability is below
+`UnstableZoneRiftLeakThreshold` (0.7) gains **one dormant normal** at its centre
+chunk while it holds fewer than `UnstableZoneRiftLeakZoneCap` (10) and the pool
+is under `DormantPopulationCap`. Zone-centre stability is sampled lazily once
+per zone and cached in memory; never sampled while a storm is active. Daily
+roll only (not `/zombiecycle`).
 
 **Daily reset at the roll:** ambient and dormant counters, per-player stats,
 player deaths, used bonfire records. Paths, settlement, buildings and trader
@@ -525,6 +558,18 @@ item, **heals 20 HP**, records the dose (first dose day stored), and after
 Cure has worked…"). Optional psychedelic visuals (`CurePsychedelicEnabled`):
 watched float `psychedelic` stepping through 0.4, 0.6, 0.8, 1.0, 1.4, 2.0 over
 the course (mapped proportionally for other dose counts).
+
+**Bitter Poultice (2.2 emergency stabilizer):** shapeless grid recipe
+horsetail poultice (`game:poultice-*-horsetail`) + `game:rot` + `game:charcoal`
+or `game:powder-sulfur`. Right-click (server decides): not infected → refused;
+past the fatal deadline → turns; treatment already begun (doses > 0) → refused;
+already used on this infection (server-only bool `seventhnight-stabilizer-used`)
+→ refused. Otherwise: consumes one, moves the infection day forward by
+`StabilizerExtensionDays` (1.5; extends both the start window and the fatal
+deadline), sets the used flag, adds `StabilizerIntoxicationAmount` (0.9) to the
+vanilla watched float `intoxication` (clamped to 1.0; vanilla clamps drinks at
+1.1 and decays it in `EntityBehaviorHunger`), republishes the Traits deadlines
+and confirms in chat. The flag is cleared on cure, respawn and new infection.
 
 **Crafting chain:** rot in all four cooking-pot slots (recipe `minQuantity` 4; the in-game description says 6 rot per slot, 24 total) → **Rot Concentrate**; concentrate + one
 poisonous mushroom (bitterbolete, deathcap, devilbolete, devilstooth, earthball,
@@ -735,10 +780,12 @@ transaction), `Zombie` (+ partials `ZombieVariants.cs`, `ZombiePalisadeTrap.cs`,
 `TemporaryZombieSwarm`, `CompatibilityHooks` (Harmony), `InfectionTrait`,
 `PopulationContracts` (interfaces), `ReinforcementWear` (+ `IReinforcementAccess`,
 shared owner-preserving wear for sieges and Bloaters), `BlockWatchtowerBell` /
-`BellReport` (bell inspection). ~6,600 lines of C# in 26 files.
+`BellReport` (bell inspection), `IEnvironmentProbe` / `VanillaEnvironmentProbe` /
+`NeutralEnvironment` (weather and temporal stability with safe fallbacks: dry,
+stable, no storm), `ItemBitterPoultice`. ~6,900 lines of C# in 28 files.
 
 Registered classes: entity `SeventhNightZombie`; entity behavior
-`lastwatchtemporaryswarm`; item `SeventhNightInfectionCure`; block
+`lastwatchtemporaryswarm`; items `SeventhNightInfectionCure`, `SeventhNightBitterPoultice`; block
 `SeventhNightPitBonfire`, `SeventhNightWatchtowerBell`; block entity `SeventhNightPitBonfireBE`; BE behavior
 `LastWatchRotBait` (attached to vanilla ground storage by a JSON patch).
 
@@ -820,6 +867,8 @@ worth saving. Strongholds saved without strength load as copper (50).
 | `seventhnight-last-cure-dose-day` | watched | double | last dose day |
 | `seventhnight-first-cure-dose-day` | watched | double | first dose day (estimated for old saves from last dose − (doses−1)·interval) |
 | `seventhnight-infection-fatal-day`, `-cure-start-by-day`, `-cure-next-dose-day`, `-cure-doses-required` | watched | double/int | Traits-tab display (−1 = n/a) |
+| `seventhnight-stabilizer-used` | player server-only | bool | a Bitter Poultice was used on the current infection |
+| `intoxication` | player watched (vanilla) | float | vanilla drunkenness channel used by the Bitter Poultice |
 | `seventhnight-infection-last-seen-day` | player server-only | double | last calendar day the infected player was online (offline grace) |
 | `seventhnight-quiet-bandage` | watched | bool | mute pain sounds |
 | `seventhnightzombies-active-mask-tier` | watched | int | 1 while mask camouflage active |
@@ -940,7 +989,7 @@ csproj `<Version>`.
   downloads the official dedicated server (SHA-256 pinned) — never commit game
   assemblies. Windows: `BUILD-WINDOWS.ps1` / `TEST-WINDOWS.ps1` against a game install.
 * Tests: `tests/Regression.csproj` console program compiling `src/**` directly;
-  1,992 assertions. Pure rules are tested directly; server paths through a
+  2,056 assertions. Pure rules are tested directly; server paths through a
   `DispatchProxy` fake server API (`Fake.Make<T>`, `Fixture` in
   `tests/VariantRegression.cs`, zombies built with `GetUninitializedObject`).
   Not covered: real pathfinding, chunk loading, networking, rendering, full
@@ -1090,6 +1139,11 @@ clamps (expressions refer to other keys).
 | `BloaterReinforcementDamage` | main | `30` | 0 – 300 | Reinforcement strength a Bloater's real death removes from each reinforced block within BloaterReinforcementRadius (owner/group kept; at 0 strength only the reinforcement is cleared — blocks are never broken). Respects claims, block entities, ProtectReinforcedBlocks and BlockBreakingEnabled. 0 disables. |
 | `BloaterReinforcementRadius` | advanced | `3` | 1 – 8 | Sphere radius (blocks) of the Bloater reinforcement strip. |
 | `ScreamerWindupSeconds` | advanced | `2.0` | 0 – 10 | Seconds a Screamer stands still telegraphing after its scream before the 10 summons arm; killing it during the wind-up cancels them. 0 = instant (pre-2.1). |
+| `UnstableZoneStabilityThreshold` | advanced | `0.85` | 0 – 1.5 | Temporal stability at a spawn site below which special-variant chances start to rise (0 disables). |
+| `UnstableZoneMaxVariantMultiplier` | main | `2.5` | 1 – 10 | Special-variant chance multiplier at zero stability (linear from 1 at the threshold); normalized if chances exceed 1. Alphas are never rolled. |
+| `UnstableZoneRiftLeakEnabled` | main | `true` | on/off | Each sunset, explored dimension-0 zones with centre stability below UnstableZoneRiftLeakThreshold gain one dormant zombie (zone and global caps apply). |
+| `UnstableZoneRiftLeakThreshold` | advanced | `0.7` | 0 – 1 | Zone-centre stability below which the sunset rift leak applies (cached per zone, never sampled during storms). |
+| `UnstableZoneRiftLeakZoneCap` | advanced | `10` | 0 – 100 | A zone stops receiving rift-leak zombies once it holds this many dormant zombies. |
 
 #### Spawning, light and time
 
@@ -1202,6 +1256,8 @@ clamps (expressions refer to other keys).
 | `CureDoseIntervalDays` | main | `1.0` | 0.05 – 30 | Minimum in-game days between doses. |
 | `CureStartWindowDays` | main | `2.0` | 0.05 – InfectionFatalDays | In-game days after infection within which the FIRST dose must be taken (later first doses are refused; ignored when InfectionFatalEnabled is false). A course started in time can always finish: while treated, the fatal deadline is max(infection + InfectionFatalDays, first dose + CureDosesRequired × CureDoseIntervalDays). 0.05–InfectionFatalDays. |
 | `InfectionPauseWhileOffline` | main | `true` | on/off | Infection deadlines pause while the player is offline: on login the infection, first-dose and last-dose days shift forward by the in-game time spent away (tracked in the server-only attribute seventhnight-infection-last-seen-day). |
+| `StabilizerExtensionDays` | main | `1.5` | 0.25 – 7 | Bitter Poultice: in-game days it pushes the infection day forward (extends the cure start window and the fatal deadline). Once per infection, only before the cure is started. |
+| `StabilizerIntoxicationAmount` | advanced | `0.9` | 0 – 1 | Bitter Poultice: vanilla intoxication added (sway, blur, slurred chat), clamped to 1.0; vanilla decays it. |
 | `TreatedInfectionTickSeconds` | main | `20.0` | InfectionTickSeconds – 180 | Poison tick interval after the first dose (≥ InfectionTickSeconds). |
 | `CurePsychedelicEnabled` | main | `true` | on/off | Visual 'psychedelic' strength 0.4→2.0 across the course of doses. |
 
@@ -1216,6 +1272,11 @@ clamps (expressions refer to other keys).
 | `AlphaAttackDamageMultiplier` | main | `1.25` | 1 – 5 | Alpha melee damage multiplier. |
 | `DetectionRange` | main | `32.0` | 32 – 128 | Prey detection radius (clamped to 32–128, cannot be lowered below 32). |
 | `AlphaDetectionRangeBonus` | main | `32.0` | 0 – 128 | Extra detection range for Alphas. |
+| `RainDetectionRangeMultiplier` | main | `0.75` | .25 – 1 | Detection range multiplier while it rains at the zombie (precipitation ≥ RainPrecipitationThreshold), sampled on each budgeted prey scan. |
+| `RainNoiseMultiplier` | advanced | `0.5` | 0 – 1 | Zone noise multiplier at the sunset roll when it rains at the zone centre. |
+| `RainPrecipitationThreshold` | advanced | `0.2` | .05 – 1 | Vanilla precipitation (0–1) at or above which it counts as rain. |
+| `TemporalStormDetectionBonus` | main | `16.0` | 0 – 64 | Blocks added to detection range while a temporal storm is active (storm state cached each second). |
+| `TemporalStormWakesDormantAnytime` | main | `true` | on/off | During a temporal storm, dormant zombies may wake at any hour; sunlight is ignored (block light still protects). Pause, claims, the active cap and wake budgets still apply. |
 | `TargetWhitelist` | main | `[]` | ≤256 patterns, lower-cased | Extra targetable entity codes/prefixes (e.g. 'game:wolf-*'). |
 | `TargetBlacklist` | main | `[]` | ≤256 patterns, lower-cased | Never-target entity codes/prefixes (wins over whitelist; applies to players/NPCs too). |
 | `IgnoreVanillaAnimals` | main | `true` | on/off | Do not target non-humanoid game: entities unless whitelisted. |
@@ -1307,7 +1368,7 @@ clamps (expressions refer to other keys).
 
 ## Appendix B — `/zombieconfig` short names
 
-`grabberchance`→`GrabberSpawnChance`, `hivechance`→`HiveSpawnChance`, `screamerchance`→`ScreamerSpawnChance`, `bloaterchance`→`BloaterSpawnChance`, `leapcooldown`→`GrabberLeapCooldownSeconds`, `beecooldown`→`HiveBeeCooldownSeconds`, `diagnostics`→`PerformanceDiagnostics`, `ambientlimit`→`ZombiePopDailyAddLimit`, `dormantpopulationcap`→`DormantPopulationCap`, `despawndelay`→`ZombieIdleDespawnSeconds`, `npcinterest`→`NpcTraderInterestSeconds`, `nightonly`→`AmbientSpawnRequiresNight`, `strictnightonly`→`ZombieSpawnNightOnly`, `hordeonly`→`ZombieSpawnHordeNightOnly`, `activecap`→`MaxActiveZombies`, `blockbreaking`→`BlockBreakingEnabled`, `blockbreakinterval`→`BlockBreakIntervalSeconds`, `blockbreakchance`→`BlockBreakChance`, `nonhordereinforcementdamage`→`NonHordeBlockReinforcementDamage`, `hordereinforcementdamage`→`HordeBlockReinforcementDamage`, `protectreinforced`→`ProtectReinforcedBlocks`, `spawnchance`→`AmbientSpawnChancePerSecond`, `spawnlight`→`SpawnMaxLightLevel`, `spawnmindistance`→`SpawnMinDistance`, `spawnmaxdistance`→`SpawnMaxDistance`, `hordedays`→`HordeEveryDays`, `hordeduration`→`HordeDurationSeconds`, `hordewaveinterval`→`HordeWaveIntervalSeconds`, `hordewavemin`→`HordeWaveMinZombiesPerPlayer`, `hordewavemax`→`HordeWaveMaxZombiesPerPlayer`, `routebudget`→`AiRouteRequestsPerSecond`, `scanbudget`→`AiPreyScansPerSecond`, `scaninterval`→`AiPreyScanIntervalSeconds`, `lastseen`→`ZombieLostTargetPursuitSeconds`, `keepaliverange`→`ZombieKeepActiveRadiusBlocks`, `stayactive`→`ZombieStayActiveNearPlayers`, `wakebatch`→`DormantWakeBatchSize`, `wakeinterval`→`DormantWakeIntervalSeconds`, `wakeglobalbatch`→`DormantMaxTotalWakesPerPass`, `dormantreactivation`→`DormantReactivationPerZonePerDay`, `migrationhour`→`ZoneMigrationHour`, `migrationchance`→`ZoneBaseDailyMigrationChance`, `migrationmaxchance`→`ZoneMaxDailyMigrationChance`, `strongholdbonus`→`ZoneStrongholdBonus`, `playerbonus`→`ZonePlayerPresenceBonus`, `bonfirebonus`→`ZoneBonfireAttractionBonus`, `migrationannounce`→`ZoneMigrationChatAnnouncement`, `fatality`→`InfectionFatalEnabled`, `fataldays`→`InfectionFatalDays`, `curestartwindow`→`CureStartWindowDays`, `rustygears`→`CorpseRustyGears`, `protectclaims`→`ProtectClaims`, `normalhits`→`NormalHitsToInfect`, `alphahits`→`AlphaHitsToInfect`, `curedoses`→`CureDosesRequired`, `doseinterval`→`CureDoseIntervalDays`, `attackdamage`→`AttackDamage`, `detectionrange`→`DetectionRange`, `hordeblockbreakchance`→`HordeBlockBreakChance`, `deathalpha`→`SpawnAlphaOnPlayerDeath`, `infectionpauseoffline`→`InfectionPauseWhileOffline`, `hordeignoresunlight`→`HordeSpawnIgnoreSunLight`, `dormantfirst`→`DormantWakeBeforeAmbient`, `bloaterreinforcementdamage`→`BloaterReinforcementDamage`
+`grabberchance`→`GrabberSpawnChance`, `hivechance`→`HiveSpawnChance`, `screamerchance`→`ScreamerSpawnChance`, `bloaterchance`→`BloaterSpawnChance`, `leapcooldown`→`GrabberLeapCooldownSeconds`, `beecooldown`→`HiveBeeCooldownSeconds`, `diagnostics`→`PerformanceDiagnostics`, `ambientlimit`→`ZombiePopDailyAddLimit`, `dormantpopulationcap`→`DormantPopulationCap`, `despawndelay`→`ZombieIdleDespawnSeconds`, `npcinterest`→`NpcTraderInterestSeconds`, `nightonly`→`AmbientSpawnRequiresNight`, `strictnightonly`→`ZombieSpawnNightOnly`, `hordeonly`→`ZombieSpawnHordeNightOnly`, `activecap`→`MaxActiveZombies`, `blockbreaking`→`BlockBreakingEnabled`, `blockbreakinterval`→`BlockBreakIntervalSeconds`, `blockbreakchance`→`BlockBreakChance`, `nonhordereinforcementdamage`→`NonHordeBlockReinforcementDamage`, `hordereinforcementdamage`→`HordeBlockReinforcementDamage`, `protectreinforced`→`ProtectReinforcedBlocks`, `spawnchance`→`AmbientSpawnChancePerSecond`, `spawnlight`→`SpawnMaxLightLevel`, `spawnmindistance`→`SpawnMinDistance`, `spawnmaxdistance`→`SpawnMaxDistance`, `hordedays`→`HordeEveryDays`, `hordeduration`→`HordeDurationSeconds`, `hordewaveinterval`→`HordeWaveIntervalSeconds`, `hordewavemin`→`HordeWaveMinZombiesPerPlayer`, `hordewavemax`→`HordeWaveMaxZombiesPerPlayer`, `routebudget`→`AiRouteRequestsPerSecond`, `scanbudget`→`AiPreyScansPerSecond`, `scaninterval`→`AiPreyScanIntervalSeconds`, `lastseen`→`ZombieLostTargetPursuitSeconds`, `keepaliverange`→`ZombieKeepActiveRadiusBlocks`, `stayactive`→`ZombieStayActiveNearPlayers`, `wakebatch`→`DormantWakeBatchSize`, `wakeinterval`→`DormantWakeIntervalSeconds`, `wakeglobalbatch`→`DormantMaxTotalWakesPerPass`, `dormantreactivation`→`DormantReactivationPerZonePerDay`, `migrationhour`→`ZoneMigrationHour`, `migrationchance`→`ZoneBaseDailyMigrationChance`, `migrationmaxchance`→`ZoneMaxDailyMigrationChance`, `strongholdbonus`→`ZoneStrongholdBonus`, `playerbonus`→`ZonePlayerPresenceBonus`, `bonfirebonus`→`ZoneBonfireAttractionBonus`, `migrationannounce`→`ZoneMigrationChatAnnouncement`, `fatality`→`InfectionFatalEnabled`, `fataldays`→`InfectionFatalDays`, `curestartwindow`→`CureStartWindowDays`, `rustygears`→`CorpseRustyGears`, `protectclaims`→`ProtectClaims`, `normalhits`→`NormalHitsToInfect`, `alphahits`→`AlphaHitsToInfect`, `curedoses`→`CureDosesRequired`, `doseinterval`→`CureDoseIntervalDays`, `attackdamage`→`AttackDamage`, `detectionrange`→`DetectionRange`, `hordeblockbreakchance`→`HordeBlockBreakChance`, `deathalpha`→`SpawnAlphaOnPlayerDeath`, `infectionpauseoffline`→`InfectionPauseWhileOffline`, `hordeignoresunlight`→`HordeSpawnIgnoreSunLight`, `dormantfirst`→`DormantWakeBeforeAmbient`, `bloaterreinforcementdamage`→`BloaterReinforcementDamage`, `stabilizerdays`→`StabilizerExtensionDays`, `raindetection`→`RainDetectionRangeMultiplier`, `stormdetection`→`TemporalStormDetectionBonus`, `stormwakesdormant`→`TemporalStormWakesDormantAnytime`, `unstablevariantmult`→`UnstableZoneMaxVariantMultiplier`, `riftleak`→`UnstableZoneRiftLeakEnabled`
 
 ## Appendix C — Block and item definitions
 
@@ -1346,6 +1407,11 @@ Transform (GUI/hand/ground) entries omitted.
 **`seventhnightzombies/blocktypes/watchtowerbell.json`**
 ```json
 {"code": "watchtowerbell", "class": "SeventhNightWatchtowerBell", "drawtype": "json", "blockmaterial": "Metal", "creativeinventory": {"general": ["*"]}, "textures": {"bell": {"base": "game:entity/lore/bell/bell"}}, "resistance": 2.0, "lightAbsorption": 0, "sounds": {"place": "game:block/stone", "break": "game:block/stone"}, "attributes": {"reinforcable": true}, "shape": {"base": "seventhnightzombies:block/watchtowerbell"}, "sideopaque": {"all": false}, "sidesolid": {"all": false}, "collisionbox": {"x1": 0.0625, "y1": 0.03125, "z1": 0.24746, "x2": 0.9375, "y2": 0.89114, "z2": 0.75254}, "selectionbox": {"x1": 0.0625, "y1": 0.03125, "z1": 0.24746, "x2": 0.9375, "y2": 0.89114, "z2": 0.75254}}
+```
+
+**`seventhnightzombies/itemtypes/bitterpoultice.json`**
+```json
+{"code": "bitterpoultice", "class": "SeventhNightBitterPoultice", "maxstacksize": 16, "creativeinventory": {"general": ["*"]}, "shape": {"base": "game:item/medicine/poultice-reed"}, "textures": {"agent": {"base": "seventhnightzombies:item/rotconcentrate"}, "material": {"base": "seventhnightzombies:item/mycobiotic"}}, "attributes": {"handbook": {"groupBy": "recipe"}}, "materialDensity": 600}
 ```
 
 **`seventhnightzombies/itemtypes/creature.json`**
@@ -1405,6 +1471,11 @@ Transform (GUI/hand/ground) entries omitted.
 **`seventhnightzombies/recipes/cooking/rotconcentrate.json`**
 ```json
 {"perishableProps": {"freshHours": {"avg": 720}, "transitionHours": {"avg": 720}, "transitionRatio": 1, "transitionedStack": {"type": "item", "code": "game:rot"}}, "shape": {"base": "game:block/food/meal/liquid"}, "isFood": true, "code": "rotconcentrate", "ingredients": [{"code": "rot", "validStacks": [{"type": "item", "code": "game:rot", "stackSize": 1}], "minQuantity": 4, "maxQuantity": 4, "portionSizeLitres": 6}], "cooksInto": {"type": "item", "code": "seventhnightzombies:rotconcentrate", "quantity": 1}}
+```
+
+**`seventhnightzombies/recipes/grid/bitterpoultice.json`**
+```json
+[{"ingredientPattern": "PRX", "width": 3, "height": 1, "shapeless": true, "ingredients": {"P": {"type": "item", "code": "game:poultice-*-horsetail"}, "R": {"type": "item", "code": "game:rot"}, "X": {"type": "item", "code": "game:charcoal"}}, "output": {"type": "item", "code": "seventhnightzombies:bitterpoultice", "quantity": 1}}, {"ingredientPattern": "PRX", "width": 3, "height": 1, "shapeless": true, "ingredients": {"P": {"type": "item", "code": "game:poultice-*-horsetail"}, "R": {"type": "item", "code": "game:rot"}, "X": {"type": "item", "code": "game:powder-sulfur"}}, "output": {"type": "item", "code": "seventhnightzombies:bitterpoultice", "quantity": 1}}]
 ```
 
 **`seventhnightzombies/recipes/grid/mycobioticcure.json`**
@@ -1492,7 +1563,9 @@ Transform (GUI/hand/ground) entries omitted.
  "traitdesc-infected-fatal": "Fatal in {0}.",
  "traitdesc-infected-notfatal": "Not fatal.",
  "infected-acquired": "You have acquired the trait: Zombie infection. See Character > Traits.",
- "blockdesc-watchtowerbell": "Rings when the dead migrate nearby. Right-click to read how restless the dead are in this area."
+ "blockdesc-watchtowerbell": "Rings when the dead migrate nearby. Right-click to read how restless the dead are in this area.",
+ "item-bitterpoultice": "Bitter Poultice",
+ "itemdesc-bitterpoultice": "An emergency stabilizer for zombie infection: a horsetail poultice soaked with rot and charcoal or sulfur powder. Right-click while infected and before starting the Mycobiotic Cure to buy extra time (1.5 in-game days by default) for both the cure window and the fatal deadline. It hits hard: you will be heavily intoxicated. Works only once per infection."
 }
 ```
 
@@ -1518,7 +1591,7 @@ Ground-storage patch:
     "Beani"
   ],
   "description": "Unified zombie survival with zone spawning, dormant populations, migration, settlements, infection, and seventh-night hordes.",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "side": "Universal",
   "requiredOnClient": true,
   "requiredOnServer": true,

@@ -282,6 +282,86 @@ public static class VariantRegression
         var killed=f.Zombie("bloater");killed.Pos.SetPos(.5,65,.5);killed.Alive=false;Call(killed,"OnVariantKilled");
         check(store.Strength(1,64,0)==20,"a real Bloater death strips reinforcement");
     }
+    // 2.2: Bitter Poultice, temporal storm wakes and variant scaling through the real server code.
+    public static void RunWeather(Action<bool,string> check)
+    {
+        var keyDay=SeventhNightSystem.InfectionStartDayKey;
+        // --- Bitter Poultice
+        var f=new Fixture(true); var w=f.Player.WatchedAttributes; f.Day=.5;
+        check(!f.Core.TryUseStabilizer(f.Player) && !w.HasAttribute("intoxication"),"not infected: refused, nothing applied");
+        w.SetDouble(SeventhNightSystem.InfectionKey,0);w.SetDouble(keyDay,0);
+        check(f.Core.TryUseStabilizer(f.Player),"untreated infection: stabilizer accepted (consumed)");
+        check(Math.Abs(w.GetDouble(keyDay)-1.5)<1e-9 && Math.Abs(w.GetDouble(InfectionTrait.FatalDayKey)-8.5)<1e-9 &&
+            Math.Abs(w.GetDouble(InfectionTrait.CureStartByDayKey)-3.5)<1e-9,"deadlines extended by 1.5 days and republished");
+        check(Math.Abs(w.GetFloat("intoxication")-.9f)<1e-6 && f.Player.Attributes.GetBool(SeventhNightSystem.StabilizerUsedKey),
+            "vanilla intoxication applied; stabilizer marked used");
+        check(!f.Core.TryUseStabilizer(f.Player) && Math.Abs(w.GetDouble(keyDay)-1.5)<1e-9 && Math.Abs(w.GetFloat("intoxication")-.9f)<1e-6,
+            "second stabilizer on the same infection refused");
+        f.Core.Settings.CurePsychedelicEnabled=false;f.Core.Settings.CureDosesRequired=1;
+        check(f.Core.TryTakeCureDose(f.Player) && !f.Player.Attributes.HasAttribute(SeventhNightSystem.StabilizerUsedKey),"cure clears the stabilizer flag");
+        f=new Fixture(true); w=f.Player.WatchedAttributes; f.Day=1;
+        w.SetDouble(SeventhNightSystem.InfectionKey,0);w.SetDouble(keyDay,0);w.SetFloat("intoxication",.5f);
+        check(f.Core.TryUseStabilizer(f.Player) && Math.Abs(w.GetFloat("intoxication")-1f)<1e-6,"intoxication clamped to 1.0");
+        f=new Fixture(true); w=f.Player.WatchedAttributes; f.Day=1;
+        w.SetDouble(SeventhNightSystem.InfectionKey,0);w.SetDouble(keyDay,0);w.SetInt(SeventhNightSystem.CureDosesKey,1);
+        w.SetDouble(SeventhNightSystem.CureLastDoseDayKey,.5);w.SetDouble(SeventhNightSystem.CureFirstDoseDayKey,.5);
+        check(!f.Core.TryUseStabilizer(f.Player) && Math.Abs(w.GetDouble(keyDay))<1e-9 && !w.HasAttribute("intoxication"),
+            "treatment already begun: refused");
+        f=new Fixture(true); w=f.Player.WatchedAttributes; f.Day=7.5;
+        w.SetDouble(SeventhNightSystem.InfectionKey,0);w.SetDouble(keyDay,0);
+        check(!f.Core.TryUseStabilizer(f.Player) && f.Player.Damage>=1000 && !f.Player.Attributes.HasAttribute(SeventhNightSystem.StabilizerUsedKey),
+            "past the fatal deadline: the player turns, poultice not consumed");
+        f=new Fixture(true); w=f.Player.WatchedAttributes; f.Day=.5;
+        w.SetDouble(SeventhNightSystem.InfectionKey,0);w.SetDouble(keyDay,0);
+        f.Core.TryUseStabilizer(f.Player);
+        Call(f.Core,"OnRespawn",f.Player.Player);
+        check(!f.Player.Attributes.HasAttribute(SeventhNightSystem.StabilizerUsedKey) && !w.HasAttribute(SeventhNightSystem.InfectionKey),
+            "death/respawn clears the stabilizer flag with the infection");
+
+        // --- Temporal storm: detection and daytime dormant wakes
+        f=new Fixture(); var env=new FakeEnvironment(); f.Core.Environment=env;
+        var director=new LastWatchZones();
+        typeof(LastWatchZones).GetField("core",Hidden)!.SetValue(director,f.Core);
+        typeof(SeventhNightSystem).GetProperty("WorldDirector")!.SetValue(f.Core,director);
+        f.Core.Settings.DormantWakeBeforeAmbient=true;
+        check(f.Core.EffectiveDetectionRange(false,0,65,0)==32,"calm weather: base detection");
+        env.Rain=.5; check(f.Core.EffectiveDetectionRange(false,0,65,0)==24,"rain at the zombie shortens detection");
+        env.Rain=0; env.Storm=true; f.Core.RefreshTemporalStorm();
+        check(f.Core.TemporalStormActive && f.Core.EffectiveDetectionRange(false,0,65,0)==48,"temporal storm extends detection (cached each tick)");
+        f.Day=.5; // noon
+        check(!f.Core.AutomaticSpawnWindowOpen() && f.Core.DormantWakeWindowOpen(),"storm opens the dormant window at noon");
+        var pool=(ZombiePopulation)f.Core.Population;
+        pool.AddPending(new Vec3d(20,65,20),0,false);pool.AddPending(new Vec3d(20,65,20),0,false);
+        var zone=new WatchZone(0,0,0);
+        check(pool.TryReactivateAtZone(zone,new Vec3d(20.5,65,20.5),0) && pool.DormantCount==1,"dormant zombie wakes at noon during a storm");
+        f.Core.SetSpawnsPaused(true);
+        check(!f.Core.DormantWakeWindowOpen() && !pool.TryReactivateAtZone(zone,new Vec3d(22.5,65,22.5),0) && pool.DormantCount==1,"pause still blocks storm wakes");
+        f.Core.SetSpawnsPaused(false);
+        f.Core.Settings.MaxActiveZombies=1;
+        check(!pool.TryReactivateAtZone(zone,new Vec3d(22.5,65,22.5),0) && pool.DormantCount==1,"active cap still blocks storm wakes");
+        f.Core.Settings.MaxActiveZombies=250;
+        f.Core.Settings.TemporalStormWakesDormantAnytime=false;
+        check(!f.Core.DormantWakeWindowOpen() && !pool.TryReactivateAtZone(zone,new Vec3d(22.5,65,22.5),0),"toggle off: no daytime storm wakes");
+        f.Core.Settings.TemporalStormWakesDormantAnytime=true;
+        env.Storm=false; f.Core.RefreshTemporalStorm();
+        check(!f.Core.DormantWakeWindowOpen(),"storm over: daytime window closed again");
+
+        // --- Temporal instability through Spawn (seeded RNG, 400 spawns each)
+        int Grabbers(double stability)
+        {
+            var g=new Fixture(); var e=new FakeEnvironment{Stability=(x,y,z)=>stability}; g.Core.Environment=e;
+            g.Core.Settings.GrabberSpawnChance=.3;g.Core.Settings.HiveSpawnChance=0;g.Core.Settings.ScreamerSpawnChance=0;g.Core.Settings.BloaterSpawnChance=0;
+            g.Core.Settings.MaxActiveZombies=0;
+            for(int i=0;i<400;i++) g.Core.Spawn(new Vec3d(20.5,65,20.5),0);
+            return g.Spawned.OfType<Zombie>().Count(z=>z.VariantKind==ZombieVariant.Grabber);
+        }
+        int stableGrabbers=Grabbers(1.0), unstableGrabbers=Grabbers(0.0);
+        check(stableGrabbers is > 80 and < 160 && unstableGrabbers is > 260 and < 340,
+            $"unstable ground raises special variants ×2.5 in Spawn (stable {stableGrabbers}/400, unstable {unstableGrabbers}/400)");
+        var dim=new Fixture(); dim.Core.Environment=new FakeEnvironment{Stability=(x,y,z)=>0};
+        check(dim.Core.SpawnVariantMultiplier(new Vec3d(0,65,0),1)==1 && dim.Core.SpawnVariantMultiplier(new Vec3d(0,65,0),0)==2.5,
+            "variant scaling samples dimension 0 only");
+    }
     sealed class SilentServerPlayer:Vintagestory.Server.ServerPlayer,IServerPlayer
     {
         public SilentServerPlayer():base(null,null){}

@@ -10,7 +10,7 @@ Defaults below are produced from `src/Config.cs` (after `Validate()`). The shipp
 * `VintagestoryData/ModConfig/thelastwatchzombiesconfigadvanced.json` — budgets, tuning, markers (`advanced`).
 * Load order: built-in defaults ← advanced ← main, then `Config.Validate()` clamps every value into its allowed range (out-of-range values are silently corrected).
 * **The server rewrites both files on every start** with every non-retired key, so values persist but unknown or retired keys are removed. Back up custom files before upgrading.
-* `/zombieconfig <name> [value]` validates the value, saves it to the owning file **and applies it to the running server immediately** (dependent settings are re-validated together). The 64 short names are listed in `COMMANDS.md` and the most useful ones in `QUICKSTART.md`. Hand edits to the JSON files still need a restart.
+* `/zombieconfig <name> [value]` validates the value, saves it to the owning file **and applies it to the running server immediately** (dependent settings are re-validated together). The 70 short names are listed in `COMMANDS.md` and the most useful ones in `QUICKSTART.md`. Hand edits to the JSON files still need a restart.
 * Pre-merge files (`seventhnightconfig*.json`, `thelastwatchconfig*.json`) are not read.
 * Clients read their own local copy only for funeral-mask durability display.
 
@@ -41,6 +41,11 @@ bash scripts/refresh-config-files.sh vs-server
 | `BloaterReinforcementDamage` | main | `30` | A | Reinforcement strength a Bloater's real death removes from each reinforced block within BloaterReinforcementRadius (owner/group kept; at 0 strength only the reinforcement is cleared — blocks are never broken). Respects claims, block entities, ProtectReinforcedBlocks and BlockBreakingEnabled. 0 disables. |
 | `BloaterReinforcementRadius` | advanced | `3` | A | Sphere radius (blocks) of the Bloater reinforcement strip. |
 | `ScreamerWindupSeconds` | advanced | `2.0` | A | Seconds a Screamer stands still telegraphing after its scream before the 10 summons arm; killing it during the wind-up cancels them. 0 = instant (pre-2.1). |
+| `UnstableZoneStabilityThreshold` | advanced | `0.85` | A | Temporal stability at a spawn site below which special-variant chances start to rise (0 disables). |
+| `UnstableZoneMaxVariantMultiplier` | main | `2.5` | A | Special-variant chance multiplier at zero stability (linear from 1 at the threshold); normalized if chances exceed 1. Alphas are never rolled. |
+| `UnstableZoneRiftLeakEnabled` | main | `true` | A | Each sunset, explored dimension-0 zones with centre stability below UnstableZoneRiftLeakThreshold gain one dormant zombie (zone and global caps apply). |
+| `UnstableZoneRiftLeakThreshold` | advanced | `0.7` | A | Zone-centre stability below which the sunset rift leak applies (cached per zone, never sampled during storms). |
+| `UnstableZoneRiftLeakZoneCap` | advanced | `10` | A | A zone stops receiving rift-leak zombies once it holds this many dormant zombies. |
 
 ## Spawning, light and time
 
@@ -153,6 +158,8 @@ bash scripts/refresh-config-files.sh vs-server
 | `CureDoseIntervalDays` | main | `1.0` | A | Minimum in-game days between doses. |
 | `CureStartWindowDays` | main | `2.0` | A | In-game days after infection within which the FIRST dose must be taken (later first doses are refused; ignored when InfectionFatalEnabled is false). A course started in time can always finish: while treated, the fatal deadline is max(infection + InfectionFatalDays, first dose + CureDosesRequired × CureDoseIntervalDays). 0.05–InfectionFatalDays. |
 | `InfectionPauseWhileOffline` | main | `true` | A | Infection deadlines pause while the player is offline: on login the infection, first-dose and last-dose days shift forward by the in-game time spent away (tracked in the server-only attribute seventhnight-infection-last-seen-day). |
+| `StabilizerExtensionDays` | main | `1.5` | A | Bitter Poultice: in-game days it pushes the infection day forward (extends the cure start window and the fatal deadline). Once per infection, only before the cure is started. |
+| `StabilizerIntoxicationAmount` | advanced | `0.9` | A | Bitter Poultice: vanilla intoxication added (sway, blur, slurred chat), clamped to 1.0; vanilla decays it. |
 | `TreatedInfectionTickSeconds` | main | `20.0` | A | Poison tick interval after the first dose (≥ InfectionTickSeconds). |
 | `CurePsychedelicEnabled` | main | `true` | A | Visual 'psychedelic' strength 0.4→2.0 across the course of doses. |
 
@@ -167,6 +174,11 @@ bash scripts/refresh-config-files.sh vs-server
 | `AlphaAttackDamageMultiplier` | main | `1.25` | A | Alpha melee damage multiplier. |
 | `DetectionRange` | main | `32.0` | A | Prey detection radius (clamped to 32–128, cannot be lowered below 32). |
 | `AlphaDetectionRangeBonus` | main | `32.0` | A | Extra detection range for Alphas. |
+| `RainDetectionRangeMultiplier` | main | `0.75` | A | Detection range multiplier while it rains at the zombie (precipitation ≥ RainPrecipitationThreshold), sampled on each budgeted prey scan. |
+| `RainNoiseMultiplier` | advanced | `0.5` | A | Zone noise multiplier at the sunset roll when it rains at the zone centre. |
+| `RainPrecipitationThreshold` | advanced | `0.2` | A | Vanilla precipitation (0–1) at or above which it counts as rain. |
+| `TemporalStormDetectionBonus` | main | `16.0` | A | Blocks added to detection range while a temporal storm is active (storm state cached each second). |
+| `TemporalStormWakesDormantAnytime` | main | `true` | A | During a temporal storm, dormant zombies may wake at any hour; sunlight is ignored (block light still protects). Pause, claims, the active cap and wake budgets still apply. |
 | `TargetWhitelist` | main | `[]` | A | Extra targetable entity codes/prefixes (e.g. 'game:wolf-*'). |
 | `TargetBlacklist` | main | `[]` | A | Never-target entity codes/prefixes (wins over whitelist; applies to players/NPCs too). |
 | `IgnoreVanillaAnimals` | main | `true` | A | Do not target non-humanoid game: entities unless whitelisted. |

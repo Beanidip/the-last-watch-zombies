@@ -165,6 +165,8 @@ VariantRegression.RunStability(Check);
 StabilityRegression.Run(Check);
 VariantRegression.RunCounterplay(Check);
 EcologyRegression.Run(Check);
+VariantRegression.RunWeather(Check);
+WeatherRegression.Run(Check);
 Console.WriteLine($"PASS: {passed} regression assertions");
 
 public class Fake : DispatchProxy

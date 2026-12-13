@@ -92,6 +92,27 @@ for code in ("watchtowerbell",):
     if f"blockdesc-{code}" not in lang:
         fail(f"lang/en.json lacks blockdesc-{code}")
 
+# 2.2 Bitter Poultice: item class, lang, and both recipes (vanilla 1.22.7 codes;
+# sulfur powder is game:powder-sulfur — game:powderedsulfur does not exist).
+poultice = parsed.get(ROOT / "assets/seventhnightzombies/itemtypes/bitterpoultice.json", {})
+if poultice.get("code") != "bitterpoultice" or poultice.get("class") != "SeventhNightBitterPoultice" or poultice.get("maxstacksize") != 16:
+    fail("bitterpoultice.json must be code bitterpoultice, class SeventhNightBitterPoultice, maxstacksize 16")
+for key in ("item-bitterpoultice", "itemdesc-bitterpoultice"):
+    if key not in lang:
+        fail(f"lang/en.json lacks {key}")
+for tex in (poultice.get("textures") or {}).values():
+    base = tex.get("base", "")
+    if base.startswith("seventhnightzombies:"):
+        if not (ROOT / "assets/seventhnightzombies/textures" / (base.split(":", 1)[1] + ".png")).exists():
+            fail(f"bitterpoultice texture {base} missing")
+bitter = parsed.get(ROOT / "assets/seventhnightzombies/recipes/grid/bitterpoultice.json")
+bitter = bitter if isinstance(bitter, list) else [bitter] if bitter else []
+combos = sorted(tuple(sorted(i.get("code") for i in r.get("ingredients", {}).values())) for r in bitter)
+expected = sorted([tuple(sorted(["game:poultice-*-horsetail", "game:rot", "game:charcoal"])),
+                   tuple(sorted(["game:poultice-*-horsetail", "game:rot", "game:powder-sulfur"]))])
+if combos != expected or any(r.get("output", {}).get("code") != "seventhnightzombies:bitterpoultice" or not r.get("shapeless") for r in bitter):
+    fail(f"bitterpoultice recipes should be shapeless horsetail poultice + rot + (charcoal | powder-sulfur), found {combos}")
+
 if failures:
     print(f"{len(failures)} check(s) failed")
     sys.exit(1)

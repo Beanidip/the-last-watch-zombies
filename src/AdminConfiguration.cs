@@ -79,7 +79,13 @@ public static class AdminConfiguration
         ["infectionpauseoffline"] = nameof(Config.InfectionPauseWhileOffline),
         ["hordeignoresunlight"] = nameof(Config.HordeSpawnIgnoreSunLight),
         ["dormantfirst"] = nameof(Config.DormantWakeBeforeAmbient),
-        ["bloaterreinforcementdamage"] = nameof(Config.BloaterReinforcementDamage)
+        ["bloaterreinforcementdamage"] = nameof(Config.BloaterReinforcementDamage),
+        ["stabilizerdays"] = nameof(Config.StabilizerExtensionDays),
+        ["raindetection"] = nameof(Config.RainDetectionRangeMultiplier),
+        ["stormdetection"] = nameof(Config.TemporalStormDetectionBonus),
+        ["stormwakesdormant"] = nameof(Config.TemporalStormWakesDormantAnytime),
+        ["unstablevariantmult"] = nameof(Config.UnstableZoneMaxVariantMultiplier),
+        ["riftleak"] = nameof(Config.UnstableZoneRiftLeakEnabled)
     };
 
     public static void Register(ICoreServerAPI api, SeventhNightSystem core)

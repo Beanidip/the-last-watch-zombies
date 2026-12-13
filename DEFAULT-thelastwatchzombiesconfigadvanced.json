@@ -25,6 +25,7 @@
   "ZoneMaxNoiseScore": 0.35,
   "ZoneNoiseDecayMultiplier": 0.5,
   "AlphaMigrationPackSize": 5,
+  "StabilizerIntoxicationAmount": 0.9,
   "QuietEyeBandageItemIds": [
     3889,
     3890
@@ -65,6 +66,11 @@
   "SneakDetectionRangeMultiplier": 0.4,
   "SneakAcquireChance": 0.25,
   "SneakAlwaysDetectedDistance": 4.0,
+  "RainNoiseMultiplier": 0.5,
+  "RainPrecipitationThreshold": 0.2,
+  "UnstableZoneStabilityThreshold": 0.85,
+  "UnstableZoneRiftLeakThreshold": 0.7,
+  "UnstableZoneRiftLeakZoneCap": 10,
   "RoamEnabled": true,
   "RoamWalkSeconds": 30.0,
   "RoamPauseSeconds": 10.0,

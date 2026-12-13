@@ -134,6 +134,11 @@ public class Config
     // Infection deadlines pause while the player is offline: on login every
     // infection timestamp shifts forward by the in-game time spent away.
     public bool InfectionPauseWhileOffline = true;
+    // Bitter Poultice (emergency stabilizer): once per infection, before the
+    // cure is started, pushes the infection day forward (extending both the
+    // cure start window and the fatal deadline) and adds vanilla intoxication.
+    public double StabilizerExtensionDays = 1.5;
+    public double StabilizerIntoxicationAmount = 0.9;
     // Taking the first valid dose doubles the time between poison ticks.
     public double TreatedInfectionTickSeconds = 20;
     // Accepted cure doses progress in order through six mushroom-effect
@@ -312,6 +317,22 @@ public class Config
     // by default. Modded living EntityAgents and humanoids remain targetable.
     public bool IgnoreVanillaAnimals = true;
     public float DetectionRange = 32;
+    // Weather: in rain (precipitation >= threshold) zombies see less far and
+    // zone noise carries less at the sunset roll. Temporal storms sharpen
+    // their senses and can wake dormant zombies at any time of day.
+    public double RainDetectionRangeMultiplier = 0.75;
+    public double RainNoiseMultiplier = 0.5;
+    public double RainPrecipitationThreshold = 0.2;
+    public double TemporalStormDetectionBonus = 16;
+    public bool TemporalStormWakesDormantAnytime = true;
+    // Temporal instability: low-stability ground raises special-variant
+    // chances (up to the multiplier) and, at sunset, leaks dormant zombies
+    // into unstable explored zones (respecting both caps).
+    public double UnstableZoneStabilityThreshold = 0.85;
+    public double UnstableZoneMaxVariantMultiplier = 2.5;
+    public bool UnstableZoneRiftLeakEnabled = true;
+    public double UnstableZoneRiftLeakThreshold = 0.7;
+    public int UnstableZoneRiftLeakZoneCap = 10;
     public float HordeDetectionRange = 80;
     public float MoveSpeed = 0.018f;
     public bool RoamEnabled = true;
@@ -432,6 +453,8 @@ public class Config
         CureDosesRequired = Math.Clamp(CureDosesRequired, 1, 10);
         CureDoseIntervalDays = Finite(CureDoseIntervalDays, 1, 0.05, 30);
         CureStartWindowDays = Finite(CureStartWindowDays, 2, 0.05, InfectionFatalDays);
+        StabilizerExtensionDays = Finite(StabilizerExtensionDays, 1.5, 0.25, 7);
+        StabilizerIntoxicationAmount = Finite(StabilizerIntoxicationAmount, .9, 0, 1);
         QuietEyeBandageItemIds ??= [3889, 3890];
         CorpseDelaySeconds = Finite(CorpseDelaySeconds, 30, 1, 3600);
         CorpseRot = Math.Clamp(CorpseRot, 0, 64);
@@ -502,6 +525,14 @@ public class Config
         TargetBlacklist = NormalizeTargetPatterns(TargetBlacklist);
         DetectionRange = (float)Finite(DetectionRange, 32, 32, 128);
         HordeDetectionRange = (float)Finite(HordeDetectionRange, 80, 4, 128);
+        RainDetectionRangeMultiplier = Finite(RainDetectionRangeMultiplier, .75, .25, 1);
+        RainNoiseMultiplier = Finite(RainNoiseMultiplier, .5, 0, 1);
+        RainPrecipitationThreshold = Finite(RainPrecipitationThreshold, .2, .05, 1);
+        TemporalStormDetectionBonus = Finite(TemporalStormDetectionBonus, 16, 0, 64);
+        UnstableZoneStabilityThreshold = Finite(UnstableZoneStabilityThreshold, .85, 0, 1.5);
+        UnstableZoneMaxVariantMultiplier = Finite(UnstableZoneMaxVariantMultiplier, 2.5, 1, 10);
+        UnstableZoneRiftLeakThreshold = Finite(UnstableZoneRiftLeakThreshold, .7, 0, 1);
+        UnstableZoneRiftLeakZoneCap = Math.Clamp(UnstableZoneRiftLeakZoneCap, 0, 100);
         MoveSpeed = (float)Finite(MoveSpeed, .018, .001, .08);
         RoamWalkSeconds = Finite(RoamWalkSeconds, 30, 1, 300);
         RoamPauseSeconds = Finite(RoamPauseSeconds, 10, 1, 120);
@@ -657,12 +688,31 @@ public static class Rules
     public static bool IsEyeCovering(int id, string code, Config c) =>
         c.QuietEyeBandageItemIds.Contains(id) || IsEyeBandage(code, c.EyeBandageCodeFragments);
     public static bool IsSpawnLightSafe(int light, Config c) => light <= c.SpawnMaxLightLevel;
+    public static bool IsRaining(double precipitation, Config c) => precipitation >= c.RainPrecipitationThreshold;
+    // Detection in weather: rain multiplies the range, a temporal storm adds to it.
+    public static double WeatherDetectionRange(double baseRange, double precipitation, bool storm, Config c) =>
+        baseRange * (IsRaining(precipitation, c) ? c.RainDetectionRangeMultiplier : 1) +
+        (storm ? c.TemporalStormDetectionBonus : 0);
+    // Zone noise heard at the sunset roll is muffled by rain at the zone centre.
+    public static double RainAdjustedNoise(double noise, double precipitation, Config c) =>
+        noise <= 0 ? 0 : noise * (IsRaining(precipitation, c) ? c.RainNoiseMultiplier : 1);
+    // Special-variant chance multiplier for temporal stability at a spawn site:
+    // 1 at or above the threshold, rising linearly to the max multiplier at 0.
+    public static double UnstableVariantMultiplier(double stability, Config c)
+    {
+        double threshold = c.UnstableZoneStabilityThreshold;
+        if (threshold <= 0 || stability >= threshold) return 1;
+        double t = Math.Clamp((threshold - stability) / threshold, 0, 1);
+        return 1 + t * (c.UnstableZoneMaxVariantMultiplier - 1);
+    }
     // Which light a spawn placement must check. Hordes may ignore all light,
     // or (default) only block light so twilight/sun never blocks a wave while
     // torch-lit areas stay protected. Everything else uses sun + block light.
     public enum SpawnLightMode { Ignore, BlockLightOnly, SunAndBlockLight }
-    public static SpawnLightMode GetSpawnLightMode(bool hordeSpawn, Config c) =>
-        !hordeSpawn ? SpawnLightMode.SunAndBlockLight
+    // stormDormantWake: a dormant wake allowed only by an active temporal storm
+    // (TemporalStormWakesDormantAnytime) ignores sunlight but not block light.
+    public static SpawnLightMode GetSpawnLightMode(bool hordeSpawn, Config c, bool stormDormantWake = false) =>
+        !hordeSpawn ? (stormDormantWake ? SpawnLightMode.BlockLightOnly : SpawnLightMode.SunAndBlockLight)
         : c.HordeSpawnIgnoreLightLevel ? SpawnLightMode.Ignore
         : c.HordeSpawnIgnoreSunLight ? SpawnLightMode.BlockLightOnly
         : SpawnLightMode.SunAndBlockLight;

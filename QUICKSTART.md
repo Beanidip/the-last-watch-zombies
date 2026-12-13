@@ -27,6 +27,8 @@
 | `DormantPopulationCap` | `dormantpopulationcap` | 250 | Most stored (dormant) zombies kept for later |
 | `DormantWakeBeforeAmbient` | `dormantfirst` | on | A zone wakes its stored zombies before spawning new ones |
 | `SpawnAlphaOnPlayerDeath` | `deathalpha` | on | An Alpha zombie appears near where a player died |
+| `UnstableZoneMaxVariantMultiplier` | `unstablevariantmult` | 2.5 | Special-zombie chance multiplier on temporally unstable ground |
+| `UnstableZoneRiftLeakEnabled` | `riftleak` | on | Unstable zones slowly fill with stored zombies at sunset |
 | `GrabberSpawnChance` | `grabberchance` | 0.04 | Chance a new zombie is a Grabber |
 | `HiveSpawnChance` | `hivechance` | 0.02 | Chance of a Hive Zombie |
 | `ScreamerSpawnChance` | `screamerchance` | 0.01 | Chance of a Screamer |
@@ -41,6 +43,7 @@
 | `HordeWaveIntervalSeconds` | `hordewaveinterval` | 180 | Real seconds between horde waves |
 | `HordeWaveMaxZombiesPerPlayer` | `hordewavemax` | 5 | Most zombies per player per wave |
 | `HordeSpawnIgnoreSunLight` | `hordeignoresunlight` | on | Horde waves ignore twilight/sun (torches still protect) |
+| `TemporalStormWakesDormantAnytime` | `stormwakesdormant` | on | Temporal storms wake stored zombies at any hour |
 
 ### Combat and sieges
 
@@ -48,6 +51,8 @@
 |---|---|---|---|
 | `AttackDamage` | `attackdamage` | 2 | Damage per zombie hit (Alphas ×1.25) |
 | `DetectionRange` | `detectionrange` | 32 | How far zombies notice prey, in blocks (32–128) |
+| `RainDetectionRangeMultiplier` | `raindetection` | 0.75 | Detection range multiplier in rain |
+| `TemporalStormDetectionBonus` | `stormdetection` | 16 | Extra detection range during temporal storms |
 | `BlockBreakingEnabled` | `blockbreaking` | on | Stuck zombies damage blocks in their way |
 | `HordeBlockBreakChance` | `hordeblockbreakchance` | 0.9 | Chance per strike during hordes (0.65 otherwise) |
 | `ProtectClaims` | `protectclaims` | on | Land claims are safe from zombie damage and spawning |
@@ -62,6 +67,7 @@
 | `InfectionFatalDays` | `fataldays` | 7 | In-game days until untreated infection kills |
 | `CureStartWindowDays` | `curestartwindow` | 2 | In-game days to take the first cure dose |
 | `InfectionPauseWhileOffline` | `infectionpauseoffline` | on | Infection deadlines pause while the player is offline |
+| `StabilizerExtensionDays` | `stabilizerdays` | 1.5 | Extra in-game days one Bitter Poultice buys an untreated infection |
 | `NormalHitsToInfect` | `normalhits` | 4 | Bites from regular zombies (within 60 s) that infect |
 | `AlphaHitsToInfect` | `alphahits` | 2 | Bites from Alpha zombies that infect |
 | `CureDosesRequired` | `curedoses` | 6 | Mycobiotic Cure doses for a full cure |

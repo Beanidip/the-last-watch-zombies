@@ -93,7 +93,7 @@ public sealed class ZombiePopulation : IZombiePopulation
     {
         // The standalone mod owns the spawn schedule and active cap. Never
         // allow an expansion caller to bypass those checks.
-        if (!system.AutomaticSpawnWindowOpen() || system.ActiveZombieCapReached ||
+        if (!system.DormantWakeWindowOpen() || system.ActiveZombieCapReached ||
             system.WorldDirector?.CanReactivateDormant(zone) != true) return false;
         if (dimension != zone.Dimension || !byZone.TryGetValue(zone, out var keys)) return false;
         foreach (var key in keys.ToArray())
@@ -192,6 +192,21 @@ public sealed class ZombiePopulation : IZombiePopulation
             system.Server?.Logger.Error($"Last Watch migration conservation ERROR: dormant {countBefore} before, {countAfter} after. Report this to the mod author.");
         VerifyDormantCount();
         return true;
+    }
+
+    // One dormant normal at a zone's centre chunk, respecting DormantPopulationCap
+    // (unlike AddEventDormant). Returns true if it was added.
+    public bool AddZoneCenterDormant(WatchZone zone, int seaLevel)
+    {
+        if (DormantCount >= C.DormantPopulationCap) return false;
+        long before = DormantCount;
+        Add(new DormantChunk {
+            Dimension = zone.Dimension,
+            X = checked(zone.X * WatchZone.ChunksPerSide + 1),
+            Y = Math.Max(0, seaLevel / GlobalConstants.ChunkSize),
+            Z = checked(zone.Z * WatchZone.ChunksPerSide + 1)
+        }, alpha: false);
+        return DormantCount > before;
     }
 
     public void AddPending(Vec3d pos, int dimension, bool alpha)

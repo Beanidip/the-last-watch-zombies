@@ -1,0 +1,52 @@
+[
+  {
+    "ingredientPattern": "PRX",
+    "width": 3,
+    "height": 1,
+    "shapeless": true,
+    "ingredients": {
+      "P": {
+        "type": "item",
+        "code": "game:poultice-*-horsetail"
+      },
+      "R": {
+        "type": "item",
+        "code": "game:rot"
+      },
+      "X": {
+        "type": "item",
+        "code": "game:charcoal"
+      }
+    },
+    "output": {
+      "type": "item",
+      "code": "seventhnightzombies:bitterpoultice",
+      "quantity": 1
+    }
+  },
+  {
+    "ingredientPattern": "PRX",
+    "width": 3,
+    "height": 1,
+    "shapeless": true,
+    "ingredients": {
+      "P": {
+        "type": "item",
+        "code": "game:poultice-*-horsetail"
+      },
+      "R": {
+        "type": "item",
+        "code": "game:rot"
+      },
+      "X": {
+        "type": "item",
+        "code": "game:powder-sulfur"
+      }
+    },
+    "output": {
+      "type": "item",
+      "code": "seventhnightzombies:bitterpoultice",
+      "quantity": 1
+    }
+  }
+]

@@ -442,7 +442,8 @@ public partial class Zombie : EntityAgent
 
     Entity FindPrey()
     {
-        float range = system.DetectionRange(IsAlpha);
+        // Rain shortens and temporal storms extend detection (sampled per scan).
+        float range = system.EffectiveDetectionRange(IsAlpha, Pos.X, Pos.Y, Pos.Z);
         // Usually ONE nearest-entity scan. Only make a second query when an
         // eligible NPC or other non-player is actually nearer than the player;
         // players have priority if detected, so NPC interest can be renewed

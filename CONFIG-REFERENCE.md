@@ -55,6 +55,7 @@ The mod writes two JSON files under `VintagestoryData/ModConfig/`. Defaults belo
 | `CureDoseIntervalDays` | `1.0` |
 | `CureStartWindowDays` | `2.0` |
 | `InfectionPauseWhileOffline` | `true` |
+| `StabilizerExtensionDays` | `1.5` |
 | `TreatedInfectionTickSeconds` | `20.0` |
 | `CurePsychedelicEnabled` | `true` |
 | `CorpseDelaySeconds` | `30.0` |
@@ -100,6 +101,11 @@ The mod writes two JSON files under `VintagestoryData/ModConfig/`. Defaults belo
 | `TargetBlacklist` | `[]` |
 | `IgnoreVanillaAnimals` | `true` |
 | `DetectionRange` | `32.0` |
+| `RainDetectionRangeMultiplier` | `0.75` |
+| `TemporalStormDetectionBonus` | `16.0` |
+| `TemporalStormWakesDormantAnytime` | `true` |
+| `UnstableZoneMaxVariantMultiplier` | `2.5` |
+| `UnstableZoneRiftLeakEnabled` | `true` |
 | `HordeDetectionRange` | `80.0` |
 | `MoveSpeed` | `0.018` |
 | `AttackDamage` | `2.0` |
@@ -144,6 +150,7 @@ The mod writes two JSON files under `VintagestoryData/ModConfig/`. Defaults belo
 | `ZoneMaxNoiseScore` | `0.35` |
 | `ZoneNoiseDecayMultiplier` | `0.5` |
 | `AlphaMigrationPackSize` | `5` |
+| `StabilizerIntoxicationAmount` | `0.9` |
 | `QuietEyeBandageItemIds` | `[3889, 3890]` |
 | `MaskDrainSeconds` | `1.0` |
 | `RotTunicFirstWearDamage` | `3.0` |
@@ -166,6 +173,11 @@ The mod writes two JSON files under `VintagestoryData/ModConfig/`. Defaults belo
 | `SneakDetectionRangeMultiplier` | `0.4` |
 | `SneakAcquireChance` | `0.25` |
 | `SneakAlwaysDetectedDistance` | `4.0` |
+| `RainNoiseMultiplier` | `0.5` |
+| `RainPrecipitationThreshold` | `0.2` |
+| `UnstableZoneStabilityThreshold` | `0.85` |
+| `UnstableZoneRiftLeakThreshold` | `0.7` |
+| `UnstableZoneRiftLeakZoneCap` | `10` |
 | `RoamEnabled` | `true` |
 | `RoamWalkSeconds` | `30.0` |
 | `RoamPauseSeconds` | `10.0` |
