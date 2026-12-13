@@ -51,6 +51,8 @@ Non-ModSystem services owned by `SeventhNightSystem`:
 | `CompatibilityHooks` | `src/CompatibilityHooks.cs` | Harmony prefix on `EntityPlayer.PlayEntitySound` (mute pain sounds with an eye bandage); postfix on `CharacterSystem.getClassTraitText` (client) appending the infection line from `InfectionTrait` |
 | `ReinforcementWear`, `IReinforcementAccess` | `src/ReinforcementWear.cs` | Owner/group-preserving reinforcement wear shared by siege strikes and Bloater deaths (2.1) |
 | `BlockWatchtowerBell`, `BellReport` | `src/WatchtowerBell.cs` | Bell right-click inspection from the dormant pool (2.1) |
+| `IEnvironmentProbe`, `VanillaEnvironmentProbe`, `NeutralEnvironment` | `src/EnvironmentProbe.cs` | Precipitation, temporal stability and storm state with safe fallbacks; tests use `FakeEnvironment` (2.2) |
+| `ItemBitterPoultice` | `src/ItemBitterPoultice.cs` | Bitter Poultice right-click → `SeventhNightSystem.TryUseStabilizer` (2.2) |
 | `InfectionTrait` | `src/InfectionTrait.cs` | Formats the Traits-tab infection line from watched attributes the server publishes (`SyncInfectionDisplay`) |
 | `RotTunicVisuals` | `src/RotTunicVisuals.cs` | `AssetsFinalize`: copies vanilla grass-shirt shape/attachment data onto the tunic |
 

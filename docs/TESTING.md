@@ -66,6 +66,7 @@ harness.
 | 2026-11-24 | `b1f4675` (v2.0.9 baseline) | ✅ 0 warnings / 0 errors (.NET 10.0.115, Linux, VS 1.22.7 server assemblies) | ✅ 1825/1825 | Local, this audit |
 | 2026-11-24 | `808aa6a` | ✅ | ✅ 1825/1825 | GitHub Actions run 1 (first valid workflow) |
 | 2026-11-24 | — | — | — | Dedicated-server load test **not run** (blocked in the audit environment) |
+| 2026-12-13 | `feature/2.2-weather-instability` (2.2.0) | ✅ 0 warnings / 0 errors | ✅ 2056/2056 | Local. 64 new assertions; 11 feature mutations each caught. Not run in game |
 | 2026-12-13 | `feature/2.1-counterplay-ecology` (2.1.0) | ✅ 0 warnings / 0 errors | ✅ 1992/1992 | Local. 89 new assertions; 10 feature mutations each caught by a named failure. Not run in game |
 | 2026-11-24 | `fix/2.0.10-stability` + live `/zombieconfig`, quick start | ✅ 0 warnings / 0 errors | ✅ 1903/1903 | Local. Live apply tested against the fake server API, not in game |
 | 2026-11-24 | `fix/2.0.10-stability` + single infection message | ✅ 0 warnings / 0 errors | ✅ 1888/1888 | Local. Owner confirmed poultice recipe and Traits tab work in game |
@@ -161,6 +162,12 @@ excerpts and `/lastwatch` output for each row.
 7. `/snseed` plus an Alpha in a neighbouring zone, run `/zombiecycle` repeatedly → Alpha arrivals bring groups of normals; global dormant total unchanged.
 8. Right-click a watchtower bell in quiet, seeded and overrun zones → wording changes (quiet / restless / gathering / overrun) and points toward the busiest neighbouring zone; no numbers shown.
 9. Upgrade a 2.0.x world: zone data loads, then saves as v9; downgrade is not supported (v9 saves are rejected by older versions' fail-closed loader).
+
+### L. 2.2 weather and temporal instability
+1. Craft a Bitter Poultice both ways (charcoal; sulfur powder). Infected, untreated: use it → Traits deadlines +1.5 days, strong drunk effects; second use refused and kept; after one cure dose, use refused; while healthy, refused.
+2. Same zombie, clear weather vs heavy rain (`/weather` commands): notice distance shrinks in rain.
+3. During a temporal storm at midday, stand in a zone with stored zombies (`/snseed`): they wake (not in torch light); `/zombiepause` stops it.
+4. Find a low-stability area (vanilla stability meter): `/zombiespawn` is unchanged, but natural spawns there show more Grabbers/Hives/Screamers/Bloaters; after a few sunsets, `/lastwatch` in that zone shows rift-leaked dormant zombies (max 10).
 
 ### J. Performance / stress
 1. 250 active zombies (`/snseed` + night, or repeated `/zombiespawn`) around two players: record `/zombieperf` (`system.tick`, `ai.entityTick` max/avg, `ai.routes.deferred`) and server TPS over 10 minutes.

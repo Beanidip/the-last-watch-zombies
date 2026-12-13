@@ -1,4 +1,4 @@
-# Verified Feature Inventory — v2.1.0 (branch `feature/2.1-counterplay-ecology`)
+# Verified Feature Inventory — v2.2.0 (branch `feature/2.2-weather-instability`)
 
 Status legend: **Implemented** = present in source and exercised by unit tests or
 clearly wired end-to-end in code; **Implemented (untested in game)** = wired in
@@ -30,6 +30,9 @@ mission description; deviations from it are called out.
 | Behaviour | Status |
 |---|---|
 | Detect & pursue Survival players (32 blocks; 80 in hordes; Alphas +32); no line-of-sight requirement | Implemented |
+| Rain: detection ×0.75 at precipitation ≥ 0.2; temporal storm: +16 detection | — | Implemented 2.2 (fixture + unit tested) |
+| Temporal storms let dormant zombies wake at any hour (sunlight ignored; pause, claims, cap, budgets kept) | `TemporalStormWakesDormantAnytime=on` | Implemented 2.2 (fixture-tested) |
+| Unstable ground: special-variant chances up to ×2.5; sunset rift leak into unstable zones (zone cap 10, global cap) | — | Implemented 2.2 (fixture + unit tested) |
 | Creative/Spectator players never targeted; whitelist cannot override | Implemented |
 | Traders / humanoid NPCs targeted with a 120 s attention budget per zombie | Implemented |
 | Vanilla animals ignored by default; mechanical/rust creatures never; whitelist/blacklist patterns | Implemented (unit-tested patterns) |
@@ -84,6 +87,7 @@ Radius-based wake mode: **inert**.
 | Regular / Alpha hits to infect (within 60 s, damaging hits only; counted silently, one chat line on infection) | 4 / 2 | Implemented (unit-tested) |
 | Poison 0.2 HP every 10 real s; 20 s once treatment starts | — | Implemented |
 | First dose must be taken within 2 in-game days of infection (later first doses refused, not consumed; window ignored if fatality is off) | `CureStartWindowDays=2` | Implemented 2.0.10 (unit + fixture tested) |
+| Bitter Poultice: once per untreated infection, +1.5 days to the start window and fatal deadline, heavy vanilla intoxication | `StabilizerExtensionDays=1.5` | Implemented 2.2 (fixture-tested) |
 | Deadlines pause while offline (all infection timestamps shift on login) | `InfectionPauseWhileOffline=on` | Implemented 2.1 (fixture-tested) |
 | Fatal after 7 in-game days untreated; while treated, deadline extends to first dose + 6 days so a timely course always finishes | on | Implemented 2.0.10 (unit + fixture tested) |
 | 6 doses, ≥1 in-game day apart; early/invalid doses not consumed | — | Implemented (unit-tested spacing) |

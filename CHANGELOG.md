@@ -4,6 +4,57 @@ All notable changes to The Last Watch Zombies. Gameplay versions follow
 `modinfo.json`. Repository-only changes (docs, tooling, CI) are listed under
 the version they were made against and do not change the packaged gameplay.
 
+## [2.2.0] — unreleased (branch `feature/2.2-weather-instability`)
+
+Engine APIs verified against the 1.22.7 assemblies (decompiled): vanilla
+`WatchedAttributes` float `intoxication` (vanilla adds with `Math.Min(1.1f, …)`,
+decays in `EntityBehaviorHunger`); `WeatherSystemBase.GetPrecipitation(double,
+double, double)` (= max(0, rain cloudness − 0.5)); `SystemTemporalStability.
+GetTemporalStability(double, double, double)` (includes storm glitch) and
+`StormData.nowStormActive`. All lookups go through `IEnvironmentProbe`
+(`VanillaEnvironmentProbe`; fallback dry / stability 1.0 / no storm).
+
+Gameplay
+- **Bitter Poultice** (`seventhnightzombies:bitterpoultice`, class
+  `SeventhNightBitterPoultice`): shapeless horsetail poultice + rot + charcoal
+  **or `game:powder-sulfur`** (the requested `game:powderedsulfur` does not exist
+  in 1.22.7). Once per untreated infection: +`StabilizerExtensionDays` (1.5, main,
+  `/zombieconfig stabilizerdays`) to the infection day, +`StabilizerIntoxicationAmount`
+  (0.9, advanced) vanilla intoxication clamped to 1.0, Traits republished.
+  Refused (not consumed) when not infected, already treated or already used;
+  past the deadline the player turns. Server-only flag
+  `seventhnight-stabilizer-used`, cleared on cure, respawn and new infection.
+  Uses the vanilla reed-poultice shape with the mod's own textures.
+- **Rain:** detection ×`RainDetectionRangeMultiplier` (0.75, main,
+  `raindetection`) at precipitation ≥ `RainPrecipitationThreshold` (0.2,
+  advanced), sampled in prey scans; zone noise ×`RainNoiseMultiplier` (0.5,
+  advanced) at the sunset roll when raining at the zone centre.
+- **Temporal storms:** storm state cached once per core tick; detection
+  +`TemporalStormDetectionBonus` (16, main, `stormdetection`); with
+  `TemporalStormWakesDormantAnytime` (on, main, `stormwakesdormant`) dormant
+  zombies may wake at any hour ignoring sunlight (pause, claims, active cap and
+  wake budgets still apply).
+- **Temporal instability:** special-variant chances ×up to
+  `UnstableZoneMaxVariantMultiplier` (2.5, main, `unstablevariantmult`) below
+  `UnstableZoneStabilityThreshold` (0.85, advanced), normalized above 1; sunset
+  **rift leak** (`UnstableZoneRiftLeakEnabled`, main, `riftleak`): +1 dormant
+  normal per explored zone with cached centre stability <
+  `UnstableZoneRiftLeakThreshold` (0.7) while under `UnstableZoneRiftLeakZoneCap`
+  (10) and `DormantPopulationCap`. Stability is never cached during storms.
+
+Internals
+- `KillFromInfection` reads current health from the watched `health` tree
+  (same value as `EntityBehaviorHealth.Health`) instead of requiring the
+  behaviour instance; lethal damage unchanged.
+- `ZombiePopulation.AddZoneCenterDormant` (cap-respecting); `ZombieVariantRules.
+  ScaledChances/Roll(roll, config, multiplier)`.
+- `validate-assets.py` checks the Bitter Poultice item, lang, textures and both
+  recipes.
+- 2,056 regression assertions (64 new: `tests/WeatherRegression.cs`,
+  `VariantRegression.RunWeather`); 11 feature mutations each caught.
+
+Not verified in a running game.
+
 ## [2.1.0] — unreleased (branch `feature/2.1-counterplay-ecology`)
 
 Gameplay / counterplay

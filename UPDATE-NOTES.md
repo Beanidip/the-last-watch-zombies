@@ -1,3 +1,12 @@
+# 2.2.0 — weather and temporal instability (unreleased)
+
+- **Bitter Poultice (emergency stabilizer).** Craft a horsetail poultice with rot and charcoal or sulfur powder. Used while infected and before you start the Mycobiotic Cure, it buys 1.5 extra in-game days for both the cure window and the deadline, but leaves you very drunk. Only one works per infection.
+- **Rain hides you.** In rain, zombies notice you from only three quarters as far, and noise from busy zones carries less at sunset.
+- **Temporal storms stir the dead.** During a storm, zombies sense you from further away, and stored zombies can rise at any hour (torch light still protects you).
+- **Unstable ground breeds horrors.** Where temporal stability is low, special zombies are up to 2.5× more common, and deeply unstable zones slowly fill with stored zombies at each sunset.
+
+---
+
 # 2.1.0 — counterplay and zone ecology (unreleased)
 
 - **Infection pauses while you're offline.** Logging out no longer eats your cure window: when you return, every infection deadline moves forward by the time you were away. Admins: `InfectionPauseWhileOffline`.
