@@ -26,5 +26,8 @@ public interface IZombieWorldDirector
     bool CanAddAmbientPopulationSpawn(WatchZone zone, string playerUid);
     void RecordAmbientPopulationSpawn(WatchZone zone, string playerUid);
     bool CanReactivateDormant(WatchZone zone);
+    // Dormant-first: true while this zone should wake stored zombies instead of
+    // creating new ambient ones.
+    bool AmbientWaitsForDormant(WatchZone zone);
     void RecordDormantReactivation(WatchZone zone);
 }

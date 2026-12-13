@@ -10,7 +10,7 @@ Defaults below are produced from `src/Config.cs` (after `Validate()`). The shipp
 * `VintagestoryData/ModConfig/thelastwatchzombiesconfigadvanced.json` — budgets, tuning, markers (`advanced`).
 * Load order: built-in defaults ← advanced ← main, then `Config.Validate()` clamps every value into its allowed range (out-of-range values are silently corrected).
 * **The server rewrites both files on every start** with every non-retired key, so values persist but unknown or retired keys are removed. Back up custom files before upgrading.
-* `/zombieconfig <name> [value]` validates the value, saves it to the owning file **and applies it to the running server immediately** (dependent settings are re-validated together). The 60 short names are listed in `COMMANDS.md` and the most useful ones in `QUICKSTART.md`. Hand edits to the JSON files still need a restart.
+* `/zombieconfig <name> [value]` validates the value, saves it to the owning file **and applies it to the running server immediately** (dependent settings are re-validated together). The 64 short names are listed in `COMMANDS.md` and the most useful ones in `QUICKSTART.md`. Hand edits to the JSON files still need a restart.
 * Pre-merge files (`seventhnightconfig*.json`, `thelastwatchconfig*.json`) are not read.
 * Clients read their own local copy only for funeral-mask durability display.
 
@@ -38,6 +38,9 @@ bash scripts/refresh-config-files.sh vs-server
 | `BloaterRotDrop` | main | `32` | A | Extra rot dropped when a Bloater dies (on top of normal corpse loot). Range 1–64. |
 | `BloaterPoisonSeconds` | main | `10.0` | A | Duration of the lingering rot poison (cleared on respawn). Range 0–60. |
 | `BloaterPoisonDamagePerSecond` | main | `0.5` | A | Lingering poison damage per real second. Range 0–5. |
+| `BloaterReinforcementDamage` | main | `30` | A | Reinforcement strength a Bloater's real death removes from each reinforced block within BloaterReinforcementRadius (owner/group kept; at 0 strength only the reinforcement is cleared — blocks are never broken). Respects claims, block entities, ProtectReinforcedBlocks and BlockBreakingEnabled. 0 disables. |
+| `BloaterReinforcementRadius` | advanced | `3` | A | Sphere radius (blocks) of the Bloater reinforcement strip. |
+| `ScreamerWindupSeconds` | advanced | `2.0` | A | Seconds a Screamer stands still telegraphing after its scream before the 10 summons arm; killing it during the wind-up cancels them. 0 = instant (pre-2.1). |
 
 ## Spawning, light and time
 
@@ -72,6 +75,7 @@ bash scripts/refresh-config-files.sh vs-server
 | `ZombiePresenceCheckSeconds` | main | `10.0` | A | How often each idle zombie re-checks nearby players (shared 5 s snapshot). Range 2–60. |
 | `DormantPopulationCap` | main | `250` | A | Global cap on stored dormant zombies for natural additions (expiry, seeds, death-Alpha fallback). /zombieween bypasses it. |
 | `DormantReactivationPerZonePerDay` | main | `0` | A | Max dormant wakes per zone per cycle (0 = unlimited). |
+| `DormantWakeBeforeAmbient` | main | `true` | A | Dormant-first: an occupied zone wakes its stored zombies before creating new ambient ones (no new ambient spawns there while dormant zombies wait, unless the daily wake cap is hit). Off = legacy ambient-first order. |
 | `DormantWakeBatchSize` | main | `3` | A | Max wake attempts per zone per pass (failures count). 1–16. |
 | `DormantWakeIntervalSeconds` | main | `5.0` | A | Seconds between wake passes. 1–60. |
 | `DormantMaxTotalWakesPerPass` | advanced | `8` | A | Max wake attempts per pass across all zones. 1–32. |
@@ -108,6 +112,9 @@ bash scripts/refresh-config-files.sh vs-server
 | `ZoneBellOverrunThreshold` | main | `30` | A | Dormant count in a bell zone that triggers three rings. |
 | `ZoneMigrationChatAnnouncement` | main | `true` | A | Server-wide chat line after each migration that moved zombies. |
 | `LastWatchVerboseLogging` | advanced | `false` | A | Log a line after each migration. |
+| `ZoneMaxNoiseScore` | advanced | `0.35` | A | Cap on a zone's event-driven noise (+0.002 per block placed, +0.003 per block broken by a player, +0.08 per bell ring), added to its sunset attraction score. |
+| `ZoneNoiseDecayMultiplier` | advanced | `0.5` | A | Noise is multiplied by this after each daily roll (below 0.01 becomes 0). |
+| `AlphaMigrationPackSize` | advanced | `5` | A | Dormant normals each migrating Alpha pulls from its zone along the same step to the same landing chunk. 0 disables packs. |
 
 ## Seventh-night hordes
 
@@ -124,6 +131,7 @@ bash scripts/refresh-config-files.sh vs-server
 | `HordeInitialRetrySeconds` | main | `10.0` | A | Retry interval for a short opening wave. |
 | `HordeInitialRetryWindowSeconds` | main | `120.0` | A | How long opening-wave retries continue. |
 | `HordeSpawnIgnoreLightLevel` | main | `false` | A | Let horde waves ignore the light limit. |
+| `HordeSpawnIgnoreSunLight` | main | `true` | A | Horde waves check only block light (torches, lanterns) against SpawnMaxLightLevel, ignoring sunlight/twilight, so the 17:55 opening wave appears while lit areas stay protected. Ignored when HordeSpawnIgnoreLightLevel is on. |
 | `HordeSpawnsInClaims` | main | `false` | A | Let horde waves spawn inside land claims (claims still protect blocks). |
 | `HordeMigrationMaxZoneSteps` | main | `2` | A | Zone steps a migrant may take when a horde is active at the roll (1–2). |
 | `HordeDetectionRange` | main | `80.0` | A | Detection radius while a horde is active. |
@@ -144,6 +152,7 @@ bash scripts/refresh-config-files.sh vs-server
 | `CureDosesRequired` | main | `6` | A | Mycobiotic Cure doses needed. Each accepted dose also heals 20 HP. |
 | `CureDoseIntervalDays` | main | `1.0` | A | Minimum in-game days between doses. |
 | `CureStartWindowDays` | main | `2.0` | A | In-game days after infection within which the FIRST dose must be taken (later first doses are refused; ignored when InfectionFatalEnabled is false). A course started in time can always finish: while treated, the fatal deadline is max(infection + InfectionFatalDays, first dose + CureDosesRequired × CureDoseIntervalDays). 0.05–InfectionFatalDays. |
+| `InfectionPauseWhileOffline` | main | `true` | A | Infection deadlines pause while the player is offline: on login the infection, first-dose and last-dose days shift forward by the in-game time spent away (tracked in the server-only attribute seventhnight-infection-last-seen-day). |
 | `TreatedInfectionTickSeconds` | main | `20.0` | A | Poison tick interval after the first dose (≥ InfectionTickSeconds). |
 | `CurePsychedelicEnabled` | main | `true` | A | Visual 'psychedelic' strength 0.4→2.0 across the course of doses. |
 

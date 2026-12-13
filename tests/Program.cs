@@ -79,6 +79,9 @@ Check(!director.CanReactivateDormant(key),"wake daily limit");
 core.Settings.DormantReactivationPerZonePerDay=0;
 Check(director.CanReactivateDormant(key),"zero wake limit is unlimited");
 
+// Legacy ambient-first ordering (DormantWakeBeforeAmbient=false); dormant-first
+// is covered in StabilityRegression.DormantFirst.
+core.Settings.DormantWakeBeforeAmbient=false;
 var untouched = new WatchZone(0,8,8);
 Check(!director.CanReactivateDormant(untouched), "unvisited zone waits for ambient quota");
 for (int i=0;i<4;i++) director.RecordAmbientPopulationSpawn(untouched,"a");
@@ -90,6 +93,7 @@ Check(!director.CanReactivateDormant(untouched), "ambient reset closes dormant g
 core.Settings.ZombiePopDailyAddLimit=0;
 Check(director.CanReactivateDormant(untouched), "zero ambient allowance permits dormant-only play");
 core.Settings.ZombiePopDailyAddLimit=5;
+core.Settings.DormantWakeBeforeAmbient=true;
 var retry=new SpawnRetryBackoff();
 retry.Record(key,0,false); retry.Record(key,0,false);
 Check(retry.Ready(key,0), "first two placement failures have no backoff");
@@ -159,6 +163,8 @@ StakesRegression.Run(Check);
 BonfireRegression.Run(Check);
 VariantRegression.RunStability(Check);
 StabilityRegression.Run(Check);
+VariantRegression.RunCounterplay(Check);
+EcologyRegression.Run(Check);
 Console.WriteLine($"PASS: {passed} regression assertions");
 
 public class Fake : DispatchProxy

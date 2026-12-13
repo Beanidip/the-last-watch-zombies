@@ -81,6 +81,9 @@ public sealed class ZombiePopulation : IZombiePopulation
         dormantCount = actual;
         return false;
     }
+    // Dormant zombies stored in one zone, from the zone index (no world access).
+    public long DormantInZone(WatchZone zone) => byZone.TryGetValue(zone, out var keys)
+        ? keys.Sum(key => chunks.TryGetValue(key, out var c) ? c.Normal + c.Alpha : 0) : 0;
     public bool HasDormantInZone(WatchZone zone) => byZone.TryGetValue(zone, out var keys) &&
         keys.Any(key => chunks.TryGetValue(key, out var c) && c.Normal + c.Alpha > 0);
 

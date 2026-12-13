@@ -151,6 +151,10 @@ public static class StandaloneConfigStorage
         nameof(Config.CureDosesRequired),
         nameof(Config.CureDoseIntervalDays),
         nameof(Config.CureStartWindowDays),
+        nameof(Config.InfectionPauseWhileOffline),
+        nameof(Config.HordeSpawnIgnoreSunLight),
+        nameof(Config.DormantWakeBeforeAmbient),
+        nameof(Config.BloaterReinforcementDamage),
         nameof(Config.TreatedInfectionTickSeconds),
         nameof(Config.CurePsychedelicEnabled),
     };

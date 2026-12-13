@@ -1,6 +1,6 @@
 {
   "code": "watchtowerbell",
-  "class": "Block",
+  "class": "SeventhNightWatchtowerBell",
   "drawtype": "json",
   "blockmaterial": "Metal",
   "creativeinventory": {

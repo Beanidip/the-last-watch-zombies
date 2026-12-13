@@ -44,6 +44,9 @@ public sealed class WatchZoneState
     public bool PermanentSettlement;
     // Once-per-zone ecology seeds; never repeat after unloading or restarting.
     public bool TraderPopulationSeeded;
+    // Event-driven noise (2.1, save v9): block placing/breaking and bell rings.
+    // Added to the sunset attraction score, then decayed. Omitted when 0.
+    public double NoiseScore;
     public List<WatchBuilding> Bells = new();
     public List<WatchBuilding> Strongholds = new();
     public List<WatchBuilding> Bonfires = new();
@@ -61,7 +64,7 @@ public sealed class WatchZoneState
 }
 public sealed class LastWatchSave
 {
-    public int Version = 8;
+    public int Version = 9;
     public long LastDailyRoll = -1;
     public List<WatchZoneState> Zones = new();
     // Recorded generated/loaded map columns, compressed to unique 3x3-chunk zones.
@@ -98,6 +101,7 @@ public sealed class LastWatchZones : ModSystem, IZombieWorldDirector
     public override void Start(ICoreAPI api)
     {
         api.RegisterBlockClass("SeventhNightPitBonfire", typeof(BlockPitBonfire));
+        api.RegisterBlockClass("SeventhNightWatchtowerBell", typeof(BlockWatchtowerBell));
         api.RegisterBlockEntityClass("SeventhNightPitBonfireBE", typeof(BlockEntityPitBonfire));
     }
     ModSystemBlockReinforcement reinforce;
@@ -338,7 +342,7 @@ public sealed class LastWatchZones : ModSystem, IZombieWorldDirector
         byte[] data = sapi.WorldManager.SaveGame.GetData(SaveKey);
         if (data == null) { lastRoll = StartupRollDay(sapi.World.Calendar.TotalDays); return; }
         var state = JsonConvert.DeserializeObject<LastWatchSave>(Encoding.UTF8.GetString(data));
-        if (state == null || (state.Version != 1 && state.Version != 2 && state.Version != 3 && state.Version != 4 && state.Version != 5 && state.Version != 6 && state.Version != 7 && state.Version != 8) || state.Zones == null)
+        if (state == null || state.Version < 1 || state.Version > 9 || state.Zones == null)
             throw new InvalidDataException("Invalid Last Watch zone save");
         zones.Clear();
         // Merge, do not replace: chunk loads can overlap the save-load event.
@@ -407,7 +411,7 @@ public sealed class LastWatchZones : ModSystem, IZombieWorldDirector
         z.Strongholds.Count > 0 || z.Bells.Count > 0 || z.Bonfires.Count > 0 ||
         z.BonfireDailyRecords.Count > 0 || z.PlayerDeaths > 0 ||
         z.AmbientPopulationAddedToday > 0 || z.DormantReactivatedToday > 0 ||
-        z.AmbientPopulationAddedByPlayer.Count > 0;
+        z.AmbientPopulationAddedByPlayer.Count > 0 || z.NoiseScore > 0;
 
     void PruneEmptyZones()
     {
@@ -465,12 +469,55 @@ public sealed class LastWatchZones : ModSystem, IZombieWorldDirector
     // New ambient slots take priority; dormant returns never spend those slots.
     public bool CanReactivateDormant(WatchZone zone)
     {
-        if (!core.Settings.LastWatchEnabled || AmbientSlotsRemaining(zone) > 0) return false;
+        if (!core.Settings.LastWatchEnabled) return false;
+        // Legacy ambient-first order: wait until the zone's new-ambient slots are spent.
+        if (!core.Settings.DormantWakeBeforeAmbient && AmbientSlotsRemaining(zone) > 0) return false;
         // Zero is unlimited (not disabled): keep trying small batches until
         // the zone's stored dormant population has returned.
         if (core.Settings.DormantReactivationPerZonePerDay == 0) return true;
         return !zones.TryGetValue(zone, out var state) ||
             state.DormantReactivatedToday < core.Settings.DormantReactivationPerZonePerDay;
+    }
+
+    // Dormant-first: hold new ambient spawns while this zone still has stored
+    // zombies to wake (and wake allowance left today).
+    public bool AmbientWaitsForDormant(WatchZone zone) =>
+        core.Settings.LastWatchEnabled && core.Settings.DormantWakeBeforeAmbient &&
+        core.Population?.HasDormantInZone(zone) == true && CanReactivateDormant(zone);
+
+    // Bell inspection: per-player 2 s cooldown against right-click spam.
+    readonly Dictionary<string, long> nextBellReading = new();
+    public string BellReading(BlockPos pos)
+    {
+        var center = WatchZone.FromBlock(pos.X, pos.Z, pos.dimension);
+        var neighbours = new Dictionary<(int Dx, int Dz), long>();
+        for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++)
+            if (dx != 0 || dz != 0)
+                neighbours[(dx, dz)] = Population.DormantInZone(new WatchZone(center.Dimension, center.X + dx, center.Z + dz));
+        return BellReport.Describe(Population.DormantInZone(center), neighbours, core.Settings.ZoneBellOverrunThreshold);
+    }
+    public void InspectBell(IServerPlayer player, BlockPos pos)
+    {
+        if (sapi == null || !zonesLoaded || player == null || pos == null) return;
+        long now = sapi.World.ElapsedMilliseconds;
+        if (nextBellReading.TryGetValue(player.PlayerUID, out long next) && now < next) return;
+        nextBellReading[player.PlayerUID] = now + 2000;
+        player.SendMessage(0, BellReading(pos), EnumChatType.Notification);
+    }
+
+    public const double NoisePerBlockPlaced = 0.002;
+    public const double NoisePerBlockBroken = 0.003;
+    public const double NoisePerBellRing = 0.08;
+    internal static void AddNoise(WatchZoneState zone, double amount, Config c)
+    {
+        if (zone == null || amount <= 0) return;
+        zone.NoiseScore = Math.Min(c.ZoneMaxNoiseScore, Math.Max(0, zone.NoiseScore) + amount);
+    }
+    internal static void DecayNoise(WatchZoneState zone, Config c)
+    {
+        if (zone == null) return;
+        zone.NoiseScore *= c.ZoneNoiseDecayMultiplier;
+        if (zone.NoiseScore < 0.01) zone.NoiseScore = 0;
     }
 
     public int AmbientSlotsRemaining(WatchZone zone) => Math.Max(0,
@@ -580,12 +627,9 @@ public sealed class LastWatchZones : ModSystem, IZombieWorldDirector
         var pos = sel.Position;
         var now = sapi.World.BlockAccessor.GetBlock(pos);
         var key = WatchZone.FromBlock(pos.X, pos.Z, pos.dimension);
-        if (!zones.TryGetValue(key, out var state))
-        {
-            if (!IsPath(now) && !IsStronghold(now) && !IsCode(now, BellCode) &&
-                !IsCode(now, BonfireCode) && !IsCode(now, BonfireLoadedCode) && !IsCode(now, BonfireLitCode)) return;
-            state = GetOrCreate(key);
-        }
+        // Every player placement is a little noise in its zone (event-driven).
+        var state = GetOrCreate(key);
+        AddNoise(state, NoisePerBlockPlaced, core.Settings);
         if (IsPath(now)) state.StonePaths = Math.Min(core.Settings.ZoneMaxPathsCounted, state.StonePaths + 1);
         if (state.StonePaths >= 25 && state.Strongholds.Count > 0)
             state.PermanentSettlement = true;
@@ -617,6 +661,9 @@ public sealed class LastWatchZones : ModSystem, IZombieWorldDirector
     void Broken(IServerPlayer player, int oldId, BlockSelection sel)
     {
         if (player == null || sel?.Position == null) return;
+        if (core.Settings.LastWatchEnabled)
+            AddNoise(GetOrCreate(WatchZone.FromBlock(sel.Position.X, sel.Position.Z, sel.Position.dimension)),
+                NoisePerBlockBroken, core.Settings);
         ForgetBlock(sel.Position, sapi.World.GetBlock(oldId));
     }
     // Remove zone records for a block that no longer exists. Called for player
@@ -859,6 +906,83 @@ public sealed class LastWatchZones : ModSystem, IZombieWorldDirector
             code.Contains("calf");
     }
 
+    // Plans one origin zone's sunset moves into the shared transaction.
+    // Alphas roll first; each Alpha that moves pulls up to packSize dormant
+    // normals from the same zone (its own chunk first) along the same step to
+    // the same landing chunk. Remaining normals then roll independently.
+    // Only adds transfers: ApplyMigration still validates every source total
+    // and conservation atomically. Returns the number of zombies moved.
+    internal static long PlanZoneMigration(WatchZone from, IReadOnlyList<DormantChunk> chunks,
+        KeyValuePair<WatchZone, double>[] weighted, double sum, double chanceToMove, int steps, int packSize,
+        Random rand, Dictionary<(string Source, int X, int Z, bool Alpha), MigrationTransfer> transactions,
+        Dictionary<WatchZone, int> arrivals)
+    {
+        if (chunks == null || chunks.Count == 0 || weighted == null || weighted.Length == 0 ||
+            sum <= 0 || chanceToMove <= 0) return 0;
+        long moved = 0;
+        var landing = new Dictionary<WatchZone, (int X, int Z)[]>();
+        (int X, int Z)[] LandingChunks(WatchZone dest)
+        {
+            if (landing.TryGetValue(dest, out var known)) return known;
+            var list = new List<(int X, int Z)>();
+            for (int x = dest.X * WatchZone.ChunksPerSide; x < (dest.X + 1) * WatchZone.ChunksPerSide; x++)
+            for (int z = dest.Z * WatchZone.ChunksPerSide; z < (dest.Z + 1) * WatchZone.ChunksPerSide; z++)
+                list.Add((x, z));
+            return landing[dest] = list.ToArray();
+        }
+        // Returns the destination zone, or null when this individual stays.
+        WatchZone? Roll()
+        {
+            if (rand.NextDouble() >= chanceToMove) return null;
+            double pick = rand.NextDouble() * sum;
+            WatchZone goal = weighted[^1].Key;
+            foreach (var entry in weighted)
+            {
+                pick -= entry.Value;
+                if (pick <= 0) { goal = entry.Key; break; }
+            }
+            if (goal == from) return null; // stay roll is a no-op
+            return DestinationForMigration(from, goal, steps);
+        }
+        void Add(DormantChunk source, (int X, int Z) chunk, WatchZone dest, bool alpha, long count)
+        {
+            var key = (source.Key, chunk.X, chunk.Z, alpha);
+            if (!transactions.TryGetValue(key, out var transfer))
+                transactions[key] = transfer = new MigrationTransfer {
+                    Source = source.Key, DestX = chunk.X, DestY = source.Y,
+                    DestZ = chunk.Z, DestDimension = source.Dimension, Alpha = alpha
+                };
+            transfer.Count += (int)count;
+            arrivals[dest] = arrivals.GetValueOrDefault(dest) + (int)count;
+            moved += count;
+        }
+        var normalsLeft = chunks.ToDictionary(c => c.Key, c => c.Normal);
+        foreach (var origin in chunks)
+            for (long i = 0; i < origin.Alpha; i++)
+            {
+                if (Roll() is not WatchZone dest) continue;
+                var chunk = LandingChunks(dest)[rand.Next(WatchZone.ChunksPerSide * WatchZone.ChunksPerSide)];
+                Add(origin, chunk, dest, alpha: true, 1);
+                long want = Math.Max(0, packSize);
+                foreach (var source in chunks.OrderBy(c => c.Key == origin.Key ? 0 : 1))
+                {
+                    if (want <= 0) break;
+                    long take = Math.Min(want, normalsLeft[source.Key]);
+                    if (take <= 0) continue;
+                    normalsLeft[source.Key] -= take;
+                    want -= take;
+                    Add(source, chunk, dest, alpha: false, take);
+                }
+            }
+        foreach (var origin in chunks)
+            for (long i = 0, n = normalsLeft[origin.Key]; i < n; i++)
+            {
+                if (Roll() is not WatchZone dest) continue;
+                var chunk = LandingChunks(dest)[rand.Next(WatchZone.ChunksPerSide * WatchZone.ChunksPerSide)];
+                Add(origin, chunk, dest, alpha: false, 1);
+            }
+        return moved;
+    }
     void DailyMigration(long today) => RunMigration(today, true);
 
     void RunMigration(long today, bool finishDay)
@@ -907,7 +1031,7 @@ public sealed class LastWatchZones : ModSystem, IZombieWorldDirector
             if (found != 0) industryAtSunset[key] = found;
         }
         core.Profiler.Count("migration.industryZonesInspected", industryZones.Length);
-        var targets = zones.Values.Where(z => z.PermanentSettlement ||
+        var targets = zones.Values.Where(z => z.PermanentSettlement || z.NoiseScore > 0 ||
             z.StonePaths > 0 || z.PlayerDeaths > 0 || z.Strongholds.Count > 0 ||
             industryAtSunset.ContainsKey(z.Key)).ToArray();
         // Use the strongest bonfire ignited DURING THE FINISHED DAY (today-1),
@@ -942,11 +1066,15 @@ public sealed class LastWatchZones : ModSystem, IZombieWorldDirector
                 ((livestockByZone.GetValueOrDefault(key) > C.ZoneFarmAnimalThreshold) ? C.ZoneFarmAnimalAttractionBonus : 0) +
                 ((industryAtSunset.GetValueOrDefault(key) & 1) != 0 ? C.ZoneForgeActivityBonus : 0) +
                 ((industryAtSunset.GetValueOrDefault(key) & 2) != 0 ? C.ZoneCharcoalActivityBonus : 0) +
-                ((industryAtSunset.GetValueOrDefault(key) & 4) != 0 ? C.ZoneAnvilActivityBonus : 0);
+                ((industryAtSunset.GetValueOrDefault(key) & 4) != 0 ? C.ZoneAnvilActivityBonus : 0) +
+                (t?.NoiseScore ?? 0);
             if (score <= 0) continue;
             int reach = AttractionTierRadius(score, C);
             attraction[key] = (score, reach);
         }
+        // Noise has now contributed to today's scores; it fades each sunset roll
+        // (bell rings that follow this roll count toward the next one).
+        if (finishDay) foreach (var zone in zones.Values) DecayNoise(zone, C);
         var originZones = start
             .Select(c => WatchZone.FromChunk(c.X, c.Z, c.Dimension)).ToHashSet();
         var nearbyAttractions = new Dictionary<WatchZone, List<WatchZone>>();
@@ -982,15 +1110,15 @@ public sealed class LastWatchZones : ModSystem, IZombieWorldDirector
         var arrivals = new Dictionary<WatchZone, int>();
         long moved = 0;
         var transactions = new Dictionary<(string Source, int X, int Z, bool Alpha), MigrationTransfer>();
-        var weightCache = new Dictionary<WatchZone, (KeyValuePair<WatchZone, double>[] Weighted, double Sum, double Chance)>();
-        foreach (var origin in start)
+        int migrationSteps = core.Horde ? Math.Clamp(C.HordeMigrationMaxZoneSteps, 1, 2) : 1;
+        // One planning pass per origin ZONE (all its chunks together) so a
+        // migrating Alpha can lead a pack of normals from anywhere in the zone.
+        foreach (var zoneGroup in start.GroupBy(c => WatchZone.FromChunk(c.X, c.Z, c.Dimension)))
         {
-            var from = WatchZone.FromChunk(origin.X, origin.Z, origin.Dimension);
+            var from = zoneGroup.Key;
             if (protectedZones.Contains(from)) continue; // no outbound migration
             // Random drift and staying remain available at every sunset;
             // attraction increases directional likelihood, not certainty.
-            if (!weightCache.TryGetValue(from, out var cached))
-            {
             core.Profiler.Count("migration.weightCalculations");
             var weights = new Dictionary<WatchZone, double>();
             // Every sunset retains an independent possibility to stay put
@@ -1028,64 +1156,10 @@ public sealed class LastWatchZones : ModSystem, IZombieWorldDirector
                 rollChance = Math.Max(rollChance,chance / Math.Sqrt(distance));
             }
             rollChance = Math.Min(C.ZoneMaxDailyMigrationChance, rollChance);
-            var computed = weights.Where(w => w.Value > 0).ToArray();
-            cached = (computed, computed.Sum(w => w.Value), rollChance);
-            weightCache[from] = cached;
-            }
-            int migrationSteps = core.Horde ? Math.Clamp(C.HordeMigrationMaxZoneSteps, 1, 2) : 1;
-            var weighted = cached.Weighted;
-            double sum = cached.Sum;
-            double chanceToMove = cached.Chance;
-            if (sum <= 0 || chanceToMove <= 0) continue;
-            // Landing chunks for each goal: any chunk column of the destination zone.
-            var eligibleChunks = new Dictionary<WatchZone, (int X, int Z)[]>();
-            foreach (var goal in weighted.Select(w => w.Key))
-            {
-                var dest = DestinationForMigration(from, goal, migrationSteps);
-                var possible = new List<(int X, int Z)>();
-                for (int x = dest.X * WatchZone.ChunksPerSide;
-                    x < (dest.X + 1) * WatchZone.ChunksPerSide; x++)
-                for (int z = dest.Z * WatchZone.ChunksPerSide;
-                    z < (dest.Z + 1) * WatchZone.ChunksPerSide; z++)
-                {
-                    possible.Add((x, z));
-                }
-                eligibleChunks[goal] = possible.ToArray();
-            }
-            foreach (var pair in new[] { (alpha: false, n: origin.Normal), (alpha: true, n: origin.Alpha) })
-            {
-                long remain = pair.n;
-                while (remain > 0)
-                {
-                    int batch = (int)Math.Min(4096, remain);
-                    for (int i = 0; i < batch; i++)
-                    {
-                        if (sapi.World.Rand.NextDouble() >= chanceToMove) continue;
-                        double pick = sapi.World.Rand.NextDouble() * sum;
-                        WatchZone goal = weighted[^1].Key;
-                        foreach (var entry in weighted)
-                        {
-                            pick -= entry.Value;
-                            if (pick <= 0) { goal = entry.Key; break; }
-                        }
-                        if (goal == from) continue; // stay roll is a no-op
-                        WatchZone dest = DestinationForMigration(from, goal, migrationSteps);
-                        var choices = eligibleChunks[goal];
-                        if (choices.Length == 0) continue;
-                        var chunk = choices[sapi.World.Rand.Next(choices.Length)];
-                        var key = (origin.Key, chunk.X, chunk.Z, pair.alpha);
-                        if (!transactions.TryGetValue(key, out var transfer))
-                            transactions[key] = transfer = new MigrationTransfer {
-                                Source = origin.Key, DestX = chunk.X, DestY = origin.Y,
-                                DestZ = chunk.Z, DestDimension = origin.Dimension, Alpha = pair.alpha
-                            };
-                        transfer.Count++;
-                        arrivals[dest] = arrivals.GetValueOrDefault(dest) + 1;
-                        moved++;
-                    }
-                    remain -= batch;
-                }
-            }
+            var weighted = weights.Where(w => w.Value > 0).ToArray();
+            moved += PlanZoneMigration(from, zoneGroup.ToList(), weighted, weighted.Sum(w => w.Value),
+                Math.Min(C.ZoneMaxDailyMigrationChance, rollChance), migrationSteps, C.AlphaMigrationPackSize,
+                sapi.World.Rand, transactions, arrivals);
         }
         bool migrationCommitted = Population.ApplyMigration(transactions.Values.ToArray());
         if (!migrationCommitted)
@@ -1114,6 +1188,7 @@ public sealed class LastWatchZones : ModSystem, IZombieWorldDirector
                     if (!IsCode(sapi.World.BlockAccessor.GetBlock(bell.Position), BellCode))
                     { state.Bells.Remove(bell); continue; }
                     AnnounceBell(bell, bellZone, rings);
+                    AddNoise(state, NoisePerBellRing, C);
                 }
             }
         }

@@ -16,6 +16,13 @@ public class Config
     public int BloaterRotDrop = 32;
     public double BloaterPoisonSeconds = 10;
     public float BloaterPoisonDamagePerSecond = .5f;
+    // A Bloater's real death strips reinforcement from nearby blocks (never
+    // breaks blocks). 0 disables. Claims and ProtectReinforcedBlocks win.
+    public int BloaterReinforcementDamage = 30;
+    public int BloaterReinforcementRadius = 3;
+    // Seconds a Screamer stands still telegraphing before its scream summons
+    // arm; killing it during the wind-up cancels the summons. 0 = instant.
+    public double ScreamerWindupSeconds = 2.0;
     public bool PerformanceDiagnostics = false;
     public int AiPreyScansPerSecond = 160;
     public int AiRouteRequestsPerSecond = 60;
@@ -99,6 +106,13 @@ public class Config
     public int ZoneIndustrySurfaceBelowBlocks = 8;
     public int ZoneIndustrySurfaceAboveBlocks = 24;
     public int ZoneBellOverrunThreshold = 30;
+    // Event-driven zone noise (block placing/breaking, bell rings) adds to the
+    // sunset attraction score, then decays by this multiplier each roll.
+    public double ZoneMaxNoiseScore = 0.35;
+    public double ZoneNoiseDecayMultiplier = 0.5;
+    // Each migrating dormant Alpha pulls up to this many dormant normals from
+    // its origin zone along the same step. 0 disables packs.
+    public int AlphaMigrationPackSize = 5;
 
     // Damaging hits within HitWindowSeconds needed to infect, per attacker type.
     public int NormalHitsToInfect = 4;
@@ -117,6 +131,9 @@ public class Config
     // A course started in time can always be finished: while treated, the
     // fatal deadline extends to firstDose + CureDosesRequired x interval.
     public double CureStartWindowDays = 2;
+    // Infection deadlines pause while the player is offline: on login every
+    // infection timestamp shifts forward by the in-game time spent away.
+    public bool InfectionPauseWhileOffline = true;
     // Taking the first valid dose doubles the time between poison ticks.
     public double TreatedInfectionTickSeconds = 20;
     // Accepted cure doses progress in order through six mushroom-effect
@@ -200,6 +217,10 @@ public class Config
     // Horde waves use ambient terrain and block-light checks by default.
     // Optional override for servers that want zombies in fully lit towns.
     public bool HordeSpawnIgnoreLightLevel = false;
+    // Horde waves check only block light (torches, lanterns) and ignore
+    // sunlight/twilight, so the 17:55 opening wave can appear while lit
+    // areas stay protected. Ignored when HordeSpawnIgnoreLightLevel is on.
+    public bool HordeSpawnIgnoreSunLight = true;
     // Death-created Alphas obey automatic nighttime and ambient light rules.
     // The horde light override affects explicit horde waves, not death Alphas.
     // Horde mobs may appear inside land claims; claims STILL protect player blocks.
@@ -262,6 +283,10 @@ public class Config
     // Zero means UNLIMITED: wake all stored zombies over multiple small batches.
     // Positive values restore a strict per-zone daily reactivation limit.
     public int DormantReactivationPerZonePerDay = 0;
+    // Wake stored zombies before creating new ambient ones: an occupied zone
+    // with dormant zombies (and wake allowance left) spawns no new ambient
+    // zombies until they are back. false = legacy ambient-first order.
+    public bool DormantWakeBeforeAmbient = true;
     // At most this many dormant zombies per occupied zone per wake pass.
     public int DormantWakeBatchSize = 3;
     // Each wake pass is deliberately separate from ambient spawning.
@@ -352,6 +377,9 @@ public class Config
         BloaterRotDrop = Math.Clamp(BloaterRotDrop, 1, 64);
         BloaterPoisonSeconds = Finite(BloaterPoisonSeconds, 10, 0, 60);
         BloaterPoisonDamagePerSecond = (float)Finite(BloaterPoisonDamagePerSecond, .5, 0, 5);
+        BloaterReinforcementDamage = Math.Clamp(BloaterReinforcementDamage, 0, 300);
+        BloaterReinforcementRadius = Math.Clamp(BloaterReinforcementRadius, 1, 8);
+        ScreamerWindupSeconds = Finite(ScreamerWindupSeconds, 2, 0, 10);
 
         AiPreyScansPerSecond = Math.Clamp(AiPreyScansPerSecond, 10, 2000);
         AiRouteRequestsPerSecond = Math.Clamp(AiRouteRequestsPerSecond, 5, 1000);
@@ -378,6 +406,9 @@ public class Config
         ZoneIndustrySurfaceBelowBlocks = Math.Clamp(ZoneIndustrySurfaceBelowBlocks, 0, 64);
         ZoneIndustrySurfaceAboveBlocks = Math.Clamp(ZoneIndustrySurfaceAboveBlocks, 0, 64);
         ZoneBellOverrunThreshold = Math.Clamp(ZoneBellOverrunThreshold, 0, 10000);
+        ZoneMaxNoiseScore = Finite(ZoneMaxNoiseScore, .35, 0, 1);
+        ZoneNoiseDecayMultiplier = Finite(ZoneNoiseDecayMultiplier, .5, 0, 1);
+        AlphaMigrationPackSize = Math.Clamp(AlphaMigrationPackSize, 0, 20);
         ZoneSettlementBonus = Finite(ZoneSettlementBonus,0.30,0,1);
         ZoneBonfireAttractionBonus = Finite(ZoneBonfireAttractionBonus,0.70,0,1);
         ZoneBaseDailyMigrationChance = Finite(ZoneBaseDailyMigrationChance,0.02,0,1);
@@ -626,6 +657,18 @@ public static class Rules
     public static bool IsEyeCovering(int id, string code, Config c) =>
         c.QuietEyeBandageItemIds.Contains(id) || IsEyeBandage(code, c.EyeBandageCodeFragments);
     public static bool IsSpawnLightSafe(int light, Config c) => light <= c.SpawnMaxLightLevel;
+    // Which light a spawn placement must check. Hordes may ignore all light,
+    // or (default) only block light so twilight/sun never blocks a wave while
+    // torch-lit areas stay protected. Everything else uses sun + block light.
+    public enum SpawnLightMode { Ignore, BlockLightOnly, SunAndBlockLight }
+    public static SpawnLightMode GetSpawnLightMode(bool hordeSpawn, Config c) =>
+        !hordeSpawn ? SpawnLightMode.SunAndBlockLight
+        : c.HordeSpawnIgnoreLightLevel ? SpawnLightMode.Ignore
+        : c.HordeSpawnIgnoreSunLight ? SpawnLightMode.BlockLightOnly
+        : SpawnLightMode.SunAndBlockLight;
+    // lightAt(true) = block light only; lightAt(false) = MaxTimeOfDayLight.
+    public static bool SpawnLightAllows(SpawnLightMode mode, Func<bool, int> lightAt, Config c) =>
+        mode == SpawnLightMode.Ignore || IsSpawnLightSafe(lightAt(mode == SpawnLightMode.BlockLightOnly), c);
     public static bool RecordHit(Queue<double> hits, double now, int requiredHits, double windowSeconds)
     {
         while (hits.Count > 0 && now - hits.Peek() > windowSeconds) hits.Dequeue();

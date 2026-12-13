@@ -69,6 +69,29 @@ for r in cure:
     if r.get("output", {}).get("code") != "seventhnightzombies:mycobioticcure":
         fail("a mycobioticcure recipe has the wrong output")
 
+# 2.1 hygiene: bell has its inspection class; no orphaned Alpha-mask strings;
+# descriptions match the actual recipes.
+bell = parsed.get(ROOT / "assets/seventhnightzombies/blocktypes/watchtowerbell.json", {})
+if bell.get("code") != "watchtowerbell" or bell.get("class") != "SeventhNightWatchtowerBell":
+    fail("watchtowerbell.json must keep code 'watchtowerbell' and use class SeventhNightWatchtowerBell")
+for key in lang:
+    if "alphafuneralmask" in key:
+        fail(f"orphaned lang key {key} (the Alpha funeral mask item does not exist)")
+if "Rot Concentrate" in lang.get("itemdesc-rotcoveredtunic", ""):
+    fail("itemdesc-rotcoveredtunic must describe raw Rot, not Rot Concentrate")
+tunic = parsed.get(ROOT / "assets/seventhnightzombies/recipes/grid/rotcoveredtunic.json", {})
+rot_per_slot = (tunic.get("ingredients", {}).get("R") or {}).get("quantity")
+rot_slots = (tunic.get("ingredientPattern") or "").count("R")
+if rot_per_slot and f"{rot_per_slot * rot_slots} Rot" not in lang.get("itemdesc-rotcoveredtunic", ""):
+    fail(f"itemdesc-rotcoveredtunic should state {rot_per_slot * rot_slots} Rot")
+conc = parsed.get(ROOT / "assets/seventhnightzombies/recipes/cooking/rotconcentrate.json", {})
+slots = (conc.get("ingredients") or [{}])[0].get("minQuantity")
+if slots and f"{slots} Rot in total" not in lang.get("itemdesc-rotconcentrate", ""):
+    fail(f"itemdesc-rotconcentrate should state that one concentrate needs {slots} Rot in total")
+for code in ("watchtowerbell",):
+    if f"blockdesc-{code}" not in lang:
+        fail(f"lang/en.json lacks blockdesc-{code}")
+
 if failures:
     print(f"{len(failures)} check(s) failed")
     sys.exit(1)

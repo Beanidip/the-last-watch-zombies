@@ -75,7 +75,11 @@ public static class AdminConfiguration
         ["attackdamage"] = nameof(Config.AttackDamage),
         ["detectionrange"] = nameof(Config.DetectionRange),
         ["hordeblockbreakchance"] = nameof(Config.HordeBlockBreakChance),
-        ["deathalpha"] = nameof(Config.SpawnAlphaOnPlayerDeath)
+        ["deathalpha"] = nameof(Config.SpawnAlphaOnPlayerDeath),
+        ["infectionpauseoffline"] = nameof(Config.InfectionPauseWhileOffline),
+        ["hordeignoresunlight"] = nameof(Config.HordeSpawnIgnoreSunLight),
+        ["dormantfirst"] = nameof(Config.DormantWakeBeforeAmbient),
+        ["bloaterreinforcementdamage"] = nameof(Config.BloaterReinforcementDamage)
     };
 
     public static void Register(ICoreServerAPI api, SeventhNightSystem core)

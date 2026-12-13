@@ -3,6 +3,7 @@
 #   DEFAULT-thelastwatchzombiesconfig{main,advanced}.json  (example configs)
 #   CONFIG-REFERENCE.md, QUICKSTART.md                      (shipped in the mod ZIP)
 #   docs/CONFIGURATION.md                                   (developer reference)
+#   docs/DESIGN.md appendices                               (scripts/gen-design-appendices.py)
 # Usage: scripts/refresh-config-files.sh [VintageStoryPath]   (default ./vs-server)
 # With --check, regenerate into a temp dir and fail if anything differs.
 set -euo pipefail
@@ -19,7 +20,12 @@ cp "$OUT/dump/thelastwatchzombiesconfigadvanced.json" "$OUT/gen/DEFAULT-thelastw
 python3 scripts/gen-config-doc.py "$OUT/dump" --reference > "$OUT/gen/CONFIG-REFERENCE.md"
 python3 scripts/gen-config-doc.py "$OUT/dump" --quickstart > "$OUT/gen/QUICKSTART.md"
 python3 scripts/gen-config-doc.py "$OUT/dump" > "$OUT/gen/docs/CONFIGURATION.md"
-FILES=(DEFAULT-thelastwatchzombiesconfigmain.json DEFAULT-thelastwatchzombiesconfigadvanced.json CONFIG-REFERENCE.md QUICKSTART.md docs/CONFIGURATION.md)
+# DESIGN.md appendices are built from the freshly generated CONFIGURATION.md.
+cp docs/CONFIGURATION.md "$OUT/current-configuration.md"
+cp "$OUT/gen/docs/CONFIGURATION.md" docs/CONFIGURATION.md
+python3 scripts/gen-design-appendices.py "$OUT/dump" --stdout > "$OUT/gen/docs/DESIGN.md"
+cp "$OUT/current-configuration.md" docs/CONFIGURATION.md
+FILES=(DEFAULT-thelastwatchzombiesconfigmain.json DEFAULT-thelastwatchzombiesconfigadvanced.json CONFIG-REFERENCE.md QUICKSTART.md docs/CONFIGURATION.md docs/DESIGN.md)
 if [[ $CHECK == 1 ]]; then
   stale=0
   for f in "${FILES[@]}"; do

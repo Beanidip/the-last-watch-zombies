@@ -25,6 +25,7 @@
 | `SpawnMaxLightLevel` | `spawnlight` | 12 | Brightest light zombies may spawn in (0–31) |
 | `ZombieSpawnNightOnly` | `strictnightonly` | on | Natural spawns only at night (18:00–06:00) |
 | `DormantPopulationCap` | `dormantpopulationcap` | 250 | Most stored (dormant) zombies kept for later |
+| `DormantWakeBeforeAmbient` | `dormantfirst` | on | A zone wakes its stored zombies before spawning new ones |
 | `SpawnAlphaOnPlayerDeath` | `deathalpha` | on | An Alpha zombie appears near where a player died |
 | `GrabberSpawnChance` | `grabberchance` | 0.04 | Chance a new zombie is a Grabber |
 | `HiveSpawnChance` | `hivechance` | 0.02 | Chance of a Hive Zombie |
@@ -39,6 +40,7 @@
 | `HordeDurationSeconds` | `hordeduration` | 600 | Horde length in real seconds |
 | `HordeWaveIntervalSeconds` | `hordewaveinterval` | 180 | Real seconds between horde waves |
 | `HordeWaveMaxZombiesPerPlayer` | `hordewavemax` | 5 | Most zombies per player per wave |
+| `HordeSpawnIgnoreSunLight` | `hordeignoresunlight` | on | Horde waves ignore twilight/sun (torches still protect) |
 
 ### Combat and sieges
 
@@ -50,6 +52,7 @@
 | `HordeBlockBreakChance` | `hordeblockbreakchance` | 0.9 | Chance per strike during hordes (0.65 otherwise) |
 | `ProtectClaims` | `protectclaims` | on | Land claims are safe from zombie damage and spawning |
 | `ProtectReinforcedBlocks` | `protectreinforced` | off | Reinforced blocks are fully immune (otherwise they wear down) |
+| `BloaterReinforcementDamage` | `bloaterreinforcementdamage` | 30 | Reinforcement a dying Bloater strips from nearby blocks (0 = off) |
 
 ### Infection and cure
 
@@ -58,6 +61,7 @@
 | `InfectionFatalEnabled` | `fatality` | on | Untreated infection can kill |
 | `InfectionFatalDays` | `fataldays` | 7 | In-game days until untreated infection kills |
 | `CureStartWindowDays` | `curestartwindow` | 2 | In-game days to take the first cure dose |
+| `InfectionPauseWhileOffline` | `infectionpauseoffline` | on | Infection deadlines pause while the player is offline |
 | `NormalHitsToInfect` | `normalhits` | 4 | Bites from regular zombies (within 60 s) that infect |
 | `AlphaHitsToInfect` | `alphahits` | 2 | Bites from Alpha zombies that infect |
 | `CureDosesRequired` | `curedoses` | 6 | Mycobiotic Cure doses for a full cure |

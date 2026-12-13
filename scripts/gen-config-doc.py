@@ -35,6 +35,9 @@ D = {
     "BloaterRotDrop": "Extra rot dropped when a Bloater dies (on top of normal corpse loot). Range 1–64.",
     "BloaterPoisonSeconds": "Duration of the lingering rot poison (cleared on respawn). Range 0–60.",
     "BloaterPoisonDamagePerSecond": "Lingering poison damage per real second. Range 0–5.",
+    "BloaterReinforcementDamage": "Reinforcement strength a Bloater's real death removes from each reinforced block within BloaterReinforcementRadius (owner/group kept; at 0 strength only the reinforcement is cleared — blocks are never broken). Respects claims, block entities, ProtectReinforcedBlocks and BlockBreakingEnabled. 0 disables.",
+    "BloaterReinforcementRadius": "Sphere radius (blocks) of the Bloater reinforcement strip.",
+    "ScreamerWindupSeconds": "Seconds a Screamer stands still telegraphing after its scream before the 10 summons arm; killing it during the wind-up cancels them. 0 = instant (pre-2.1).",
     # --- lifecycle
     "ZombieIdleDespawnSeconds": "Seconds without prey (and without a Survival player within the keep-active radius) before a zombie expires into the dormant pool. Range 30–3600.",
     "NpcTraderInterestSeconds": "Per-zombie budget for chasing traders/humanoid NPCs; renewed only after losing a player target.",
@@ -56,6 +59,7 @@ D = {
     "HordeInitialRetrySeconds": "Retry interval for a short opening wave.",
     "HordeInitialRetryWindowSeconds": "How long opening-wave retries continue.",
     "HordeSpawnIgnoreLightLevel": "Let horde waves ignore the light limit.",
+    "HordeSpawnIgnoreSunLight": "Horde waves check only block light (torches, lanterns) against SpawnMaxLightLevel, ignoring sunlight/twilight, so the 17:55 opening wave appears while lit areas stay protected. Ignored when HordeSpawnIgnoreLightLevel is on.",
     "HordeSpawnsInClaims": "Let horde waves spawn inside land claims (claims still protect blocks).",
     "ZombieSpawnNightOnly": "Strict: ambient spawns, dormant wakes and death Alphas only between NightStartsAtHour and NightEndsAtHour.",
     "ZombieSpawnHordeNightOnly": "Restrict automatic spawns/wakes to scheduled horde nights.",
@@ -79,6 +83,7 @@ D = {
     "AlphaDeathSpawnDelayMilliseconds": "Delay after respawn before the death Alpha is placed.",
     # --- dormant
     "DormantReactivationPerZonePerDay": "Max dormant wakes per zone per cycle (0 = unlimited).",
+    "DormantWakeBeforeAmbient": "Dormant-first: an occupied zone wakes its stored zombies before creating new ambient ones (no new ambient spawns there while dormant zombies wait, unless the daily wake cap is hit). Off = legacy ambient-first order.",
     "DormantWakeBatchSize": "Max wake attempts per zone per pass (failures count). 1–16.",
     "DormantWakeIntervalSeconds": "Seconds between wake passes. 1–60.",
     "DormantMaxTotalWakesPerPass": "Max wake attempts per pass across all zones. 1–32.",
@@ -110,6 +115,9 @@ D = {
     "ZoneIndustrySurfaceAboveBlocks": "…to this far above it.",
     "ZoneMaxPathsCounted": "Cap on counted stone-path blocks per zone.",
     "LastWatchVerboseLogging": "Log a line after each migration.",
+    "ZoneMaxNoiseScore": "Cap on a zone's event-driven noise (+0.002 per block placed, +0.003 per block broken by a player, +0.08 per bell ring), added to its sunset attraction score.",
+    "ZoneNoiseDecayMultiplier": "Noise is multiplied by this after each daily roll (below 0.01 becomes 0).",
+    "AlphaMigrationPackSize": "Dormant normals each migrating Alpha pulls from its zone along the same step to the same landing chunk. 0 disables packs.",
     # --- infection
     "NormalHitsToInfect": "Damaging hits from regular zombies within HitWindowSeconds that cause infection.",
     "AlphaHitsToInfect": "Damaging hits from Alphas (counted separately from regular hits).",
@@ -120,6 +128,7 @@ D = {
     "InfectionFatalDays": "In-game days from infection to death.",
     "CureDosesRequired": "Mycobiotic Cure doses needed. Each accepted dose also heals 20 HP.",
     "CureDoseIntervalDays": "Minimum in-game days between doses.",
+    "InfectionPauseWhileOffline": "Infection deadlines pause while the player is offline: on login the infection, first-dose and last-dose days shift forward by the in-game time spent away (tracked in the server-only attribute seventhnight-infection-last-seen-day).",
     "CureStartWindowDays": "In-game days after infection within which the FIRST dose must be taken (later first doses are refused; ignored when InfectionFatalEnabled is false). A course started in time can always finish: while treated, the fatal deadline is max(infection + InfectionFatalDays, first dose + CureDosesRequired × CureDoseIntervalDays). 0.05–InfectionFatalDays.",
     "TreatedInfectionTickSeconds": "Poison tick interval after the first dose (≥ InfectionTickSeconds).",
     "CurePsychedelicEnabled": "Visual 'psychedelic' strength 0.4→2.0 across the course of doses.",
@@ -199,12 +208,12 @@ D = {
 }
 
 GROUPS = [
-    ("Special variants", ["GrabberSpawnChance", "HiveSpawnChance", "ScreamerSpawnChance", "BloaterSpawnChance", "GrabberLeapCooldownSeconds", "HiveBeeCooldownSeconds", "BloaterBurstRadius", "BloaterBurstDamage", "BloaterRotDrop", "BloaterPoisonSeconds", "BloaterPoisonDamagePerSecond"]),
+    ("Special variants", ["GrabberSpawnChance", "HiveSpawnChance", "ScreamerSpawnChance", "BloaterSpawnChance", "GrabberLeapCooldownSeconds", "HiveBeeCooldownSeconds", "BloaterBurstRadius", "BloaterBurstDamage", "BloaterRotDrop", "BloaterPoisonSeconds", "BloaterPoisonDamagePerSecond", "BloaterReinforcementDamage", "BloaterReinforcementRadius", "ScreamerWindupSeconds"]),
     ("Spawning, light and time", ["MaxActiveZombies", "ZombieSpawnNightOnly", "ZombieSpawnHordeNightOnly", "AmbientSpawnRequiresNight", "NightStartsAtHour", "NightEndsAtHour", "AmbientSpawnChancePerSecond", "zombiepopdailyaddlimit", "SpawnMaxLightLevel", "SpawnMinDistance", "SpawnMaxDistance", "SpawnMinimumOtherPlayerDistance", "SpawnPositionAttempts", "AmbientSpawnSurfaceOnly", "SpawnSurfaceVerticalTolerance", "SpawnAlphaOnPlayerDeath", "AlphaDeathSpawnDelayMilliseconds", "SpawnDebugLogging"]),
-    ("Active lifetime and dormancy", ["ZombieIdleDespawnSeconds", "ZombieStayActiveNearPlayers", "ZombieKeepActiveRadiusBlocks", "ZombiePresenceCheckSeconds", "DormantPopulationCap", "DormantReactivationPerZonePerDay", "DormantWakeBatchSize", "DormantWakeIntervalSeconds", "DormantMaxTotalWakesPerPass"]),
-    ("Migration and settlements", ["ZoneMigrationHour", "ZoneBaseDailyMigrationChance", "ZoneMaxDailyMigrationChance", "ZoneStayWeight", "ZoneRandomNeighborWeight", "ZonePlayerPresenceBonus", "ZoneSettlementBonus", "ZoneStrongholdBonus", "ZoneStonePathBonusPerBlock", "ZoneMaxPathsCounted", "ZoneDeathBonusPerDeath", "ZoneBonfireAttractionBonus", "ZoneFarmAnimalThreshold", "ZoneFarmAnimalAttractionBonus", "ZoneForgeActivityBonus", "ZoneCharcoalActivityBonus", "ZoneAnvilActivityBonus", "ZoneIndustrySurfaceBelowBlocks", "ZoneIndustrySurfaceAboveBlocks", "ZoneAttractionTier4Threshold", "ZoneAttractionTier6Threshold", "ZoneAttractionTier8Threshold", "ZoneAttractionTier10Threshold", "ZoneTraderDormantSeed", "ZoneBellRangeZones", "ZoneBellOverrunThreshold", "ZoneMigrationChatAnnouncement", "LastWatchVerboseLogging"]),
-    ("Seventh-night hordes", ["HordeEveryDays", "HordeStartHour", "HordeMinutesBeforeStartHour", "HordeDurationSeconds", "HordeWaveIntervalSeconds", "HordeInitialMinZombiesPerPlayer", "HordeWaveMinZombiesPerPlayer", "HordeWaveMaxZombiesPerPlayer", "HordeInitialRetrySeconds", "HordeInitialRetryWindowSeconds", "HordeSpawnIgnoreLightLevel", "HordeSpawnsInClaims", "HordeMigrationMaxZoneSteps", "HordeDetectionRange", "ManualHordeSoundRange", "ManualHordeMoans"]),
-    ("Infection and treatment", ["NormalHitsToInfect", "AlphaHitsToInfect", "HitWindowSeconds", "InfectionTickSeconds", "InfectionDamagePerTick", "InfectionFatalEnabled", "InfectionFatalDays", "CureDosesRequired", "CureDoseIntervalDays", "CureStartWindowDays", "TreatedInfectionTickSeconds", "CurePsychedelicEnabled"]),
+    ("Active lifetime and dormancy", ["ZombieIdleDespawnSeconds", "ZombieStayActiveNearPlayers", "ZombieKeepActiveRadiusBlocks", "ZombiePresenceCheckSeconds", "DormantPopulationCap", "DormantReactivationPerZonePerDay", "DormantWakeBeforeAmbient", "DormantWakeBatchSize", "DormantWakeIntervalSeconds", "DormantMaxTotalWakesPerPass"]),
+    ("Migration and settlements", ["ZoneMigrationHour", "ZoneBaseDailyMigrationChance", "ZoneMaxDailyMigrationChance", "ZoneStayWeight", "ZoneRandomNeighborWeight", "ZonePlayerPresenceBonus", "ZoneSettlementBonus", "ZoneStrongholdBonus", "ZoneStonePathBonusPerBlock", "ZoneMaxPathsCounted", "ZoneDeathBonusPerDeath", "ZoneBonfireAttractionBonus", "ZoneFarmAnimalThreshold", "ZoneFarmAnimalAttractionBonus", "ZoneForgeActivityBonus", "ZoneCharcoalActivityBonus", "ZoneAnvilActivityBonus", "ZoneIndustrySurfaceBelowBlocks", "ZoneIndustrySurfaceAboveBlocks", "ZoneAttractionTier4Threshold", "ZoneAttractionTier6Threshold", "ZoneAttractionTier8Threshold", "ZoneAttractionTier10Threshold", "ZoneTraderDormantSeed", "ZoneBellRangeZones", "ZoneBellOverrunThreshold", "ZoneMigrationChatAnnouncement", "LastWatchVerboseLogging", "ZoneMaxNoiseScore", "ZoneNoiseDecayMultiplier", "AlphaMigrationPackSize"]),
+    ("Seventh-night hordes", ["HordeEveryDays", "HordeStartHour", "HordeMinutesBeforeStartHour", "HordeDurationSeconds", "HordeWaveIntervalSeconds", "HordeInitialMinZombiesPerPlayer", "HordeWaveMinZombiesPerPlayer", "HordeWaveMaxZombiesPerPlayer", "HordeInitialRetrySeconds", "HordeInitialRetryWindowSeconds", "HordeSpawnIgnoreLightLevel", "HordeSpawnIgnoreSunLight", "HordeSpawnsInClaims", "HordeMigrationMaxZoneSteps", "HordeDetectionRange", "ManualHordeSoundRange", "ManualHordeMoans"]),
+    ("Infection and treatment", ["NormalHitsToInfect", "AlphaHitsToInfect", "HitWindowSeconds", "InfectionTickSeconds", "InfectionDamagePerTick", "InfectionFatalEnabled", "InfectionFatalDays", "CureDosesRequired", "CureDoseIntervalDays", "CureStartWindowDays", "InfectionPauseWhileOffline", "TreatedInfectionTickSeconds", "CurePsychedelicEnabled"]),
     ("Combat, targeting and AI", ["AttackDamage", "AttackCooldownSeconds", "MoveSpeed", "AlphaSpeedMultiplier", "AlphaAttackDamageMultiplier", "DetectionRange", "AlphaDetectionRangeBonus", "TargetWhitelist", "TargetBlacklist", "IgnoreVanillaAnimals", "NpcTraderInterestSeconds", "ZombieLostTargetPursuitSeconds", "SneakDetectionRangeMultiplier", "SneakAcquireChance", "SneakAlwaysDetectedDistance", "FollowAlphaEnabled", "AlphaFollowRange", "AlphaFollowStopDistance", "AlphaFollowRefreshSeconds", "RoamEnabled", "RoamWalkSeconds", "RoamPauseSeconds", "RoamRouteRefreshSeconds", "RoamSpeedMultiplier", "AiPreyScansPerSecond", "AiRouteRequestsPerSecond", "AiPreyScanIntervalSeconds", "PursuitSteerIntervalSeconds", "PursuitDirectWalkRangeBlocks", "PursuitRepathTargetMovementBlocks", "PerformanceDiagnostics"]),
     ("Siege, claims and reinforcement", ["SiegeEnabled", "BlockBreakingEnabled", "BlockBreakIntervalSeconds", "BlockBreakChance", "HordeBlockBreakChance", "NonHordeBlockReinforcementDamage", "HordeBlockReinforcementDamage", "ProtectClaims", "ProtectReinforcedBlocks", "HordeOpensDoors", "HordeDoorAttemptCooldownSeconds", "BlockBreakReach", "SiegeProgressSampleSeconds", "SiegeStuckSeconds", "SiegeMinimumTravelBlocks", "SiegeNavigationRefreshSeconds"]),
     ("Corpses and loot", ["CorpseDelaySeconds", "CorpseRot", "CorpseBones", "CorpseRustyGears", "AlphaFuneralMaskChanceDenominator", "AlphaFuneralMaskItemCodes"]),
@@ -234,6 +243,7 @@ if QUICKSTART:
             ("SpawnMaxLightLevel", "Brightest light zombies may spawn in (0–31)"),
             ("ZombieSpawnNightOnly", "Natural spawns only at night (18:00–06:00)"),
             ("DormantPopulationCap", "Most stored (dormant) zombies kept for later"),
+            ("DormantWakeBeforeAmbient", "A zone wakes its stored zombies before spawning new ones"),
             ("SpawnAlphaOnPlayerDeath", "An Alpha zombie appears near where a player died"),
             ("GrabberSpawnChance", "Chance a new zombie is a Grabber"),
             ("HiveSpawnChance", "Chance of a Hive Zombie"),
@@ -245,6 +255,7 @@ if QUICKSTART:
             ("HordeDurationSeconds", "Horde length in real seconds"),
             ("HordeWaveIntervalSeconds", "Real seconds between horde waves"),
             ("HordeWaveMaxZombiesPerPlayer", "Most zombies per player per wave"),
+            ("HordeSpawnIgnoreSunLight", "Horde waves ignore twilight/sun (torches still protect)"),
         ]),
         ("Combat and sieges", [
             ("AttackDamage", "Damage per zombie hit (Alphas ×1.25)"),
@@ -253,11 +264,13 @@ if QUICKSTART:
             ("HordeBlockBreakChance", "Chance per strike during hordes (0.65 otherwise)"),
             ("ProtectClaims", "Land claims are safe from zombie damage and spawning"),
             ("ProtectReinforcedBlocks", "Reinforced blocks are fully immune (otherwise they wear down)"),
+            ("BloaterReinforcementDamage", "Reinforcement a dying Bloater strips from nearby blocks (0 = off)"),
         ]),
         ("Infection and cure", [
             ("InfectionFatalEnabled", "Untreated infection can kill"),
             ("InfectionFatalDays", "In-game days until untreated infection kills"),
             ("CureStartWindowDays", "In-game days to take the first cure dose"),
+            ("InfectionPauseWhileOffline", "Infection deadlines pause while the player is offline"),
             ("NormalHitsToInfect", "Bites from regular zombies (within 60 s) that infect"),
             ("AlphaHitsToInfect", "Bites from Alpha zombies that infect"),
             ("CureDosesRequired", "Mycobiotic Cure doses for a full cure"),
@@ -355,7 +368,7 @@ w("* `VintagestoryData/ModConfig/thelastwatchzombiesconfigmain.json` — gamepla
 w("* `VintagestoryData/ModConfig/thelastwatchzombiesconfigadvanced.json` — budgets, tuning, markers (`advanced`).")
 w("* Load order: built-in defaults ← advanced ← main, then `Config.Validate()` clamps every value into its allowed range (out-of-range values are silently corrected).")
 w("* **The server rewrites both files on every start** with every non-retired key, so values persist but unknown or retired keys are removed. Back up custom files before upgrading.")
-w("* `/zombieconfig <name> [value]` validates the value, saves it to the owning file **and applies it to the running server immediately** (dependent settings are re-validated together). The 60 short names are listed in `COMMANDS.md` and the most useful ones in `QUICKSTART.md`. Hand edits to the JSON files still need a restart.")
+w("* `/zombieconfig <name> [value]` validates the value, saves it to the owning file **and applies it to the running server immediately** (dependent settings are re-validated together). The 64 short names are listed in `COMMANDS.md` and the most useful ones in `QUICKSTART.md`. Hand edits to the JSON files still need a restart.")
 w("* Pre-merge files (`seventhnightconfig*.json`, `thelastwatchconfig*.json`) are not read.")
 w("* Clients read their own local copy only for funeral-mask durability display.\n")
 w("Status column: **A** active · **I** inert in v2.0.9 (written, never read) · **M** one-time migration marker (no gameplay effect).\n")

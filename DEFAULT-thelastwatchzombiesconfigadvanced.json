@@ -1,4 +1,6 @@
 {
+  "BloaterReinforcementRadius": 3,
+  "ScreamerWindupSeconds": 2.0,
   "PerformanceDiagnostics": false,
   "AiPreyScansPerSecond": 160,
   "AiRouteRequestsPerSecond": 60,
@@ -20,6 +22,9 @@
   "ZoneAnvilActivityBonus": 0.06,
   "ZoneIndustrySurfaceBelowBlocks": 8,
   "ZoneIndustrySurfaceAboveBlocks": 24,
+  "ZoneMaxNoiseScore": 0.35,
+  "ZoneNoiseDecayMultiplier": 0.5,
+  "AlphaMigrationPackSize": 5,
   "QuietEyeBandageItemIds": [
     3889,
     3890

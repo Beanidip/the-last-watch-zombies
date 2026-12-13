@@ -800,60 +800,17 @@ public partial class Zombie : EntityAgent
 
         // This switch consistently protects reinforced walls AND doors.
         // Test here before any reinforcement mutation or block damage.
-        if (C.ProtectReinforcedBlocks &&
-            Api.ModLoader.GetModSystem<ModSystemBlockReinforcement>()?.IsReinforced(pos) == true)
+        var reinforcement = system.Reinforcement;
+        if (C.ProtectReinforcedBlocks && reinforcement?.IsReinforced(pos) == true)
             return false;
-
-        var reinforcement = Api.ModLoader.GetModSystem<ModSystemBlockReinforcement>();
-        if (reinforcement != null)
-        {
-            var data = reinforcement.GetReinforcment(pos);
-            if (data != null && data.Strength > 0)
-            {
-                // During and outside hordes use independent damage settings.
-                // Never change owner/group identity or bypass claim protection.
-                int strikeDamage = system.Horde
-                    ? C.HordeBlockReinforcementDamage
-                    : C.NonHordeBlockReinforcementDamage;
-                int newStrength = data.Strength - strikeDamage;
-                if (newStrength > 0)
-                {
-                    var owner = !string.IsNullOrEmpty(data.PlayerUID)
-                        ? World.PlayerByUid(data.PlayerUID)
-                        : null;
-                    owner ??= World.AllPlayers.FirstOrDefault(p => p.PlayerName == data.LastPlayername);
-                    // If owner data cannot be restored, fail closed: a zombie
-                    // must not strip somebody else's reinforcement ownership.
-                    if (owner == null) return false;
-                    try
-                    {
-                        reinforcement.ClearReinforcement(pos);
-                        reinforcement.StrengthenBlock(pos, owner, newStrength, data.GroupUid);
-                    }
-                    catch (Exception ex)
-                    {
-                        Api.Logger.Warning("Seventh Night Zombies: unable to adjust reinforcement at " + pos + ": " + ex.Message);
-                        // ClearReinforcement may have succeeded before the error.
-                        // Best-effort restore the previous ownership and strength;
-                        // never continue to breaking a block after this failure.
-                        try
-                        {
-                            if (!reinforcement.IsReinforced(pos))
-                                reinforcement.StrengthenBlock(pos, owner, data.Strength, data.GroupUid);
-                        }
-                        catch (Exception restoreEx)
-                        {
-                            Api.Logger.Error("Seventh Night Zombies: reinforcement restoration failed at " + pos + ": " + restoreEx.Message);
-                        }
-                    }
-                    return false;
-                }
-                reinforcement.ClearReinforcement(pos);
-                // Consumes the FINAL strength point now. A future successful
-                // attack can break the block, never this same hit.
-                return false;
-            }
-        }
+        // Reinforced: wear strength under the original owner/group (outside and
+        // during hordes use independent damage settings). The final point is
+        // removed without breaking; a later strike can break the block.
+        if (reinforcement != null &&
+            ReinforcementWear.Wear(reinforcement, pos,
+                system.Horde ? C.HordeBlockReinforcementDamage : C.NonHordeBlockReinforcementDamage,
+                system.ResolveReinforcementOwner, Api.Logger) != ReinforcementWear.Result.NotReinforced)
+            return false;
         // Vanilla BreakBlock applies ordinary block drops/neighbor updates.
         World.BlockAccessor.BreakBlock(pos, null);
         // No player break event fires for a zombie strike: tell the zone

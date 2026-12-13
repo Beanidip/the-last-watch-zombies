@@ -19,6 +19,7 @@ The mod writes two JSON files under `VintagestoryData/ModConfig/`. Defaults belo
 | `BloaterRotDrop` | `32` |
 | `BloaterPoisonSeconds` | `10.0` |
 | `BloaterPoisonDamagePerSecond` | `0.5` |
+| `BloaterReinforcementDamage` | `30` |
 | `ZombieIdleDespawnSeconds` | `300.0` |
 | `NpcTraderInterestSeconds` | `120.0` |
 | `ZombieStayActiveNearPlayers` | `true` |
@@ -53,6 +54,7 @@ The mod writes two JSON files under `VintagestoryData/ModConfig/`. Defaults belo
 | `CureDosesRequired` | `6` |
 | `CureDoseIntervalDays` | `1.0` |
 | `CureStartWindowDays` | `2.0` |
+| `InfectionPauseWhileOffline` | `true` |
 | `TreatedInfectionTickSeconds` | `20.0` |
 | `CurePsychedelicEnabled` | `true` |
 | `CorpseDelaySeconds` | `30.0` |
@@ -78,6 +80,7 @@ The mod writes two JSON files under `VintagestoryData/ModConfig/`. Defaults belo
 | `HordeInitialRetryWindowSeconds` | `120.0` |
 | `SpawnMaxLightLevel` | `12` |
 | `HordeSpawnIgnoreLightLevel` | `false` |
+| `HordeSpawnIgnoreSunLight` | `true` |
 | `HordeSpawnsInClaims` | `false` |
 | `SpawnAlphaOnPlayerDeath` | `true` |
 | `NightStartsAtHour` | `18.0` |
@@ -88,6 +91,7 @@ The mod writes two JSON files under `VintagestoryData/ModConfig/`. Defaults belo
 | `DormantPopulationCap` | `250` |
 | `AlphaDetectionRangeBonus` | `32.0` |
 | `DormantReactivationPerZonePerDay` | `0` |
+| `DormantWakeBeforeAmbient` | `true` |
 | `DormantWakeBatchSize` | `3` |
 | `DormantWakeIntervalSeconds` | `5.0` |
 | `SpawnMinDistance` | `20` |
@@ -114,6 +118,8 @@ The mod writes two JSON files under `VintagestoryData/ModConfig/`. Defaults belo
 
 | JSON key | Default |
 |---|---|
+| `BloaterReinforcementRadius` | `3` |
+| `ScreamerWindupSeconds` | `2.0` |
 | `PerformanceDiagnostics` | `false` |
 | `AiPreyScansPerSecond` | `160` |
 | `AiRouteRequestsPerSecond` | `60` |
@@ -135,6 +141,9 @@ The mod writes two JSON files under `VintagestoryData/ModConfig/`. Defaults belo
 | `ZoneAnvilActivityBonus` | `0.06` |
 | `ZoneIndustrySurfaceBelowBlocks` | `8` |
 | `ZoneIndustrySurfaceAboveBlocks` | `24` |
+| `ZoneMaxNoiseScore` | `0.35` |
+| `ZoneNoiseDecayMultiplier` | `0.5` |
+| `AlphaMigrationPackSize` | `5` |
 | `QuietEyeBandageItemIds` | `[3889, 3890]` |
 | `MaskDrainSeconds` | `1.0` |
 | `RotTunicFirstWearDamage` | `3.0` |

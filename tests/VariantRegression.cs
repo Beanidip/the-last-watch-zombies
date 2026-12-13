@@ -50,6 +50,8 @@ public static class VariantRegression
         f.Core.SetSpawnsPaused(false);
         check(!f.Core.SpawnsPaused && f.Saved.Single().Value[0]==0,"unpause updates saved state");
         // A concrete existing target triggers one saved scream, then exactly ten normals.
+        // Legacy instant scream (no wind-up); the wind-up is tested in RunCounterplay.
+        f.Core.Settings.ScreamerWindupSeconds=0;
         Set(screamer,"target",f.Target);
         Call(screamer,"TickVariant",.5f);
         check(screamer.Attributes.GetBool("lastwatch-scream-used") && screamer.Attributes.GetInt("lastwatch-scream-remaining")==10,"scream arms ten reinforcements once");
@@ -178,6 +180,108 @@ public static class VariantRegression
         check(!f.Drops.Any(d=>d.Code!=null && d.Code.Contains("hide")),"corpse no longer drops hide");
         check(f.Drops.Contains(("game:rot",3)) && f.Drops.Contains(("game:bone",2)),"other corpse loot unchanged");
     }
+    // 2.1: offline infection clock, Screamer wind-up, Bloater reinforcement strip.
+    public static void RunCounterplay(Action<bool,string> check)
+    {
+        var w0=SeventhNightSystem.InfectionStartDayKey;
+        // --- Offline infection grace: untreated
+        var f=new Fixture(true);
+        var pw=f.Player.WatchedAttributes;
+        pw.SetDouble(SeventhNightSystem.InfectionKey,0);pw.SetDouble(w0,1);
+        f.Player.Attributes.SetDouble(SeventhNightSystem.InfectionLastSeenDayKey,1.5);
+        f.Day=4.5;
+        check(f.Core.ResumeInfectionClock(f.Player),"login after 3 offline days shifts the infection clock");
+        check(Math.Abs(pw.GetDouble(w0)-4)<1e-9 && Math.Abs(f.Player.Attributes.GetDouble(SeventhNightSystem.InfectionLastSeenDayKey)-4.5)<1e-9,
+            "untreated: infection day shifted by offline time; last-seen updated");
+        check(Math.Abs(pw.GetDouble(InfectionTrait.FatalDayKey)-11)<1e-9 && Math.Abs(pw.GetDouble(InfectionTrait.CureStartByDayKey)-6)<1e-9,
+            "Traits deadlines republished immediately after the shift");
+        f.Day=9;
+        check(!f.Core.ResumeInfectionClock(f.Player) && Math.Abs(pw.GetDouble(w0)-4)<1e-9,"shift applies once per session");
+        // --- treated
+        f=new Fixture(true); pw=f.Player.WatchedAttributes;
+        pw.SetDouble(SeventhNightSystem.InfectionKey,0);pw.SetDouble(w0,0);pw.SetInt(SeventhNightSystem.CureDosesKey,2);
+        pw.SetDouble(SeventhNightSystem.CureFirstDoseDayKey,.5);pw.SetDouble(SeventhNightSystem.CureLastDoseDayKey,1.5);
+        f.Player.Attributes.SetDouble(SeventhNightSystem.InfectionLastSeenDayKey,2);
+        f.Day=5;
+        check(f.Core.ResumeInfectionClock(f.Player) && Math.Abs(pw.GetDouble(w0)-3)<1e-9 &&
+            Math.Abs(pw.GetDouble(SeventhNightSystem.CureFirstDoseDayKey)-3.5)<1e-9 &&
+            Math.Abs(pw.GetDouble(SeventhNightSystem.CureLastDoseDayKey)-4.5)<1e-9,"treated: infection, first and last dose days all shift");
+        check(Math.Abs(pw.GetDouble(InfectionTrait.NextDoseDayKey)-5.5)<1e-9 && Math.Abs(pw.GetDouble(InfectionTrait.FatalDayKey)-10)<1e-9,
+            "treated deadlines republished (next dose, fatal)");
+        // --- disabled
+        f=new Fixture(true); pw=f.Player.WatchedAttributes; f.Core.Settings.InfectionPauseWhileOffline=false;
+        pw.SetDouble(SeventhNightSystem.InfectionKey,0);pw.SetDouble(w0,1);
+        f.Player.Attributes.SetDouble(SeventhNightSystem.InfectionLastSeenDayKey,1.5);f.Day=4.5;
+        check(!f.Core.ResumeInfectionClock(f.Player) && Math.Abs(pw.GetDouble(w0)-1)<1e-9 &&
+            Math.Abs(f.Player.Attributes.GetDouble(SeventhNightSystem.InfectionLastSeenDayKey)-4.5)<1e-9,"disabled toggle: no shift, last-seen still recorded");
+        // --- not infected: stale record removed
+        f=new Fixture(true);
+        f.Player.Attributes.SetDouble(SeventhNightSystem.InfectionLastSeenDayKey,1);
+        check(!f.Core.ResumeInfectionClock(f.Player) && !f.Player.Attributes.HasAttribute(SeventhNightSystem.InfectionLastSeenDayKey),
+            "healthy player: no shift, stale last-seen cleared");
+        // --- infection records last-seen; cure clears it
+        f=new Fixture(true); f.Day=2; f.Core.Settings.CurePsychedelicEnabled=false;
+        for(int bite=0;bite<f.Core.Settings.NormalHitsToInfect;bite++){f.Now+=1000;f.Core.Hit(f.Player,false);}
+        check(Math.Abs(f.Player.Attributes.GetDouble(SeventhNightSystem.InfectionLastSeenDayKey)-2)<1e-9,"new infection records last-seen");
+        f.Core.Settings.CureDosesRequired=1;
+        check(f.Core.TryTakeCureDose(f.Player) && !f.Player.Attributes.HasAttribute(SeventhNightSystem.InfectionLastSeenDayKey),
+            "cure clears last-seen");
+
+        // --- Screamer wind-up
+        f=new Fixture();
+        var screamer=f.Zombie("screamer");Set(screamer,"target",f.Target);
+        check((bool)Call(screamer,"TickVariant",.5f) && screamer.Attributes.GetBool("lastwatch-scream-used") &&
+            Math.Abs(screamer.Attributes.GetDouble(Zombie.ScreamWindupKey)-2)<1e-9 && screamer.Attributes.GetInt("lastwatch-scream-remaining")==0,
+            "first sight starts a 2 s wind-up instead of arming summons");
+        for(int i=0;i<3;i++){f.Now+=500;Call(screamer,"TickVariant",.5f);}
+        check(screamer.Attributes.GetInt("lastwatch-scream-remaining")==0 && screamer.Attributes.GetDouble(Zombie.ScreamWindupKey)>0,
+            "summons stay unarmed during the wind-up");
+        f.Core.SetSpawnsPaused(true);
+        double frozen=screamer.Attributes.GetDouble(Zombie.ScreamWindupKey);
+        Call(screamer,"TickVariant",.5f);
+        check(screamer.Attributes.GetDouble(Zombie.ScreamWindupKey)==frozen,"pause freezes the wind-up");
+        f.Core.SetSpawnsPaused(false);
+        f.Now+=500;Call(screamer,"TickVariant",.5f);
+        check(screamer.Attributes.GetInt("lastwatch-scream-remaining")==10 && !screamer.Attributes.HasAttribute(Zombie.ScreamWindupKey),
+            "surviving the wind-up arms ten summons");
+        var interrupted=f.Zombie("screamer");Set(interrupted,"target",f.Target);
+        Call(interrupted,"TickVariant",.5f);
+        int spawnedBefore=f.Spawned.Count;
+        interrupted.Alive=false;Call(interrupted,"OnVariantKilled");
+        check(!interrupted.Attributes.HasAttribute(Zombie.ScreamWindupKey) && interrupted.Attributes.GetInt("lastwatch-scream-remaining")==0 &&
+            f.Spawned.Count==spawnedBefore,"killing a Screamer mid wind-up arms zero summons");
+
+        // --- Bloater reinforcement stripping
+        f=new Fixture();
+        var store=new FakeReinforcement();
+        f.Core.Reinforcement=store;
+        store.Put(1,64,0,50,"test",7);      // reduced to 20, owner + group kept
+        store.Put(0,64,1,10,"test",0);      // cleared, block kept
+        store.Put(-1,64,0,50,"ghost",0);    // unknown owner: fail closed
+        store.Put(0,64,-1,50,"test",0);     // claimed
+        f.Claimed.Add((0,64,-1));
+        store.Put(5,64,0,50,"test",0);      // outside radius 3
+        var bloater=f.Zombie("bloater");bloater.Pos.SetPos(.5,65,.5);
+        int stripped=(int)Call(bloater,"StripReinforcementAround");
+        check(stripped==2,"bloater strips reinforcement on two eligible blocks");
+        check(store.Strength(1,64,0)==20 && store.Owner(1,64,0)=="test" && store.Group(1,64,0)==7,"remaining strength keeps original owner and group");
+        check(store.Strength(0,64,1)==0 && f.BrokenBlocks==0,"strength reaching zero clears reinforcement but never breaks the block");
+        check(store.Strength(-1,64,0)==50,"unknown owner fails closed");
+        check(store.Strength(0,64,-1)==50,"claimed blocks are protected");
+        check(store.Strength(5,64,0)==50,"blocks outside the radius are untouched");
+        store.Put(1,64,0,50,"test",7);
+        f.Core.Settings.ProtectReinforcedBlocks=true;
+        check((int)Call(bloater,"StripReinforcementAround")==0 && store.Strength(1,64,0)==50,"ProtectReinforcedBlocks stops stripping");
+        f.Core.Settings.ProtectReinforcedBlocks=false;f.Core.Settings.BlockBreakingEnabled=false;
+        check((int)Call(bloater,"StripReinforcementAround")==0 && store.Strength(1,64,0)==50,"BlockBreakingEnabled=false stops stripping");
+        f.Core.Settings.BlockBreakingEnabled=true;f.Core.Settings.BloaterReinforcementDamage=0;
+        check((int)Call(bloater,"StripReinforcementAround")==0,"zero damage disables stripping");
+        f.Core.Settings.BloaterReinforcementDamage=30;
+        var expired=f.Zombie("bloater");expired.Pos.SetPos(.5,65,.5);expired.Die(EnumDespawnReason.Expire);
+        check(store.Strength(1,64,0)==50,"natural expiry never strips reinforcement");
+        var killed=f.Zombie("bloater");killed.Pos.SetPos(.5,65,.5);killed.Alive=false;Call(killed,"OnVariantKilled");
+        check(store.Strength(1,64,0)==20,"a real Bloater death strips reinforcement");
+    }
     sealed class SilentServerPlayer:Vintagestory.Server.ServerPlayer,IServerPlayer
     {
         public SilentServerPlayer():base(null,null){}
@@ -203,6 +307,8 @@ public static class VariantRegression
         public List<Action<float>> Callbacks=new();
         public List<Entity> Spawned=new();
         public List<(string Code,int Size)> Drops=new();
+        public HashSet<(int,int,int)> Claimed=new();
+        public int BrokenBlocks;
         public TestPlayer Player=new(){Alive=true};
         public EntityAgent Target=new(){Alive=true};
         long nextId=1000;
@@ -214,9 +320,11 @@ public static class VariantRegression
             var chunk=Fake.Make<IWorldChunk>((m,a)=>null);
             var blocks=Fake.Make<IBlockAccessor>((m,a)=>{
                 if(m.Name=="GetBlock") {BlockChecks++; return a.Length>1 && a[1] is int layer && layer==BlockLayersAccess.Fluid?air:Blocked || ((BlockPos)a[0]).Y<=64 || (LowCeiling && ((BlockPos)a[0]).Y>=67)?ground:air;}
+                if(m.Name=="BreakBlock"){BrokenBlocks++;return null;}
                 return m.Name=="GetChunkAtBlockPos"?chunk:null;
             });
-            var claims=Fake.Make<ILandClaimAPI>((m,a)=>m.Name=="Get"?Array.Empty<LandClaim>():null);
+            var claims=Fake.Make<ILandClaimAPI>((m,a)=>m.Name!="Get"?null:
+                a[0] is BlockPos cp && Claimed.Contains((cp.X,cp.Y,cp.Z))?new[]{new LandClaim()}:Array.Empty<LandClaim>());
             var save=Fake.Make<ISaveGame>((m,a)=>{
                 if(m.Name=="StoreData"){Saved[(string)a[0]]=(byte[])a[1];return null;}return null;
             });
@@ -242,7 +350,7 @@ public static class VariantRegression
                 return m.Name switch {
                     "get_ElapsedMilliseconds"=>Now,"get_BlockAccessor"=>blocks,"get_Claims"=>claims,
                     "get_Calendar"=>calendar,"get_Rand"=>random,"get_ClassRegistry"=>registry,"get_AllOnlinePlayers"=>new[]{player},
-                    "PlayerByUid"=>player,"get_LoadedEntities"=>loaded,"GetEntitiesAround"=>Array.Empty<Entity>(),
+                    "PlayerByUid"=>(a[0] as string)=="test"?player:null,"get_LoadedEntities"=>loaded,"GetEntitiesAround"=>Array.Empty<Entity>(),
                     "GetItem"=>new Item{Code=(AssetLocation)a[0]},
                     "GetEntityType"=>new EntityProperties{Code=(AssetLocation)a[0]},_=>null};
             });

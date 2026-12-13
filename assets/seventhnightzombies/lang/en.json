@@ -8,13 +8,11 @@
   "item-rotconcentrate": "Rot Concentrate",
   "item-mycobiotic": "Mycobiotic",
   "item-mycobioticcure": "Mycobiotic Cure",
-  "itemdesc-rotconcentrate": "Cook six Rot in each of the four cooking-pot ingredient slots (24 total) to brew one concentrate. Sneak + right-click the top of a solid floor to place a pile. Attracts zombies within 32 blocks; they eat one concentrate from the pile every two seconds until it is empty.",
+  "itemdesc-rotconcentrate": "Cook Rot in a cooking pot with all four ingredient slots filled with the same amount of Rot: each Rot per slot (4 Rot in total) brews one concentrate, so 6 Rot in each slot (24 total) brews 6. Sneak + right-click the top of a solid floor to place a pile. Attracts zombies within 32 blocks; they eat one concentrate from the pile every two seconds until it is empty, and give up on a pile they cannot reach.",
   "itemdesc-mycobiotic": "Rot concentrate brewed with a poisonous mushroom.",
   "itemdesc-mycobioticcure": "Craft from Mycobiotic plus a clean bandage or a horsetail poultice. Take the first dose within two in-game days of infection, then one dose at least one in-game day apart until six doses cure the infection.",
-  "item-clothes-face-alphafuneralmask": "Alpha Funeral Mask",
-  "itemdesc-clothes-face-alphafuneralmask": "500 durability. While worn and crouching, zombies ignore you and follow your lead. Costs 1 durability every 5 real seconds of crouching.",
   "item-rotcoveredtunic": "Rot Covered Tunic",
-  "itemdesc-rotcoveredtunic": "Grass clothing saturated with Rot Concentrate. Zombies ignore you immediately while the tunic is worn and has durability. Consumes 1 durability each second it is equipped (20 total). Slows walking speed by 30% while worn; taking it off restores normal speed. Causes 3 HP of sickness on first wear of each tunic.",
+  "itemdesc-rotcoveredtunic": "A grass shirt smeared with raw Rot: craft it from 16 Rot (two in each slot around a grass shirt). Zombies ignore you while the tunic is worn and has durability. Consumes 1 durability each second it is equipped (20 total). Slows walking speed by 30% while worn; taking it off restores normal speed. Causes 3 HP of sickness on first wear of each tunic.",
   "block-watchtowerbell": "Watch Tower Bell",
   "block-stronghold": "Copper Stronghold (50 reinforcement)",
   "block-pitbonfire": "Pit Bonfire Starter",
@@ -41,5 +39,6 @@
   "traitdesc-infected-dose-in": "in {0}",
   "traitdesc-infected-fatal": "Fatal in {0}.",
   "traitdesc-infected-notfatal": "Not fatal.",
-  "infected-acquired": "You have acquired the trait: Zombie infection. See Character > Traits."
+  "infected-acquired": "You have acquired the trait: Zombie infection. See Character > Traits.",
+  "blockdesc-watchtowerbell": "Rings when the dead migrate nearby. Right-click to read how restless the dead are in this area."
 }
