@@ -77,6 +77,9 @@ Never record a test as passed unless it was executed. Append rows here.
 
 ## 4. Manual multiplayer regression plan
 
+Step-by-step owner guides with every command: `PLAYTEST_1_NEW_CHANGES.md`
+(2.0.10, 2.1, 2.2) and `PLAYTEST_2_CORE_FEATURES.md` (everything older).
+
 Run on a **copy** of a world, Vintage Story 1.22.7 dedicated server, the freshly
 built ZIP on the server and two clients (P1 admin, P2 normal). Use
 `/zombiediagnostics on` + restart for perf rows. Record pass/fail, server log

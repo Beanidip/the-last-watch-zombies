@@ -16,11 +16,11 @@
 | Current development branch | `feature/2.2-weather-instability`. Use `feature/<topic>` or `fix/<issue#>-<slug>` branches for code changes |
 | Pristine baseline | commit `b1f4675` on branch **`baseline/v2.0.9`** (never move/rebase it). Tree is byte-identical to `TheLastWatchZombies_Source_v2.0.9_Stable.zip` (SHA-256 `8c43186eb50a11f65ef7620f56a744259054bef74c7e51f985b5facc5b6ad062`). Parent `11b5b30` is the owner's GitHub "Initial commit" (LICENSE only) |
 | Tag `v2.0.9` | **Not on GitHub yet.** The cloud agent session's proxy blocks tag pushes. Owner: run the command below once |
-| Last completed task | 2.2: Bitter Poultice, rain and temporal-storm modifiers, temporal-instability variant scaling and sunset rift leak |
+| Last completed task | Owner playtest guides `docs/PLAYTEST_1_NEW_CHANGES.md` (2.0.10–2.2) and `docs/PLAYTEST_2_CORE_FEATURES.md` (pre-2.0.10 systems); 2.2.0 ZIP built for the owner |
 | Build status | ✅ Release build 0 warnings / 0 errors (local Linux + GitHub Actions) |
 | Test status | ✅ 2056/2056 regression assertions locally on 2.2.0 (CI: see the branch's latest Actions run). ❌ 2.1/2.2 features not yet tested in game |
 | Open known issues | `docs/KNOWN_ISSUES.md`: 8 fixed in 2.0.10 (code + tests), 8 open (#1 smoke test, #2/#8 zombieween cure loss, #11 horde restart, #12-scale growth, #13 late-join horde, …) |
-| Immediate next steps | Owner playtest (TESTING §4.K, §4.L); merge order `fix/2.0.10-stability` → `main`, then 2.1, then 2.2; dedicated-server smoke test (#1); #11 horde persistence; #8 zombieween cure loss |
+| Immediate next steps | Zone pins (2.3) waiting on 4 owner answers (Safe scope, Safe storage, two-step migration, feed timing; see 2026-12-15 log); owner playtest (PLAYTEST_1/2); merge order `fix/2.0.10-stability` → `main`, then 2.1, then 2.2; dedicated-server smoke test (#1); #11 horde persistence; #8 zombieween cure loss |
 | Issue backlog | #1 build smoke test · #2 population tests · #3 migration tests + vacuous check · #4 spawning verification · #5 AI perf · #6 infection/cure feasibility · #7 siege/ghost strongholds · #8 zombieween cure loss/growth · #9 stress tests · #10 docs/config review · #11 horde restart · #12 unreachable bait · #13 late-join horde (design) |
 
 Create the tag (owner, from any clone):
@@ -94,6 +94,20 @@ python3 scripts/gen-config-doc.py config-dump > docs/CONFIGURATION.md
 ```
 
 ## Dev log (newest first)
+
+### 2026-12-15 — playtest guides, 2.2 build, zone-pin questions (Claude Code, cloud)
+- Built `dist/thelastwatchzombies_2.2.0.zip` from `feature/2.2-weather-instability`
+  (0 warnings; 2056/2056 tests) and handed it to the owner (not committed, not released).
+- Wrote `docs/PLAYTEST_1_NEW_CHANGES.md` and `docs/PLAYTEST_2_CORE_FEATURES.md`.
+  Vanilla commands used there were checked against the decompiled 1.22.7 server:
+  `/time set|add`, `/weather setprecip|setprecipa`, `/nexttempstorm now`,
+  `/giveitem`, `/giveblock`, `/gamemode`.
+- Zone pins (owner task file "3-Tier Admin Zone Pins"): code read, design
+  questions sent, **not started**. Open: (1) which spawn sources a Safe pin
+  blocks, (2) whether rift leak / Zombieween skip Safe zones, (3) two-zone horde
+  migration past a Safe zone (stop at edge vs landing-zone check), (4) Epicenter
+  feed on daily roll only or also `/zombiecycle`. Planned branch
+  `feature/2.3-zone-pins` off 2.2, save v10, version 2.3.0.
 
 ### 2026-12-13 — 2.2 weather & temporal instability (Claude Code, cloud)
 - Branch `feature/2.2-weather-instability` off 2.1; version 2.2.0.
