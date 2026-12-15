@@ -16,11 +16,11 @@
 | Current development branch | `feature/2.2-weather-instability`. Use `feature/<topic>` or `fix/<issue#>-<slug>` branches for code changes |
 | Pristine baseline | commit `b1f4675` on branch **`baseline/v2.0.9`** (never move/rebase it). Tree is byte-identical to `TheLastWatchZombies_Source_v2.0.9_Stable.zip` (SHA-256 `8c43186eb50a11f65ef7620f56a744259054bef74c7e51f985b5facc5b6ad062`). Parent `11b5b30` is the owner's GitHub "Initial commit" (LICENSE only) |
 | Tag `v2.0.9` | **Not on GitHub yet.** The cloud agent session's proxy blocks tag pushes. Owner: run the command below once |
-| Last completed task | Owner playtest guides `docs/PLAYTEST_1_NEW_CHANGES.md` (2.0.10–2.2) and `docs/PLAYTEST_2_CORE_FEATURES.md` (pre-2.0.10 systems); 2.2.0 ZIP built for the owner |
+| Last completed task | Expert review `docs/REVIEW_2026-12.md` (2 critical, 7 high, 14 medium findings, perf/compat/design notes, 2.2.1 plan); no code changed |
 | Build status | ✅ Release build 0 warnings / 0 errors (local Linux + GitHub Actions) |
 | Test status | ✅ 2056/2056 regression assertions locally on 2.2.0 (CI: see the branch's latest Actions run). ❌ 2.1/2.2 features not yet tested in game |
 | Open known issues | `docs/KNOWN_ISSUES.md`: 8 fixed in 2.0.10 (code + tests), 8 open (#1 smoke test, #2/#8 zombieween cure loss, #11 horde restart, #12-scale growth, #13 late-join horde, …) |
-| Immediate next steps | Zone pins (2.3) waiting on 4 owner answers (Safe scope, Safe storage, two-step migration, feed timing; see 2026-12-15 log); owner playtest (PLAYTEST_1/2); merge order `fix/2.0.10-stability` → `main`, then 2.1, then 2.2; dedicated-server smoke test (#1); #11 horde persistence; #8 zombieween cure loss |
+| Immediate next steps | **2.2.1 release blockers** per `docs/REVIEW_2026-12.md` §9 (shutdown save loss, config failure deleting zombies, multiblock siege, bonfire drops, Rot Concentrate cost = owner decision, tall variants, locked doors, inert instability, Zombieween cap); then zone pins (2.3) waiting on 4 owner answers; owner playtest; merge order `fix/2.0.10-stability` → `main` → 2.1 → 2.2 (on hold) |
 | Issue backlog | #1 build smoke test · #2 population tests · #3 migration tests + vacuous check · #4 spawning verification · #5 AI perf · #6 infection/cure feasibility · #7 siege/ghost strongholds · #8 zombieween cure loss/growth · #9 stress tests · #10 docs/config review · #11 horde restart · #12 unreachable bait · #13 late-join horde (design) |
 
 Create the tag (owner, from any clone):
@@ -94,6 +94,25 @@ python3 scripts/gen-config-doc.py config-dump > docs/CONFIGURATION.md
 ```
 
 ## Dev log (newest first)
+
+### 2026-12-15 — expert review (Claude Code, cloud)
+
+- Wrote `docs/REVIEW_2026-12.md`: three focused reviews (AI, world/persistence,
+  content/client) checked against decompiled 1.22.7; every critical/high item
+  re-verified by hand. Nothing run in game; no code changed.
+- **Critical:** `Dispose` unsubscribes `GameWorldSave` before the engine's final
+  shutdown save (ServerSystemModHandler disposes mods before
+  ServerSystemLoadAndSaveGame saves) → up to 5 min of mod state lost per clean
+  stop, wake duplication. Malformed config → ModSystem dropped →
+  `Zombie.Initialize` NRE → engine removes every zombie entity from loaded chunks.
+- **My own earlier errors found:** 2.1 Rot Concentrate text (Rot is a pot liquid,
+  needs 6/slot = 24 rot); 2.2 instability/rift leak nearly inert (vanilla surface
+  stability floor 0.8; leak threshold 0.7). Docs listed in review §8 still carry
+  the wrong claims; fix them in 2.2.1.
+- Also confirmed: multiblock siege via part cells, bonfire self-drops (lit = free
+  permanent light), volume args bound to pitch, sneak re-roll on current target
+  (contradicts KNOWN_ISSUES #14 text), `smallhurt` not muted, internal
+  RELEASE-*.md files shipped in the ZIP.
 
 ### 2026-12-15 — playtest guides, 2.2 build, zone-pin questions (Claude Code, cloud)
 - Built `dist/thelastwatchzombies_2.2.0.zip` from `feature/2.2-weather-instability`
