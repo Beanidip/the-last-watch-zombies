@@ -1,7 +1,8 @@
 # Known Issues and Risks (v2.0.9 audit)
 
-Status updated for 2.0.10 (branch `fix/2.0.10-stability`); "Fixed" means fixed in
-code with regression tests, **not** verified in a running game.
+Status updated for 2.2.1 (branch `fix/2.2.1-release-blockers`); "Fixed" means fixed in
+code with regression tests, **not** verified in a running game. Rows 17–27 come
+from the December 2026 review (`docs/REVIEW_2026-12.md`).
 
 Audit performed 2026-11 by static reading of the v2.0.9 source, a clean build,
 the regression suite, and decompilation of the VS 1.22.7 reference assemblies
@@ -34,9 +35,20 @@ perf risk), Low (cosmetic, diagnostics, docs).
 | 11 | Sunset industry scan (~304k block reads per zone) on main thread | Performance | Confirmed (code) | Medium (many players) | #9 | Fixed 2.0.10 |
 | 12 | Unbounded explored-zone ledger and `/zombieween` pool growth | Performance/persistence | Confirmed (code) | Medium (large worlds) | #8, #9 | Open |
 | 13 | Opening horde wave at 17:55 may be blocked by daylight | Horde | Plausible | Low–Medium | #4, #9 | Fixed 2.1 |
-| 14 | Prey detection ignores walls; sneaking never loses an acquired target | AI | Design question | Low | roadmap M4 | Open |
+| 14 | Prey detection ignores walls; the sneak roll repeats every scan, so pursuit of a sneaking player flickers | AI | Design question | Low | roadmap M4 | Open |
 | 15 | Client funeral-mask durability uses client's local config | Equipment | Confirmed (code) | Low | #10 | Open |
 | 16 | Static Harmony instance shared by client and server sides | Compatibility | Plausible | Low | — | Open |
+| 17 | Mod data since the last autosave lost on every clean shutdown (handlers removed before the engine's final save) | Persistence | Confirmed (engine) | High | review 2.1 | Fixed 2.2.1 |
+| 18 | Unreadable config file stops the mod system; the engine then deletes zombie entities that fail to initialize | Persistence | Confirmed (engine) | High | review 2.2 | Fixed 2.2.1 |
+| 19 | Sieges break whole gates/trunks through their multiblock part cells | Siege | Confirmed (engine) | High | review 2.4 | Fixed 2.2.1 |
+| 20 | Rot Concentrate needed 24 Rot (pot treats Rot as liquid) | Content | Confirmed (engine) | High | review 2.5 | Fixed 2.2.1 |
+| 21 | Broken lit bonfire dropped a permanent light item | Content | Confirmed (assets) | High | review 2.6 | Fixed 2.2.1 |
+| 22 | Grabber/Screamer/Hive too tall for 2-high doorways | AI | Confirmed (assets) | High | review 2.7 | Fixed 2.2.1 (collision 1.85) |
+| 23 | Horde zombies opened locked doors as the hunted player; siege wear dropped padlocks | Siege | Confirmed (engine) | High | review 2.8, 3.9 | Fixed 2.2.1 |
+| 24 | `/zombieween` over the cap disabled natural dormancy | Population | Confirmed (code) | Medium | review 2.9 | Fixed 2.2.1 |
+| 25 | 2.2 instability/rift leak nearly inert on vanilla surface stability | Variants | Confirmed (engine) | High | review 2.3 | Fixed 2.2.1 (recalibrated) |
+| 26 | Volume settings bound to pitch; `smallhurt` not muted; deaths named "a wild animal" | Content | Confirmed (engine) | Medium | review 3.1, 3.3, 3.4 | Fixed 2.2.1 |
+| 27 | Remaining review findings (sneak flicker, LOS through open doors, knockback key, hard-coded item IDs, bonfire unload, worldgen stakes, pathfinding bursts, …) | Various | See review | Medium–Low | `docs/REVIEW_2026-12.md` §3–5 | Open |
 
 ---
 
@@ -244,7 +256,10 @@ this case. Verify in-game how many opening zombies actually appear.
 
 `FindPrey` uses distance only (no line of sight), so zombies detect players
 through walls and floors within 32 blocks (80 during hordes, +32 for Alphas).
-Sneaking only reduces *acquisition*; once targeted, sneaking does nothing.
+Sneaking re-rolls on every prey scan, including for the zombie's current
+target: a sneaking player more than 4 blocks away is dropped about 75% of the
+time and then re-found, which restarts pathing and moans. (Earlier docs said an
+acquired target was never lost by sneaking; that was wrong.)
 Crouching with a usable funeral mask, or wearing the rot tunic, makes a player
 completely untargetable.
 

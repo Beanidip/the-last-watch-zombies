@@ -1,7 +1,7 @@
-# Playtest 1: everything changed in 2.0.10, 2.1 and 2.2
+# Playtest 1: everything changed in 2.0.10, 2.1, 2.2 and 2.2.1
 
-Use this with `thelastwatchzombies_2.2.0.zip` (built from
-`feature/2.2-weather-instability`). Each test says what to set up, what to do,
+Use this with `thelastwatchzombies_2.2.1.zip` (built from
+`fix/2.2.1-release-blockers`). Each test says what to set up, what to do,
 and what you should see. Tick the box when it passes; write down anything that
 doesn't, along with what `/lastwatch` or `/zombieinfection` said and any
 `seventhnightzombies` lines in the server log.
@@ -261,7 +261,8 @@ Hard to see directly; this is a "feels right" check.
 - [ ] Handbook/tooltip for the Rot Covered Tunic says it's made with 16 raw Rot
       (not Rot Concentrate).
 - [ ] Rot Concentrate's description matches the cooking recipe (4 rot, one per
-      pot slot, per concentrate).
+      pot slot, per concentrate). Since 2.2.1 the pot really behaves that way;
+      see §4A.6.
 - [ ] Watchtower bell tooltip mentions right-clicking it.
 
 ---
@@ -304,17 +305,93 @@ Zombies normally notice you within 32 blocks; in rain that drops to 24.
 - [ ] `/zombieconfig stormwakesdormant off` → no daytime wakes during a storm.
       Put it back: `on`. `/zombieconfig stormdetection 0` → no range bonus. Put back to 16.
 
-### 4.4 Unstable ground
-Temporally unstable areas (where your stability bar drains) spawn more special
-zombies, and very unstable explored zones slowly gain stored zombies at sunset.
-- [ ] In a low-stability area, watch natural spawns over a night or two.
-      **Expect:** noticeably more Grabbers, Hive zombies, Screamers and Bloaters
-      than on stable ground. To make it obvious: `/zombieconfig unstablevariantmult 10`
-      (put back to 2.5).
+### 4.4 Unstable ground (recalibrated in 2.2.1)
+Where your temporal stability bar drains (ground stability below 1.0), special
+zombies become more common, up to 2.5× the normal odds on the most unstable
+surface ground (0.8). Explored zones whose centre is below 0.9 slowly gain stored
+zombies at sunset: +1 per zone per sunset, at most 10 per zone and at most 20
+across the whole world per sunset.
+- [ ] In an area where your stability bar drains, watch natural spawns over a
+      night or two. **Expect:** noticeably more Grabbers, Hive zombies, Screamers
+      and Bloaters than on stable ground. To make it obvious:
+      `/zombieconfig unstablevariantmult 10` (put back to 2.5).
 - [ ] `/zombiespawn …` isn't affected (it always spawns the type you ask for).
-- [ ] After a few real sunsets in a very unstable explored zone, `/lastwatch`
-      there shows stored zombies you didn't seed, up to 10.
+- [ ] After a few real sunsets in an unstable explored zone, `/lastwatch` there
+      shows stored zombies you didn't seed, growing by 1 per sunset up to 10.
+- [ ] Zones whose stability wasn't measured (first visited during a storm) are
+      skipped until they've been measured outside a storm.
 - [ ] `/zombieconfig riftleak off` stops that. Put it back: `on`.
+
+---
+
+## 4A. 2.2.1 release-blocker fixes
+
+Use a throwaway copy of a world for 4A.1 and 4A.2.
+
+### 4A.1 Clean stop keeps mod data
+- [ ] Place a wooden stronghold, then within 5 minutes stop the server cleanly
+      (`/stop`, or quit single-player).
+- [ ] Restart. **Expect:** `/lastwatch` in that zone still lists the stronghold.
+      In 2.2.0 and earlier it was lost (and stored zombies could duplicate).
+- [ ] Also: lure a zombie away so it goes into storage, stop within 5 minutes,
+      restart. **Expect:** the stored count is the same as before the stop.
+
+### 4A.2 Broken config file
+- [ ] Stop the server. In `ModConfig/thelastwatchzombiesconfigmain.json`, add a
+      stray comma or change a number to `"abc"`, then start the server.
+- [ ] **Expect:** an error in the server log naming that file; zombies already
+      in the world are still there and still move (no "Will remove from chunk,
+      sorry!" lines); the broken file is **not** rewritten (your typo is still
+      there); the mod runs on default settings for that file.
+- [ ] Fix the file and restart. **Expect:** your values are back.
+
+### 4A.3 Sieges and doors
+- [ ] Build a box with a 2-wide gate or a trunk in the wall, stand inside, and
+      let zombies siege (a horde, or `/zombiehordestart`).
+      **Expect:** they never break the gate or trunk; other wall blocks can break.
+- [ ] During a horde, stand behind a padlocked door (plumb and square lock), a
+      bar-locked door, and a normal door.
+      **Expect:** the padlocked and bar-locked doors stay shut; the normal door
+      opens and **you hear it open**.
+- [ ] Reinforce a wall, let zombies hit it, then check with plumb and square.
+      **Expect:** reinforcement goes down, you're still the owner, and a padlock
+      on a reinforced door is still there.
+- [ ] Bloater test (§3.5) again on a padlocked reinforced door: strength drops,
+      lock stays.
+
+### 4A.4 Tall zombies fit doorways
+- [ ] `/zombiespawn grabber`, `/zombiespawn screamer` and `/zombiespawn hive`,
+      then walk through a 1-wide, 2-high doorway and a 2-high tunnel.
+      **Expect:** each follows you through instead of getting stuck. They should
+      look the same as before.
+
+### 4A.5 Pit bonfire drops
+- [ ] Break an unlit, empty pit bonfire. **Expect:** you get the pit bonfire back.
+- [ ] Load it with firewood (not lit) and break it. **Expect:** pit bonfire plus
+      the firewood.
+- [ ] Light it and break it while burning. **Expect:** only the unlit pit bonfire,
+      no glowing item in your inventory. Middle-click on any bonfire picks the
+      unlit one.
+
+### 4A.6 Rot Concentrate recipe
+- [ ] Put 1 Rot in each of the 4 cooking-pot slots and cook.
+      **Expect:** 1 Rot Concentrate. With 6 Rot per slot: 6 concentrates.
+      (2.2.0 needed 6 per slot, 24 Rot, for one.)
+
+### 4A.7 Zombieween and storage
+- [ ] Run `/zombieween` on a world with many explored zones, then check
+      `/lastwatch`. **Expect:** it shows natural stored zombies and event-seeded
+      ones separately.
+- [ ] Afterwards, lure zombies far from players. **Expect:** they still go into
+      storage (natural stored count rises) instead of being deleted.
+
+### 4A.8 Sounds and death messages
+- [ ] Listen to moans and hit grunts. **Expect:** clearly audible and at the
+      usual pitch; `/zombieconfig` moan or hurt volume changes now change
+      loudness, not pitch. (Moans are louder by default than in 2.2.0.)
+- [ ] Wear the eye bandage and take light hits or poison. **Expect:** no hurt sound.
+- [ ] Get killed by a zombie, an Alpha, a special zombie and Hive bees.
+      **Expect:** the death message names the zombie type, not "a wild animal".
 
 ---
 
@@ -355,6 +432,10 @@ zombies, and very unstable explored zones slowly gain stored zombies at sunset.
 
 - A horde in progress ends if the server restarts and doesn't resume.
 - `/zombieween` loses the second cure when a player has room for only one.
+- Review items still open after 2.2.1 (`docs/KNOWN_ISSUES.md` #27): sneaking
+  players flicker in and out of a zombie's target, zombies can't hit a player
+  standing just inside an open door, pathfinding bursts with very many zombies,
+  and a lit bonfire can go out when a fuel pile's chunk unloads.
 
 ---
 

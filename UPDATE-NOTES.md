@@ -1,3 +1,17 @@
+# 2.2.1 — fixes (unreleased)
+
+- **Your world is safer.** Stopping the server or quitting single-player now saves the zombie population and town records; before, up to 5 minutes of changes could be lost. A typo in a config file no longer wipes zombies: the broken file is ignored (defaults used), named in the log and left untouched until you fix it.
+- **Gates and trunks are safe from sieges.** Zombies no longer break a whole 2-wide gate or spill a trunk by hitting its second half.
+- **Locks hold.** Horde zombies don't open padlocked, barred or story-locked doors, and you now hear doors they open. Zombie damage no longer removes padlocks from reinforced doors.
+- **Grabbers, Screamers and Hive Zombies fit through doors.** They no longer get stuck at 2-block doorways.
+- **Bonfires.** Breaking a bonfire gives back the unlit starter (and any firewood you loaded). A burning bonfire no longer becomes a light that never goes out.
+- **Rot Concentrate is cheaper.** One Rot in each pot slot (4 total) makes one; up to 6 per slot makes six. It needed 24 Rot before.
+- **Unstable ground works.** Special zombies are now noticeably more common where temporal stability is low (up to 2.5×), and unstable zones gain a few stored zombies at sunset (at most 20 world-wide per sunset).
+- **Zombieween** no longer stops wandering zombies from being stored afterwards.
+- Zombie moan and grunt volume settings now change volume (they changed pitch). The eye bandage mutes all your hurt sounds. Deaths name the zombie type instead of "a wild animal".
+
+---
+
 # 2.2.0 — weather and temporal instability (unreleased)
 
 - **Bitter Poultice (emergency stabilizer).** Craft a horsetail poultice with rot and charcoal or sulfur powder. Used while infected and before you start the Mycobiotic Cure, it buys 1.5 extra in-game days for both the cure window and the deadline, but leaves you very drunk. Only one works per infection.

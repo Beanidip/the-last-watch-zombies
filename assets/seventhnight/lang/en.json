@@ -4,5 +4,7 @@
   "death-eaten": "{0} was eaten.",
   "death-turned": "{0} was turned.",
   "entity-alphazombie": "Alpha Zombie",
-  "item-creature-alphazombie": "Alpha Zombie"
+  "item-creature-alphazombie": "Alpha Zombie",
+  "prefixandcreature-zombie": "a zombie",
+  "prefixandcreature-alphazombie": "an Alpha zombie"
 }

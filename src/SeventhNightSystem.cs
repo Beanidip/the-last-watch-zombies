@@ -72,13 +72,6 @@ public partial class SeventhNightSystem : ModSystem
         }
         set => reinforcementAccess = value;
     }
-    // Owner of a reinforcement by UID, else by last known name; null = unknown.
-    public IPlayer ResolveReinforcementOwner(BlockReinforcement data)
-    {
-        if (data == null || Server?.World == null) return null;
-        var owner = !string.IsNullOrEmpty(data.PlayerUID) ? Server.World.PlayerByUid(data.PlayerUID) : null;
-        return owner ?? Server.World.AllPlayers?.FirstOrDefault(p => p.PlayerName == data.LastPlayername);
-    }
     // One zone director owns all ambient and dormant population accounting.
     IZombieWorldDirector AmbientDirector => WorldDirector;
     public override double ExecuteOrder() => 0.2;
@@ -275,7 +268,7 @@ public partial class SeventhNightSystem : ModSystem
         var lastNight = api.WorldManager.SaveGame.GetData("seventhnight-last-natural-horde-night");
         if (lastNight?.Length == sizeof(long)) lastNaturalHordeNight = BitConverter.ToInt64(lastNight, 0);
         // Standalone server owners use only the two current configuration files.
-        Settings = StandaloneConfigStorage.Load(api);
+        Settings = StandaloneConfigStorage.Load(api, out var unreadableConfigFiles);
         // One unified mod: zones and dormant populations are mandatory, never an optional handoff.
         Settings.LastWatchEnabled = true;
         // Merged config values are authoritative; do not run split-mod migrations.
@@ -284,7 +277,11 @@ public partial class SeventhNightSystem : ModSystem
         Profiler.Enabled = Settings.PerformanceDiagnostics;
         ZombieMaskService.SetMaskDurabilities(api, Settings.FuneralMask1Durability, Settings.OtherFuneralMaskDurability);
         // Both subsystems are now shipped together and share two unified config files.
-        StandaloneConfigStorage.Save(api, Settings);
+        // Rewrite (normalize) the files only when both were read; an unreadable
+        // file is left exactly as the admin wrote it.
+        if (unreadableConfigFiles.Count == 0) StandaloneConfigStorage.Save(api, Settings);
+        else api.Logger.Error("The Last Watch Zombies: running with default values for {0}. The file(s) were not rewritten.",
+            string.Join(", ", unreadableConfigFiles));
         WorldDirector = api.ModLoader.GetModSystem<LastWatchZones>()
             ?? throw new InvalidOperationException("The Last Watch Zombies: zone controller missing; cannot start.");
         Population = new ZombiePopulation(this);
@@ -1476,6 +1473,12 @@ public partial class SeventhNightSystem : ModSystem
     {
         CompatibilityHooks.Uninstall();
         if (Server == null) return;
+        // The engine disposes mod systems BEFORE its final shutdown save
+        // (ServerSystemModHandler runs ahead of ServerSystemLoadAndSaveGame), so
+        // the GameWorldSave handler removed below would miss it. Store the
+        // dormant pool and stake timers now; the engine writes them to disk next.
+        try { SavePopulation(); }
+        catch (Exception ex) { Server.Logger.Error("The Last Watch Zombies: shutdown save of the dormant population failed: " + ex); }
         pendingDeathAlphas.Clear();
         activeZombieIds.Clear();
         Server.Event.SaveGameLoaded -= LoadPopulation;

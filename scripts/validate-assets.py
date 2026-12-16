@@ -85,9 +85,30 @@ rot_slots = (tunic.get("ingredientPattern") or "").count("R")
 if rot_per_slot and f"{rot_per_slot * rot_slots} Rot" not in lang.get("itemdesc-rotcoveredtunic", ""):
     fail(f"itemdesc-rotcoveredtunic should state {rot_per_slot * rot_slots} Rot")
 conc = parsed.get(ROOT / "assets/seventhnightzombies/recipes/cooking/rotconcentrate.json", {})
-slots = (conc.get("ingredients") or [{}])[0].get("minQuantity")
+conc_rot = (conc.get("ingredients") or [{}])[0]
+slots = conc_rot.get("minQuantity")
 if slots and f"{slots} Rot in total" not in lang.get("itemdesc-rotconcentrate", ""):
     fail(f"itemdesc-rotconcentrate should state that one concentrate needs {slots} Rot in total")
+# Vanilla Rot is pot-liquid (1 item per litre): the cooking pot needs
+# portionSizeLitres Rot per slot per concentrate. The description promises one
+# Rot per slot, so the portion must be exactly 1 litre (never 0: divides by 0).
+if conc_rot.get("portionSizeLitres") != 1:
+    fail("rotconcentrate portionSizeLitres must be 1 (one Rot per pot slot per concentrate)")
+# Death and damage messages name the killer through
+# "<domain>:prefixandcreature-<entity code>"; without it vanilla says
+# "a wild animal". Check every entity in both mod domains.
+for domain in ("seventhnightzombies", "seventhnight"):
+    domain_lang = parsed.get(ROOT / f"assets/{domain}/lang/en.json", {})
+    for entity in sorted((ROOT / f"assets/{domain}/entities").glob("*.json")):
+        code = parsed.get(entity, {}).get("code")
+        if code and f"prefixandcreature-{code}" not in domain_lang:
+            fail(f"{domain} lang is missing prefixandcreature-{code} (death messages would say 'a wild animal')")
+# Pit bonfires must never drop the lit/loaded block (a permanent light item):
+# BlockPitBonfire.GetDrops returns the unlit starter for all three variants.
+for variant in ("pitbonfire", "pitbonfirelit", "pitbonfireloaded"):
+    block = parsed.get(ROOT / f"assets/seventhnightzombies/blocktypes/{variant}.json", {})
+    if block.get("class") != "SeventhNightPitBonfire":
+        fail(f"{variant} must use class SeventhNightPitBonfire so it drops the unlit starter")
 for code in ("watchtowerbell",):
     if f"blockdesc-{code}" not in lang:
         fail(f"lang/en.json lacks blockdesc-{code}")

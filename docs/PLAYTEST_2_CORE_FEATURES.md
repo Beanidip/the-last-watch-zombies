@@ -3,7 +3,7 @@
 This covers the systems that were already in v2.0.9: spawning, the stored
 (dormant) population, migration, hordes, infection, sieges, defences, traps,
 stealth gear, zombie types, loot, Zombieween and the admin tools. Values are the
-defaults from the current source (2.2.0); where a later version changed
+defaults from the current source (2.2.1); where a later version changed
 something, the test says so.
 
 Run it with the same setup as **Playtest 1** (`docs/PLAYTEST_1_NEW_CHANGES.md`
@@ -69,7 +69,8 @@ Useful numbers:
 - [ ] Restart the server mid-night. Counts are kept; wake-ups continue.
 - [ ] Fill storage: `/snseed` repeatedly until the global count reaches 250.
       **Expect:** further expiries aren't stored (the count stays at 250).
-      (`/zombieween` is the only thing allowed to go over the cap.)
+      (`/zombieween` adds event-seeded zombies outside this cap; since 2.2.1 they
+      don't use it up, so natural storage keeps working after one.)
 - [ ] Stored zombies never wake in daylight (outside a temporal storm), in torch
       light, on claimed land, while paused, or above the active cap.
 
@@ -101,7 +102,8 @@ Useful numbers:
       then one "The horde has ended" message.
 - [ ] During the horde zombies notice you from up to 80 blocks, hit blocks more
       often (90%), do 2 reinforcement damage per hit and open unclaimed doors
-      toward their target.
+      toward the player they're hunting. Since 2.2.1 padlocked, bar-locked and
+      story-locked doors stay shut, and gates and trunks are never broken.
 - [ ] `/zombiehordestart` works any time. On the scheduled night it counts as
       that night's horde (no second announcement at 17:55).
 - [ ] Horde zombies don't spawn on claimed land (unless `HordeSpawnsInClaims`).
@@ -155,7 +157,8 @@ Useful numbers:
       piles, place the bonfire on top, add 4 firewood by right-clicking, light it
       with a normal igniter (takes about 2 seconds).
       **Expect:** flames over every connected full pile; burns 9 in-game hours;
-      1–2 charcoal per pile afterwards.
+      1–2 charcoal per pile afterwards. Breaking a bonfire gives back the unlit
+      pit bonfire (plus loaded firewood if it isn't burning), never a lit one.
 - [ ] With 3+ piles burning, the zone's stored zombies don't migrate away.
 - [ ] With 6 / 9 / 12 piles, stored zombies from 1 / 2 / 3 zones away are
       drawn toward the fire (`/zombiecycle`, then `/zombiemap`).
@@ -192,7 +195,7 @@ Screamer 1%, Bloater 3% of non-Alpha spawns).
       loses you, follows a nearby Alpha.
 - [ ] **Alpha** (44 HP): faster, hits harder, notices you from further, infects
       in 2 bites, other zombies follow it.
-- [ ] **Grabber** (24 HP, green tint, tall): leaps at you from 2–7 blocks
+- [ ] **Grabber** (24 HP, green tint, looks tall but fits 2-high doors since 2.2.1): leaps at you from 2–7 blocks
       away, then waits about 8 s before leaping again.
 - [ ] **Hive zombie** (28 HP, straw tint): releases a swarm of hostile bees
       (about 20 s) every 30 s when it can see you.
@@ -216,8 +219,8 @@ Screamer 1%, Bloater 3% of non-Alpha spawns).
 ## M. Zombieween
 
 - [ ] P2 (not admin) is refused; P1 and the server console can run `/zombieween`.
-- [ ] `/lastwatch` shows +5 stored zombies in your zone per use; nothing spawns
-      immediately.
+- [ ] `/lastwatch` shows +5 stored zombies in your zone per use, listed as
+      event-seeded; nothing spawns immediately.
 - [ ] Every online player gets 2 Mycobiotic Cures; a full inventory drops them on
       the ground. Known issue: a player with room for only one loses the second.
 - [ ] Save and restart: the added counts are kept.

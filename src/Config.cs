@@ -328,11 +328,16 @@ public class Config
     // Temporal instability: low-stability ground raises special-variant
     // chances (up to the multiplier) and, at sunset, leaks dormant zombies
     // into unstable explored zones (respecting both caps).
-    public double UnstableZoneStabilityThreshold = 0.85;
+    // Vanilla surface stability (outside storms) never drops below 0.8 and
+    // starts draining players below 1.0, so 2.2.1 measures instability across
+    // that band: full effect at the floor, none at the threshold.
+    public double UnstableZoneStabilityThreshold = 1.0;
+    public double UnstableZoneStabilityFloor = 0.8;
     public double UnstableZoneMaxVariantMultiplier = 2.5;
     public bool UnstableZoneRiftLeakEnabled = true;
-    public double UnstableZoneRiftLeakThreshold = 0.7;
+    public double UnstableZoneRiftLeakThreshold = 0.9;
     public int UnstableZoneRiftLeakZoneCap = 10;
+    public int UnstableZoneRiftLeakPerSunsetCap = 20;
     public float HordeDetectionRange = 80;
     public float MoveSpeed = 0.018f;
     public bool RoamEnabled = true;
@@ -529,10 +534,14 @@ public class Config
         RainNoiseMultiplier = Finite(RainNoiseMultiplier, .5, 0, 1);
         RainPrecipitationThreshold = Finite(RainPrecipitationThreshold, .2, .05, 1);
         TemporalStormDetectionBonus = Finite(TemporalStormDetectionBonus, 16, 0, 64);
-        UnstableZoneStabilityThreshold = Finite(UnstableZoneStabilityThreshold, .85, 0, 1.5);
+        UnstableZoneStabilityThreshold = Finite(UnstableZoneStabilityThreshold, 1, 0, 1.5);
+        UnstableZoneStabilityFloor = Finite(UnstableZoneStabilityFloor, .8, 0, 1.5);
+        // The floor must sit below the threshold; otherwise measure from 0.
+        if (UnstableZoneStabilityFloor >= UnstableZoneStabilityThreshold) UnstableZoneStabilityFloor = 0;
         UnstableZoneMaxVariantMultiplier = Finite(UnstableZoneMaxVariantMultiplier, 2.5, 1, 10);
-        UnstableZoneRiftLeakThreshold = Finite(UnstableZoneRiftLeakThreshold, .7, 0, 1);
+        UnstableZoneRiftLeakThreshold = Finite(UnstableZoneRiftLeakThreshold, .9, 0, 1.5);
         UnstableZoneRiftLeakZoneCap = Math.Clamp(UnstableZoneRiftLeakZoneCap, 0, 100);
+        UnstableZoneRiftLeakPerSunsetCap = Math.Clamp(UnstableZoneRiftLeakPerSunsetCap, 0, 1000);
         MoveSpeed = (float)Finite(MoveSpeed, .018, .001, .08);
         RoamWalkSeconds = Finite(RoamWalkSeconds, 30, 1, 300);
         RoamPauseSeconds = Finite(RoamPauseSeconds, 10, 1, 120);
@@ -702,7 +711,8 @@ public static class Rules
     {
         double threshold = c.UnstableZoneStabilityThreshold;
         if (threshold <= 0 || stability >= threshold) return 1;
-        double t = Math.Clamp((threshold - stability) / threshold, 0, 1);
+        double floor = c.UnstableZoneStabilityFloor < threshold ? Math.Max(0, c.UnstableZoneStabilityFloor) : 0;
+        double t = Math.Clamp((threshold - stability) / (threshold - floor), 0, 1);
         return 1 + t * (c.UnstableZoneMaxVariantMultiplier - 1);
     }
     // Which light a spawn placement must check. Hordes may ignore all light,

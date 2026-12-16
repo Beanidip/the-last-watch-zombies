@@ -47,6 +47,9 @@ internal static class CompatibilityHooks
             !player.WatchedAttributes.GetBool(SeventhNightSystem.QuietBandageKey))
             return true;
         return !(type.Equals("hurt", StringComparison.OrdinalIgnoreCase) ||
+                 // Vanilla plays the player's small-hurt code for light hits
+                 // (most zombie bites) and all poison ticks.
+                 type.Equals("smallhurt", StringComparison.OrdinalIgnoreCase) ||
                  type.Equals("pain", StringComparison.OrdinalIgnoreCase) ||
                  type.Equals("damage", StringComparison.OrdinalIgnoreCase) ||
                  type.Equals("injured", StringComparison.OrdinalIgnoreCase) ||

@@ -4,6 +4,81 @@ All notable changes to The Last Watch Zombies. Gameplay versions follow
 `modinfo.json`. Repository-only changes (docs, tooling, CI) are listed under
 the version they were made against and do not change the packaged gameplay.
 
+## [2.2.1] — unreleased (branch `fix/2.2.1-release-blockers`)
+
+Release blockers from `docs/REVIEW_2026-12.md` §9. Save format unchanged
+(the dormant-pool snapshot gains an optional `EventSeeded` field; older
+builds ignore it). No new commands.
+
+Data safety
+- **Shutdown save:** `SeventhNightSystem.Dispose` and `LastWatchZones.Dispose`
+  now store the dormant pool, stake timers and zone records themselves. The
+  engine disposes mods before its final shutdown save, so the `GameWorldSave`
+  handlers never ran at shutdown: every clean stop or single-player quit lost
+  up to 5 minutes of mod state and could duplicate woken zombies. Unloaded
+  (failed) state is still never saved.
+- **Broken config files:** a main/advanced config that cannot be parsed, or
+  holds a value of the wrong type, is skipped (defaults used for that file),
+  logged by name and **not rewritten**. Previously the exception stopped the
+  mod system, every zombie entity then failed to initialize and the engine
+  deleted it from its chunk. `Zombie.Initialize` also tolerates a missing mod
+  system (entity kept, AI inactive).
+
+Gameplay fixes
+- **Sieges never break multiblocks:** the extra cells of 2-wide gates, trunks
+  and other multiblocks (`BlockMultiblock`) are skipped; breaking one used to
+  break the whole structure and spill trunks.
+- **Horde doors respect locks:** padlocked (reinforcement lock), story-locked,
+  bar-locked and not-hand-openable doors stay shut; doors are opened as nobody
+  so the hunted player hears them (fragile doors still use the player for
+  vanilla's break check). Still only while hunting a player.
+- **Reinforcement wear keeps padlocks:** siege and Bloater wear now use vanilla
+  `ConsumeStrength`, editing the record in place (owner, group, lock kept; no
+  owner lookup). The clear-and-re-apply approach dropped padlocks. The
+  "owner unknown" fail-closed path is gone because nothing needs the owner.
+- **Tall variants fit doorways:** Grabber, Screamer and Hive Zombie collision
+  height 2.25/2.2/2.15 → 1.85 (eye height 1.75). Looks unchanged; they no
+  longer get stuck at 2-high doors and tunnels.
+- **Pit bonfires drop the unlit starter:** all three bonfire blocks drop
+  `pitbonfire` (plus loaded firewood when not burning). A broken burning
+  bonfire used to drop itself: a carryable light 21 that never went out.
+- **Rot Concentrate recipe:** `portionSizeLitres` 6 → 1. Vanilla Rot is a pot
+  liquid (1 item per litre), so the recipe really needed 6 Rot per slot (24)
+  per concentrate; now 1 Rot per slot (4) makes one and up to 6 per slot
+  makes six, as the description says. **Correction:** the 2.1 entry below
+  wrongly said `portionSizeLitres` had no effect on Rot.
+- **Temporal instability recalibrated (2.2 was nearly inert):** vanilla surface
+  stability outside storms never drops below 0.8, so the rift leak (threshold
+  0.7) never fired and variant odds rose ~1.09× at most. New
+  `UnstableZoneStabilityFloor` (0.8, advanced): the multiplier now rises from
+  1 at `UnstableZoneStabilityThreshold` (0.85 → **1.0**) to the maximum at the
+  floor. Rift leak threshold 0.7 → **0.9**, plus a world-wide
+  `UnstableZoneRiftLeakPerSunsetCap` (20, advanced). Config files written by
+  2.2.0 that still hold the old defaults are migrated once; custom values are
+  kept.
+- **Zombieween no longer disables storage:** event-seeded dormant zombies are
+  counted separately (`EventSeeded` in the pool snapshot) and sit outside
+  `DormantPopulationCap`; natural storage, death-Alpha fallbacks and the rift
+  leak use the natural count. Wakes draw from the event share first. Older
+  saves count any excess over the cap as event-seeded. `/lastwatch` shows both.
+  Discarded natural returns are counted (`dormant.capDiscarded` in
+  `/zombieperf`).
+- **Sound settings:** `ZombieMoanVolume`/`ZombieHurtSoundVolume` were passed as
+  the *pitch*; they now set volume (pitch fixed at the old 0.9/0.85). Moans and
+  grunts are louder than before at the default settings.
+- **Eye bandage** also mutes vanilla's `smallhurt` (light hits, all poison).
+- **Death messages:** added `prefixandcreature-*` names for every zombie type
+  and the bees (both domains), so deaths no longer say "a wild animal"; added
+  `item-creature-zombiebees`.
+
+Tooling and docs
+- `validate-assets.py` checks the Rot Concentrate portion, death names for
+  every entity, and the bonfire class.
+- 40 new regression assertions (`tests/ReleaseBlockerRegression.cs`); 2.2
+  instability and wear tests updated to the new calibration.
+- Corrected docs listed in `docs/REVIEW_2026-12.md` §8 (FEATURES, DESIGN,
+  KNOWN_ISSUES, playtest guide, mod guide).
+
 ## [2.2.0] — unreleased (branch `feature/2.2-weather-instability`)
 
 Engine APIs verified against the 1.22.7 assemblies (decompiled): vanilla
@@ -92,7 +167,8 @@ Gameplay / counterplay
 Assets / lang
 - Removed the orphaned Alpha funeral mask lang entries (the item does not exist).
 - Rot Covered Tunic description now says it is made with 16 raw Rot.
-- Rot Concentrate description now matches the recipe: all four pot slots with
+- (Corrected in 2.2.1: this description only became true when 2.2.1 set
+  `portionSizeLitres` to 1.) Rot Concentrate description now matches the recipe: all four pot slots with
   equal Rot; 1 Rot per slot (4 total) per concentrate (6 per slot brews 6).
   (`portionSizeLitres` only applies to liquids and has no effect on Rot.)
 - New `blockdesc-watchtowerbell`.

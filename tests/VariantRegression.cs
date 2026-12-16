@@ -257,16 +257,16 @@ public static class VariantRegression
         f.Core.Reinforcement=store;
         store.Put(1,64,0,50,"test",7);      // reduced to 20, owner + group kept
         store.Put(0,64,1,10,"test",0);      // cleared, block kept
-        store.Put(-1,64,0,50,"ghost",0);    // unknown owner: fail closed
+        store.Put(-1,64,0,50,"ghost",0,true); // owner never seen, padlocked: worn in place, lock kept
         store.Put(0,64,-1,50,"test",0);     // claimed
         f.Claimed.Add((0,64,-1));
         store.Put(5,64,0,50,"test",0);      // outside radius 3
         var bloater=f.Zombie("bloater");bloater.Pos.SetPos(.5,65,.5);
         int stripped=(int)Call(bloater,"StripReinforcementAround");
-        check(stripped==2,"bloater strips reinforcement on two eligible blocks");
+        check(stripped==3,"bloater strips reinforcement on three eligible blocks");
         check(store.Strength(1,64,0)==20 && store.Owner(1,64,0)=="test" && store.Group(1,64,0)==7,"remaining strength keeps original owner and group");
         check(store.Strength(0,64,1)==0 && f.BrokenBlocks==0,"strength reaching zero clears reinforcement but never breaks the block");
-        check(store.Strength(-1,64,0)==50,"unknown owner fails closed");
+        check(store.Strength(-1,64,0)==20 && store.Owner(-1,64,0)=="ghost" && store.Locked(-1,64,0),"unknown owner and padlock are preserved in place");
         check(store.Strength(0,64,-1)==50,"claimed blocks are protected");
         check(store.Strength(5,64,0)==50,"blocks outside the radius are untouched");
         store.Put(1,64,0,50,"test",7);
@@ -355,7 +355,7 @@ public static class VariantRegression
             for(int i=0;i<400;i++) g.Core.Spawn(new Vec3d(20.5,65,20.5),0);
             return g.Spawned.OfType<Zombie>().Count(z=>z.VariantKind==ZombieVariant.Grabber);
         }
-        int stableGrabbers=Grabbers(1.0), unstableGrabbers=Grabbers(0.0);
+        int stableGrabbers=Grabbers(1.0), unstableGrabbers=Grabbers(0.8); // 0.8 = vanilla surface floor
         check(stableGrabbers is > 80 and < 160 && unstableGrabbers is > 260 and < 340,
             $"unstable ground raises special variants ×2.5 in Spawn (stable {stableGrabbers}/400, unstable {unstableGrabbers}/400)");
         var dim=new Fixture(); dim.Core.Environment=new FakeEnvironment{Stability=(x,y,z)=>0};

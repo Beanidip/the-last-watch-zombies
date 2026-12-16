@@ -10,7 +10,7 @@
     "x": 1.7,
     "y": 0.4
   },
-  "eyeHeight": 1.95,
+  "eyeHeight": 1.75,
   "attributes": {
     "knockbackResistance": 0.3,
     "isMechanical": true,
@@ -101,7 +101,7 @@
   },
   "collisionBoxSize": {
     "x": 0.65,
-    "y": 2.25
+    "y": 1.85
   },
   "selectionBoxSize": {
     "x": 1.25,

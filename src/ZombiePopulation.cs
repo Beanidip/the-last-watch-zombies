@@ -30,6 +30,9 @@ public sealed class PopulationSnapshot
 {
     public int Version = 2;
     public List<DormantChunk> Chunks = new();
+    // 2.2.1: how many stored zombies came from admin events (/zombieween) and
+    // sit outside DormantPopulationCap. Absent in older saves (null).
+    public long? EventSeeded;
 }
 
 public sealed class ZombiePopulation : IZombiePopulation
@@ -40,6 +43,11 @@ public sealed class ZombiePopulation : IZombiePopulation
     readonly Dictionary<string, DormantChunk> chunks = new();
     readonly Dictionary<WatchZone, HashSet<string>> byZone = new();
     long dormantCount;
+    // Event-seeded zombies are outside the natural storage cap, so a large
+    // /zombieween never stops natural zombies from being stored. Wakes draw
+    // from the event share first (counts are anonymous, so this is a rule,
+    // not identity tracking).
+    long eventSeeded;
     void Index(DormantChunk c)
     {
         var zone = WatchZone.FromChunk(c.X, c.Z, c.Dimension);
@@ -69,6 +77,9 @@ public sealed class ZombiePopulation : IZombiePopulation
     public string ApproximatePopulationSummary => $"dormant {DormantCount}; living population is not tracked";
     Config C => system.Settings;
     public long DormantCount => dormantCount;
+    public long EventSeededCount => eventSeeded;
+    public long NaturalDormantCount => dormantCount - eventSeeded;
+    public bool NaturalCapReached => NaturalDormantCount >= C.DormantPopulationCap;
     // Authoritative total, recomputed from the stored chunk counts.
     public long CountStored() => chunks.Values.Sum(c => c.Normal + c.Alpha);
     // The running counter must always equal the stored counts. A mismatch is
@@ -79,6 +90,7 @@ public sealed class ZombiePopulation : IZombiePopulation
         if (actual == dormantCount) return true;
         system.Server?.Logger.Error($"Last Watch dormant counter mismatch: counter {dormantCount}, stored {actual}. Counter repaired; report this to the mod author.");
         dormantCount = actual;
+        eventSeeded = Math.Clamp(eventSeeded, 0, dormantCount);
         return false;
     }
     // Dormant zombies stored in one zone, from the zone index (no world access).
@@ -104,6 +116,7 @@ public sealed class ZombiePopulation : IZombiePopulation
             system.WorldDirector.RecordDormantReactivation(zone);
             if (alpha) chunk.Alpha--; else chunk.Normal--;
             dormantCount--;
+            if (eventSeeded > 0) eventSeeded--;
             if (chunk.Normal + chunk.Alpha == 0) RemoveChunk(key);
             return true;
         }
@@ -138,6 +151,17 @@ public sealed class ZombiePopulation : IZombiePopulation
                 dormantCount += c.Normal + c.Alpha;
             }
         }
+        if (state.EventSeeded is long seeded)
+        {
+            if (seeded < 0) throw new InvalidDataException("Seventh Night Zombies: invalid event-seeded dormant count.");
+            eventSeeded = Math.Min(seeded, dormantCount);
+        }
+        else
+        {
+            // Saves from before 2.2.1: only event seeding could exceed the
+            // cap, so treat any excess as event-seeded.
+            eventSeeded = Math.Max(0, dormantCount - C.DormantPopulationCap);
+        }
         RebuildIndex();
         var loaded = system.Server?.World?.LoadedEntities;
         if (loaded != null)
@@ -147,7 +171,7 @@ public sealed class ZombiePopulation : IZombiePopulation
     public void Save()
     {
         var copy = chunks.ToDictionary(p => p.Key, p => p.Value.Copy());
-        var state = new PopulationSnapshot { Chunks = copy.Values.ToList() };
+        var state = new PopulationSnapshot { Chunks = copy.Values.ToList(), EventSeeded = eventSeeded };
         system.Server.WorldManager.SaveGame.StoreData(SaveKey,
             Encoding.UTF8.GetBytes(JsonConvert.SerializeObject(state)));
     }
@@ -198,7 +222,7 @@ public sealed class ZombiePopulation : IZombiePopulation
     // (unlike AddEventDormant). Returns true if it was added.
     public bool AddZoneCenterDormant(WatchZone zone, int seaLevel)
     {
-        if (DormantCount >= C.DormantPopulationCap) return false;
+        if (NaturalCapReached) return false;
         long before = DormantCount;
         Add(new DormantChunk {
             Dimension = zone.Dimension,
@@ -215,9 +239,10 @@ public sealed class ZombiePopulation : IZombiePopulation
     }
 
     // Mass admin event seeding: dormant counts ONLY, never entity instances.
-    // Deliberately bypasses the natural population storage cap (250 by default),
-    // because /zombieween explicitly requests five per recorded zone. Existing
-    // night-time, wake-batch, placement and active-entity caps remain unchanged.
+    // Deliberately outside the natural population storage cap (250 by default),
+    // because /zombieween explicitly requests five per recorded zone. Since
+    // 2.2.1 these are counted separately, so they never use up the natural
+    // cap. Night-time, wake-batch, placement and active-entity caps still apply.
     public int AddEventDormant(WatchZone zone, int count, int seaLevel)
     {
         if (count <= 0 || dormantCount > long.MaxValue - count) return 0;
@@ -232,15 +257,21 @@ public sealed class ZombiePopulation : IZombiePopulation
         if (entry.Normal > long.MaxValue - count) return 0;
         entry.Normal += count;
         dormantCount += count;
+        eventSeeded += count;
         Index(entry);
         return count;
     }
 
     void Add(DormantChunk location, bool alpha)
     {
-        // A full pool discards additional natural returns as well as seeded additions.
-        // Existing saved counts are retained; migration only transfers them.
-        if (DormantCount >= C.DormantPopulationCap) return;
+        // A full natural pool discards additional natural returns (event-seeded
+        // zombies do not count toward it). Existing saved counts are retained;
+        // migration only transfers them.
+        if (NaturalCapReached)
+        {
+            system.Profiler?.Count("dormant.capDiscarded");
+            return;
+        }
         if (!chunks.TryGetValue(location.Key, out var entry))
             chunks.Add(location.Key, entry = location);
         if (alpha) entry.Alpha++; else entry.Normal++;

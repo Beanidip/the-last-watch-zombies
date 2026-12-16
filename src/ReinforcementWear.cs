@@ -12,6 +12,8 @@ public interface IReinforcementAccess
     void Clear(BlockPos pos);
     bool Strengthen(BlockPos pos, IPlayer owner, int strength, int groupUid);
     bool IsReinforced(BlockPos pos);
+    // Lower strength in place: owner, group and padlock are untouched.
+    void Consume(BlockPos pos, int amount);
 }
 
 public sealed class VanillaReinforcementAccess : IReinforcementAccess
@@ -23,45 +25,37 @@ public sealed class VanillaReinforcementAccess : IReinforcementAccess
     public bool Strengthen(BlockPos pos, IPlayer owner, int strength, int groupUid) =>
         system.StrengthenBlock(pos, owner, strength, groupUid);
     public bool IsReinforced(BlockPos pos) => system.IsReinforced(pos);
+    public void Consume(BlockPos pos, int amount) => system.ConsumeStrength(pos, amount);
 }
 
 public static class ReinforcementWear
 {
-    public enum Result { NotReinforced, Reduced, Cleared, OwnerUnknown, Failed }
+    public enum Result { NotReinforced, Reduced, Cleared, Failed }
 
-    // Remove `damage` strength from a reinforced block. Remaining strength is
-    // re-applied under the ORIGINAL owner and group; if that owner cannot be
-    // resolved nothing changes (fail closed). Strength reaching 0 clears the
-    // reinforcement only. Never breaks or replaces the block itself.
-    public static Result Wear(IReinforcementAccess access, BlockPos pos, int damage,
-        System.Func<BlockReinforcement, IPlayer> resolveOwner, ILogger logger = null)
+    // Remove `damage` strength from a reinforced block with vanilla
+    // ConsumeStrength, which edits the record in place: the owner, group,
+    // padlock and lock item are all kept, and no owner lookup is needed.
+    // Strength reaching 0 clears the reinforcement only. Never breaks or
+    // replaces the block itself. (Before 2.2.1 this cleared and re-applied
+    // the reinforcement, which silently dropped padlocks.)
+    public static Result Wear(IReinforcementAccess access, BlockPos pos, int damage, ILogger logger = null)
     {
         var data = access?.Get(pos);
         if (data == null || data.Strength <= 0) return Result.NotReinforced;
         if (damage <= 0) return Result.Reduced;
-        int remaining = data.Strength - damage;
-        if (remaining <= 0)
-        {
-            access.Clear(pos);
-            return Result.Cleared;
-        }
-        var owner = resolveOwner?.Invoke(data);
-        if (owner == null) return Result.OwnerUnknown;
         try
         {
-            access.Clear(pos);
-            access.Strengthen(pos, owner, remaining, data.GroupUid);
+            if (data.Strength - damage <= 0)
+            {
+                access.Clear(pos);
+                return Result.Cleared;
+            }
+            access.Consume(pos, damage);
             return Result.Reduced;
         }
         catch (Exception ex)
         {
             logger?.Warning("Seventh Night Zombies: unable to adjust reinforcement at " + pos + ": " + ex.Message);
-            // Clear may have succeeded before the error: restore the old state.
-            try { if (!access.IsReinforced(pos)) access.Strengthen(pos, owner, data.Strength, data.GroupUid); }
-            catch (Exception restoreEx)
-            {
-                logger?.Error("Seventh Night Zombies: reinforcement restoration failed at " + pos + ": " + restoreEx.Message);
-            }
             return Result.Failed;
         }
     }

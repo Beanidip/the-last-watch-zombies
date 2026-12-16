@@ -175,9 +175,11 @@ The mod writes two JSON files under `VintagestoryData/ModConfig/`. Defaults belo
 | `SneakAlwaysDetectedDistance` | `4.0` |
 | `RainNoiseMultiplier` | `0.5` |
 | `RainPrecipitationThreshold` | `0.2` |
-| `UnstableZoneStabilityThreshold` | `0.85` |
-| `UnstableZoneRiftLeakThreshold` | `0.7` |
+| `UnstableZoneStabilityThreshold` | `1.0` |
+| `UnstableZoneStabilityFloor` | `0.8` |
+| `UnstableZoneRiftLeakThreshold` | `0.9` |
 | `UnstableZoneRiftLeakZoneCap` | `10` |
+| `UnstableZoneRiftLeakPerSunsetCap` | `20` |
 | `RoamEnabled` | `true` |
 | `RoamWalkSeconds` | `30.0` |
 | `RoamPauseSeconds` | `10.0` |

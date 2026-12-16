@@ -1,4 +1,4 @@
-# Verified Feature Inventory — v2.2.0 (branch `feature/2.2-weather-instability`)
+# Verified Feature Inventory — v2.2.1 (branch `fix/2.2.1-release-blockers`)
 
 Status legend: **Implemented** = present in source and exercised by unit tests or
 clearly wired end-to-end in code; **Implemented (untested in game)** = wired in
@@ -12,7 +12,7 @@ mission description; deviations from it are called out.
 |---|---|---|---|---|---|
 | Zombie | `seventhnightzombies:zombie` | 20 | 1.0 | infects after 4 hits / 60 s | Implemented |
 | Alpha Zombie | `alphazombie` | 44 | 1.65 | 1.25× damage, +32 detection, 2 hits infect, followed by normals, spawns after player deaths, 1/10 funeral-mask drop | Implemented |
-| Grabber | `grabber` | 24 | 1.15 | leap (physics impulse) at prey 2–7 blocks away, 8 s cooldown; green tint; 2.25 tall | Implemented (untested in game) |
+| Grabber | `grabber` | 24 | 1.15 | leap (physics impulse) at prey 2–7 blocks away, 8 s cooldown; green tint; looks 2.25 tall, collides at 1.85 (fits 2-high doors, 2.2.1) | Implemented (untested in game) |
 | Hive Zombie | `hivezombie` | 28 | 0.9 | releases a hostile vanilla-bee swarm (20 s life, ≤3 per 16 blocks) every 30 s with clear line | Implemented (untested in game) |
 | Screamer | `screamer` | 18 | 1.0 | one scream on first clear sight, 2 s wind-up (killing it cancels everything, 2.1) → summons 10 normals over up to 60 s (respect pause/claims/cap; no chains) | Implemented (untested in game) |
 | Bloater | `bloater` | 40 | 0.7 | on real death: +32 rot, 4 poison damage + 0.5 HP/s for 10 s to Survival players within 4 blocks with clear line; never on expiry; strips 30 reinforcement within 3 blocks (owners kept, never breaks blocks, 2.1) | Implemented (untested in game) |
@@ -32,11 +32,11 @@ mission description; deviations from it are called out.
 | Detect & pursue Survival players (32 blocks; 80 in hordes; Alphas +32); no line-of-sight requirement | Implemented |
 | Rain: detection ×0.75 at precipitation ≥ 0.2; temporal storm: +16 detection | — | Implemented 2.2 (fixture + unit tested) |
 | Temporal storms let dormant zombies wake at any hour (sunlight ignored; pause, claims, cap, budgets kept) | `TemporalStormWakesDormantAnytime=on` | Implemented 2.2 (fixture-tested) |
-| Unstable ground: special-variant chances up to ×2.5; sunset rift leak into unstable zones (zone cap 10, global cap) | — | Implemented 2.2 (fixture + unit tested) |
+| Unstable ground: special-variant chances rise from ×1 at stability 1.0 to ×2.5 at 0.8 (vanilla's lowest surface value); sunset rift leak into zones below 0.9 (zone cap 10, natural cap, 20 per sunset) | — | Implemented 2.2, recalibrated 2.2.1 (2.2.0 was nearly inert) (fixture + unit tested) |
 | Creative/Spectator players never targeted; whitelist cannot override | Implemented |
 | Traders / humanoid NPCs targeted with a 120 s attention budget per zombie | Implemented |
 | Vanilla animals ignored by default; mechanical/rust creatures never; whitelist/blacklist patterns | Implemented (unit-tested patterns) |
-| Sneaking: 40% range, 25% acquisition chance per scan, always seen within 4 blocks | Implemented (acquisition only; brief's "reduced detection while sneaking" holds, but an acquired target is never lost by sneaking) |
+| Sneaking: 40% range, 25% acquisition chance per scan, always seen within 4 blocks | Implemented. The roll repeats every scan, including for the current target, so pursuit of a sneaking player flickers (KNOWN_ISSUES #14) |
 | Last-known-position pursuit (25 s) then roam | Implemented |
 | Follow nearest Alpha when idle | Implemented |
 | Idle roam: walk 30 s / pause 10 s at 55% speed | Implemented |
@@ -112,9 +112,10 @@ countdown, published by the server).
 | Siege only after 5 s without ≥0.4 block progress while chasing | — | Implemented |
 | Strike every 2.5 s with 65% (horde 90%) chance on the first collidable block on a horizontal ray toward the target, within 2.2 blocks, feet then head height | — | Implemented |
 | Never: claimed blocks (`ProtectClaims`), blocks with block entities (chests, doors, machines), bedrock/mantle/admin/creative/portal codes, `Replaceable > 2000` | — | Implemented |
-| Reinforced blocks lose 1 (horde 2) strength per strike, owner preserved; final point removed without breaking; fail-closed if owner unknown | — | Implemented |
+| Reinforced blocks lose 1 (horde 2) strength per strike via vanilla `ConsumeStrength` (owner, group and padlock kept, 2.2.1); final point removed without breaking | — | Implemented |
+| Never: multiblock part cells (2-wide gates, trunks) | — | Implemented 2.2.1 |
 | `ProtectReinforcedBlocks=true` makes reinforcement immune | off | Implemented |
-| Horde door opening (unclaimed, toward target) | on | Implemented |
+| Horde door opening (unclaimed, toward a player target; never padlocked, barred, story-locked or not-hand-openable doors; heard by everyone, 2.2.1) | on | Implemented |
 
 ## Defensive structures and traps
 
@@ -125,7 +126,7 @@ countdown, published by the server).
 | Iron stronghold | 5 iron ingots | auto-reinforce **300**; strongest tier in the zone wins | Implemented |
 | Stronghold-zone convenience | — | in a stronghold zone, a player with claim access may break their own reinforced blocks without removing reinforcement first | Implemented |
 | Watchtower bell | 3 copper ingots + 2 sticks | Right-click: qualitative reading of nearby dormant zombies and their direction (2.1). 1/2/3 rings after migration (neighbour arrivals / local arrivals / >30 dormant here); shown on map | Implemented |
-| Pit bonfire | 3 resin + 1 cattail tops | add 4 firewood (right-click), ignite over full 32-firewood ground piles connected beneath (≤128 piles, same zone); burns 9 in-game hours; ≥3 stacks pins zone population, 6/9/12 lure from 1/2/3 rings; yields 1–2 charcoal per pile and consumes the starter | Implemented |
+| Pit bonfire | 3 resin + 1 cattail tops | add 4 firewood (right-click), ignite over full 32-firewood ground piles connected beneath (≤128 piles, same zone); burns 9 in-game hours; ≥3 stacks pins zone population, 6/9/12 lure from 1/2/3 rings; yields 1–2 charcoal per pile and consumes the starter. Broken early, any bonfire drops the unlit starter (+ loaded firewood if not burning) (2.2.1) | Implemented |
 | Sharpened stakes | 2 sticks + knife + 2 firewood + rope → vanilla `game:palisadestakes-west` | any zombie within 2 blocks is held 3–20 s and takes 5 damage; first trigger starts a 30 s countdown (persisted) after which the stake becomes a loose stick; reusable until then; re-catchable after release | Implemented (unit-tested rules). Brief's "zombie capture … destruction after activation … loose-stick drop" matches: the stake is *replaced by* a loose-stick block rather than dropping an item |
 | Rot Concentrate bait | sneak + right-click a floor → vanilla ground pile | zombies within 32 blocks (same dimension) prioritise the pile, eat 1 per pile per 2 s, then resume; only loaded piles indexed (event-driven, 2.0.10). A zombie that makes no progress toward a pile for 15 s ignores it for 60 s | Implemented (give-up 2.0.10) |
 
@@ -147,7 +148,7 @@ never a death. **Implemented.**
 
 ## Zombieween
 
-`/zombieween`: +5 dormant normals per recorded zone (cap bypass), 2 cures per
+`/zombieween`: +5 dormant normals per recorded zone (outside the cap, tracked separately since 2.2.1 so natural storage keeps working), 2 cures per
 online player, no immediate spawns, repeatable, saved immediately.
 **Implemented (untested in game)** — partial-insert cure loss (KNOWN_ISSUES #2)
 and large-world growth (KNOWN_ISSUES #12).

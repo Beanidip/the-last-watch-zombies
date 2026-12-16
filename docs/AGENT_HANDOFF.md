@@ -9,18 +9,18 @@
 
 | Field | Value |
 |---|---|
-| Project version | **2.2.0** (unreleased) on `feature/2.2-weather-instability` (chain: `fix/2.0.10-stability` → `feature/2.1-counterplay-ecology` → this); `main` = 2.0.9 gameplay + docs/tooling |
+| Project version | **2.2.1** (unreleased) on `fix/2.2.1-release-blockers` (chain: `fix/2.0.10-stability` → `feature/2.1-counterplay-ecology` → `feature/2.2-weather-instability` → this); `main` = 2.0.9 gameplay + docs/tooling |
 | Game target | Vintage Story 1.22.7, .NET 10 |
 | Repository | https://github.com/Beanidip/the-last-watch-zombies (visibility: **public** — owner confirmed public is fine) |
 | Primary branch | `main` |
-| Current development branch | `feature/2.2-weather-instability`. Use `feature/<topic>` or `fix/<issue#>-<slug>` branches for code changes |
+| Current development branch | `fix/2.2.1-release-blockers`. Use `feature/<topic>` or `fix/<issue#>-<slug>` branches for code changes |
 | Pristine baseline | commit `b1f4675` on branch **`baseline/v2.0.9`** (never move/rebase it). Tree is byte-identical to `TheLastWatchZombies_Source_v2.0.9_Stable.zip` (SHA-256 `8c43186eb50a11f65ef7620f56a744259054bef74c7e51f985b5facc5b6ad062`). Parent `11b5b30` is the owner's GitHub "Initial commit" (LICENSE only) |
 | Tag `v2.0.9` | **Not on GitHub yet.** The cloud agent session's proxy blocks tag pushes. Owner: run the command below once |
-| Last completed task | Illustrated player/owner guide `docs/guide/index.html` (published as a private claude.ai artifact); before that, expert review `docs/REVIEW_2026-12.md`; no code changed |
+| Last completed task | 2.2.1 release-blocker fixes from `docs/REVIEW_2026-12.md` §9 (shutdown save, config failure, multiblock siege, locked doors + padlock-keeping wear, tall variants, bonfire drops, Rot Concentrate 1/slot, instability recalibration, Zombieween cap, sound volume, smallhurt, death names); docs, playtest guides and guide page updated |
 | Build status | ✅ Release build 0 warnings / 0 errors (local Linux + GitHub Actions) |
-| Test status | ✅ 2056/2056 regression assertions locally on 2.2.0 (CI: see the branch's latest Actions run). ❌ 2.1/2.2 features not yet tested in game |
-| Open known issues | `docs/KNOWN_ISSUES.md`: 8 fixed in 2.0.10 (code + tests), 8 open (#1 smoke test, #2/#8 zombieween cure loss, #11 horde restart, #12-scale growth, #13 late-join horde, …) |
-| Immediate next steps | **2.2.1 release blockers** per `docs/REVIEW_2026-12.md` §9 (shutdown save loss, config failure deleting zombies, multiblock siege, bonfire drops, Rot Concentrate cost = owner decision, tall variants, locked doors, inert instability, Zombieween cap); then zone pins (2.3) waiting on 4 owner answers; owner playtest; merge order `fix/2.0.10-stability` → `main` → 2.1 → 2.2 (on hold) |
+| Test status | ✅ 2096/2096 regression assertions locally on 2.2.1 (CI: see the branch's latest Actions run). ❌ 2.1/2.2/2.2.1 features not yet tested in game |
+| Open known issues | `docs/KNOWN_ISSUES.md`: #17–#26 fixed in 2.2.1; open: #1 smoke test, #2/#8 zombieween cure loss, #11 horde restart, #12-scale growth, #13 late-join horde, #27 remaining review findings (sneak flicker, attack LOS at open doors, knockback key, hard-coded item IDs, bonfire unload, worldgen stakes, pathfinding bursts, …) |
+| Immediate next steps | Owner playtest of 2.2.1 (`docs/PLAYTEST_1_NEW_CHANGES.md` §4A); zone pins (2.3) waiting on 4 owner answers (Safe scope, Safe storage, two-step migration, feed timing; recommended A for all) — branch from `fix/2.2.1-release-blockers`; remaining review items (#27); merge order `fix/2.0.10-stability` → `main` → 2.1 → 2.2 → 2.2.1 (**on hold** until the owner says so) |
 | Issue backlog | #1 build smoke test · #2 population tests · #3 migration tests + vacuous check · #4 spawning verification · #5 AI perf · #6 infection/cure feasibility · #7 siege/ghost strongholds · #8 zombieween cure loss/growth · #9 stress tests · #10 docs/config review · #11 horde restart · #12 unreachable bait · #13 late-join horde (design) |
 
 Create the tag (owner, from any clone):
@@ -94,6 +94,26 @@ python3 scripts/gen-config-doc.py config-dump > docs/CONFIGURATION.md
 ```
 
 ## Dev log (newest first)
+
+### 2026-12-16 — 2.2.1 release blockers (Claude Code, cloud)
+
+- Branch `fix/2.2.1-release-blockers` from `feature/2.2-weather-instability`;
+  version 2.2.1. Fixed review §9: `Dispose` now saves (engine disposes mods
+  before its final save), unreadable/mistyped config files are skipped and not
+  rewritten, `Zombie.Initialize` survives a missing mod system, sieges skip
+  `BlockMultiblock`, horde doors respect padlock/bar/story locks and open as
+  nobody, reinforcement wear uses `ConsumeStrength` (keeps owner and lock),
+  tall variants collision 1.85, bonfires drop the unlit starter, Rot
+  Concentrate `portionSizeLitres` 1 (owner hadn't chosen; recommended option
+  taken, one-line revert), instability recalibrated (threshold 1.0, floor 0.8,
+  rift leak 0.9, per-sunset cap 20, one-time config migration), event-seeded
+  dormant tracked outside the cap (`EventSeeded`, optional field), volume
+  settings now volume, `smallhurt` muted, `prefixandcreature-*` names.
+- Tests 2056 → 2096 (`tests/ReleaseBlockerRegression.cs`); mutation-checked
+  each fix. Build 0 warnings; validate-assets, config drift 0.
+- Docs: CHANGELOG, UPDATE-NOTES, DESIGN, KNOWN_ISSUES (#17–#27), FEATURES,
+  review status note, both playtest guides (Playtest 1 §4A), guide page.
+- Not tested in game. Merges still on hold.
 
 ### 2026-12-16 — mod guide page (Claude Code, cloud)
 

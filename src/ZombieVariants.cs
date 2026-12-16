@@ -204,7 +204,7 @@ public partial class Zombie
 
     // Bloater counterplay (2.1): its burst eats reinforcement within a sphere.
     // Never breaks blocks; respects claims, block entities, protected codes,
-    // ProtectReinforcedBlocks and BlockBreakingEnabled; preserves owners.
+    // ProtectReinforcedBlocks and BlockBreakingEnabled; keeps owners and padlocks.
     internal int StripReinforcementAround()
     {
         if (C.BloaterReinforcementDamage <= 0 || !C.BlockBreakingEnabled || C.ProtectReinforcedBlocks) return 0;
@@ -221,8 +221,7 @@ public partial class Zombie
             if (access.Get(pos) == null) continue;
             if (World.BlockAccessor.GetChunkAtBlockPos(pos) == null ||
                 !IsSafeToSiege(pos, World.BlockAccessor.GetBlock(pos))) continue;
-            var result = ReinforcementWear.Wear(access, pos, C.BloaterReinforcementDamage,
-                system.ResolveReinforcementOwner, Api?.Logger);
+            var result = ReinforcementWear.Wear(access, pos, C.BloaterReinforcementDamage, Api?.Logger);
             if (result is ReinforcementWear.Result.Reduced or ReinforcementWear.Result.Cleared) worn++;
         }
         return worn;

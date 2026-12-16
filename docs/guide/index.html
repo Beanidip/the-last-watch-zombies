@@ -66,7 +66,7 @@ li{margin-bottom:.35em}
     <h1>The Last Watch Zombies</h1>
     <p class="lead">A zombie survival overhaul for Vintage Story where the dead don't vanish. Zombies you walk away from are stored, drift between regions every sunset, gather where people live, and come back when you return.</p>
     <p>This guide covers how the mod works and every feature in it: the living population, migration, hordes, infection and the cure, sieges, defences, stealth, zombie types, commands and settings.</p>
-    <p class="meta">Version 2.2.0 · Vintage Story 1.22.7 · mod ID <code>seventhnightzombies</code> · numbers are the default settings</p>
+    <p class="meta">Version 2.2.1 · Vintage Story 1.22.7 · mod ID <code>seventhnightzombies</code> · numbers are the default settings</p>
   </div>
   <svg viewBox="0 0 640 470" role="img" aria-label="Top-down map of zones: stored zombies in outer zones drift one zone closer to a fortified settlement at sunset, while a bonfire lures others away">
     <defs>
@@ -241,7 +241,7 @@ li{margin-bottom:.35em}
     <div class="ticks"><span>0</span><span>3</span><span>6</span><span>9</span><span>10 min</span></div>
   </div>
   <div class="grid">
-    <div class="card"><h3>Harder to stop</h3><p>Zombies detect players from <b>80 blocks</b>, hit blocks 90% of the time instead of 65%, wear reinforcement down twice as fast and open doors in their way.</p></div>
+    <div class="card"><h3>Harder to stop</h3><p>Zombies detect players from <b>80 blocks</b>, hit blocks 90% of the time instead of 65%, wear reinforcement down twice as fast and open doors toward the player they're hunting. Padlocked and barred doors stay shut.</p></div>
     <div class="card"><h3>Light rules</h3><p>Dusk and twilight never block horde waves, but torches and lanterns still do. Waves skip land claims and respect the 250 active cap; they ignore the nightly quota.</p></div>
     <div class="card"><h3>Opening wave</h3><p>If not enough zombies can be placed at 17:55, the mod keeps trying every 10 s for 2 minutes. Stored zombies also travel two zones at that night's sunset.</p></div>
   </div>
@@ -298,7 +298,7 @@ li{margin-bottom:.35em}
   </div>
   <h3 style="margin-top:28px">Making the cure</h3>
   <div class="steps">
-    <div><b>1 · Rot Concentrate</b>Cooking pot: Rot in all 4 slots. <span class="foot">Currently needs 6 Rot per slot (24 total); see known issues.</span></div>
+    <div><b>1 · Rot Concentrate</b>Cooking pot: 1 Rot in each of the 4 slots makes one. Up to 6 per slot makes six.</div>
     <div><b>2 · Mycobiotic</b>Cooking pot: 1 Rot Concentrate + 1 poisonous mushroom (deathcap, fly agaric, devil bolete and 8 others).</div>
     <div><b>3 · Mycobiotic Cure</b>Crafting grid: Mycobiotic + a clean bandage <b>or</b> a horsetail poultice (reed or linen).</div>
     <div><b>4 · Dose</b>Right-click the cure once per in-game day, six times.</div>
@@ -318,6 +318,7 @@ li{margin-bottom:.35em}
       <ul>
         <li>Blocks inside land claims (setting <code>protectclaims</code>, on by default).</li>
         <li>Blocks with stored contents or machinery: chests, doors, ovens and similar.</li>
+        <li>Multi-block pieces such as 2-wide gates and trunks.</li>
         <li>Bedrock, mantle and other unbreakable blocks.</li>
         <li>Reinforced blocks, only if an admin turns on <code>protectreinforced</code>.</li>
       </ul>
@@ -335,7 +336,7 @@ li{margin-bottom:.35em}
       <tr><td>Copper stronghold</td><td>5 copper ingots</td><td>Same, at <b>50</b> points.</td></tr>
       <tr><td>Iron stronghold</td><td>5 iron ingots</td><td>Same, at <b>300</b> points. The strongest stronghold in a zone wins. Inside a stronghold zone you can break your own reinforced blocks directly.</td></tr>
       <tr><td>Watchtower bell</td><td>3 copper ingots + 2 sticks</td><td>Rings after sunset: once if zombies arrived next door, twice if they arrived in this zone, three times if this zone holds over 30. Right-click it for a reading: quiet, restless, gathering or overrun, plus which direction is worst.</td></tr>
-      <tr><td>Pit bonfire</td><td>3 resin + 1 cattail tops</td><td>Right-click to add 4 firewood, place it over full 32-firewood piles, then ignite. Burns 9 in-game hours, uses the piles beneath (up to 128) and turns each into 1–2 charcoal. Holds or lures zombies as described in <a href="#migration">Migration</a>.</td></tr>
+      <tr><td>Pit bonfire</td><td>3 resin + 1 cattail tops</td><td>Right-click to add 4 firewood, place it over full 32-firewood piles, then ignite. Burns 9 in-game hours, uses the piles beneath (up to 128) and turns each into 1–2 charcoal. Breaking it returns the unlit bonfire. Holds or lures zombies as described in <a href="#migration">Migration</a>.</td></tr>
       <tr><td>Sharpened stakes</td><td>2 sticks + 2 firewood + rope + a knife → vanilla palisade stakes</td><td>Any zombie within 2 blocks is held for 3–20 s and takes 5 damage. After the first catch the stake lasts 30 s, then falls apart into a loose stick.</td></tr>
       <tr><td>Rot Concentrate bait</td><td>Sneak and right-click the ground to place a pile</td><td>Zombies within 32 blocks go for the pile and eat one every 2 s, then return to the hunt. A zombie that can't reach it gives up after 15 s.</td></tr>
     </tbody>
@@ -356,7 +357,7 @@ li{margin-bottom:.35em}
   <div class="grid">
     <div class="card"><h3>Rain</h3><p>In heavy enough rain (precipitation 0.2 or more), zombies notice you from <b>75%</b> of their normal range, and a zone's noise counts half at sunset.</p></div>
     <div class="card"><h3>Temporal storms</h3><p>During a storm zombies see <b>16 blocks further</b>, and stored zombies can wake at any hour, even at noon. Torch light, claims, the pause and the caps still apply.</p></div>
-    <div class="card"><h3>Unstable ground</h3><p>Special zombies are meant to be more common where temporal stability is low, and unstable zones slowly gain stored zombies at sunset. On normal worlds these barely happen yet (see known issues).</p></div>
+    <div class="card"><h3>Unstable ground</h3><p>Where your temporal stability bar drains, special zombies get more common: up to <b>2.5×</b> their normal odds on the shakiest ground. Explored zones whose centre is unstable gain <b>1 stored zombie</b> each sunset, up to 10 per zone and 20 across the world per sunset.</p></div>
   </div>
 </div></section>
 
@@ -376,7 +377,7 @@ li{margin-bottom:.35em}
 
 <section class="band" id="zombieween"><div class="in">
   <h2>Zombieween</h2>
-  <p>The admin command <code>/zombieween</code> turns the whole known world into an apocalypse: it adds <b>5 stored zombies to every zone that has been explored</b> and gives each online player <b>2 Mycobiotic Cures</b>. Nothing appears at once; the zombies wake as players move through those zones. It can be repeated and is saved immediately.</p>
+  <p>The admin command <code>/zombieween</code> turns the whole known world into an apocalypse: it adds <b>5 stored zombies to every zone that has been explored</b> and gives each online player <b>2 Mycobiotic Cures</b>. Nothing appears at once; the zombies wake as players move through those zones. It can be repeated and is saved immediately. These event zombies are counted separately from the normal 250 stored limit, so zombies wandering off afterwards still go into storage.</p>
 </div></section>
 
 <section class="band" id="commands"><div class="in">
@@ -448,18 +449,15 @@ li{margin-bottom:.35em}
 </div></section>
 
 <section class="band" id="issues"><div class="in">
-  <h2>Known issues in 2.2.0</h2>
-  <p>From the December 2026 review. These are planned for the 2.2.1 fix release.</p>
-  <div class="note warn"><b>Back up your world.</b> Mod data saved since the last 5-minute autosave can be lost when the server stops cleanly, and a typo in a config file can make the game delete zombies as chunks load.</div>
+  <h2>Known issues in 2.2.1</h2>
+  <p>2.2.1 fixed the release blockers from the December 2026 review: lost data on a clean stop, broken config files deleting zombies, the 24-Rot recipe, the everlasting bonfire light, broken gates and trunks, tall zombies stuck in doorways, locked doors opening, <code>/zombieween</code> filling storage, and unstable ground doing almost nothing. What's still open:</p>
+  <div class="note warn"><b>Back up your world before upgrading.</b> Saves upgraded by 2.1 or later can't be opened by 2.0.x.</div>
   <ul>
-    <li>Rot Concentrate needs 6 Rot in each pot slot (24 total), although its description says 4.</li>
-    <li>Breaking a burning pit bonfire gives you a light source that never goes out.</li>
-    <li>Zombies attacking the second half of a 2-wide gate or trunk can break the whole thing.</li>
-    <li>Grabbers, Screamers and Hive zombies are too tall for 2-block doorways and get stuck there.</li>
-    <li>Horde zombies can open locked doors.</li>
-    <li>After <code>/zombieween</code> fills the stored limit, zombies that wander off are deleted instead of stored.</li>
-    <li>Unstable ground barely changes special-zombie odds, and the sunset rift leak never fires on normal worlds.</li>
     <li>A horde in progress ends if the server restarts.</li>
+    <li><code>/zombieween</code> loses the second cure when a player has room for only one.</li>
+    <li>A zombie can lose track of a sneaking player and find them again over and over.</li>
+    <li>Zombies can't hit a player standing just inside an open door.</li>
+    <li>A lit bonfire can go out when one of its fuel piles' chunks unloads.</li>
   </ul>
 </div></section>
 

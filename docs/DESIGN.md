@@ -189,17 +189,22 @@ entity codes; the variant is derived from the entity code.
 
 Base movement speed `MoveSpeed` (0.018, traverser units) × variant multiplier.
 All share: eye height 1.65–2.0, knockback resistance 0.3 (Alpha 0.5),
-`isMechanical: true` (keeps temporal-stability mechanics off them), step height
+`isMechanical: true` (in 1.22 its only effect is that mechanical-damage bonuses such as the Clockmaker's apply to zombies), step height
 1.05, can climb ladders (climb up 0.028 / down 0.02), `deaddecay` 10000 h (the
 mod handles corpses itself), no JSON drops (loot is code-driven).
 
 **Temporal instability (2.2):** before the roll, `Spawn` samples vanilla
 temporal stability at the spawn site (dimension 0 only;
 `SystemTemporalStability.GetTemporalStability`, which already includes any
-storm's glitch). Below `UnstableZoneStabilityThreshold` (0.85) the four special
-chances are multiplied by `1 + t × (UnstableZoneMaxVariantMultiplier − 1)` with
-`t = (threshold − stability) / threshold` (max 2.5× at zero stability), then
-normalized if they exceed 1. Alphas are still never rolled.
+storm's glitch). Vanilla surface stability outside storms lies in 0.8–1.5,
+and players start losing stability below 1.0. Below
+`UnstableZoneStabilityThreshold` (1.0) the four special chances are multiplied
+by `1 + t × (UnstableZoneMaxVariantMultiplier − 1)` with
+`t = clamp((threshold − stability) / (threshold − UnstableZoneStabilityFloor))`
+(floor 0.8, so the full 2.5× applies on vanilla's least stable surface ground and
+during storms), then normalized if they exceed 1. Alphas are still never rolled.
+(2.2.0 used `t = (threshold − stability) / threshold` with threshold 0.85, which
+surface ground could barely reach: at most ~1.09×.)
 
 **Variant roll** (every non-Alpha natural spawn: ambient, horde, dormant
 reactivation, `/snspawn`): one random number `r∈[0,1)`; Grabber if `r<0.04`,
@@ -367,11 +372,11 @@ bool `seventhnight-horde-spawn`.
 
 | Source | Rule | Cap |
 |---|---|---|
-| Idle expiry | Despawn reason `Expire` or `OutOfRange` of a live, non-corpse zombie; counted at its current chunk; Alpha stays Alpha | `DormantPopulationCap` (250): at cap the zombie is lost |
+| Idle expiry | Despawn reason `Expire` or `OutOfRange` of a live, non-corpse zombie; counted at its current chunk; Alpha stays Alpha | `DormantPopulationCap` (250, natural count only): at cap the zombie is lost (counted as `dormant.capDiscarded`) |
 | Trader seed | First time a trader entity is seen (spawn or load) in a zone: +`ZoneTraderDormantSeed` (10) normals, once per zone ever | cap |
 | Death Alpha fallback | No safe spot after the death respawn → +1 dormant Alpha at the death chunk | cap |
 | `/snseed`, `/snseedneighbor` | +10 normals in your zone / the zone east | cap |
-| `/zombieween` | +5 normals per recorded zone | **bypasses** cap |
+| `/zombieween` | +5 normals per recorded zone | outside the cap (tracked as `EventSeeded`) |
 | Migration | Moves existing counts | n/a |
 
 **Duplication guard:** before adding, the entity gets `IsDormant = true` and
@@ -468,9 +473,11 @@ M zone(s)…".
 ×`RainNoiseMultiplier` (0.5) when it rains at the zone centre (sampled only for
 zones with noise). After the bells, if `UnstableZoneRiftLeakEnabled` (on), every
 explored dimension-0 zone whose centre stability is below
-`UnstableZoneRiftLeakThreshold` (0.7) gains **one dormant normal** at its centre
-chunk while it holds fewer than `UnstableZoneRiftLeakZoneCap` (10) and the pool
-is under `DormantPopulationCap`. Zone-centre stability is sampled lazily once
+`UnstableZoneRiftLeakThreshold` (0.9; 0.7 in 2.2.0, which surface ground
+never reached) gains **one dormant normal** at its centre chunk while it holds
+fewer than `UnstableZoneRiftLeakZoneCap` (10), the natural pool is under
+`DormantPopulationCap`, and fewer than `UnstableZoneRiftLeakPerSunsetCap` (20)
+have leaked world-wide this sunset. Zone-centre stability is sampled lazily once
 per zone and cached in memory; never sampled while a storm is active. Daily
 roll only (not `/zombiecycle`).
 
@@ -571,7 +578,7 @@ vanilla watched float `intoxication` (clamped to 1.0; vanilla clamps drinks at
 1.1 and decays it in `EntityBehaviorHunger`), republishes the Traits deadlines
 and confirms in chat. The flag is cleared on cure, respawn and new infection.
 
-**Crafting chain:** rot in all four cooking-pot slots (recipe `minQuantity` 4; the in-game description says 6 rot per slot, 24 total) → **Rot Concentrate**; concentrate + one
+**Crafting chain:** rot in all four cooking-pot slots, the same amount in each (recipe `minQuantity` 4, `portionSizeLitres` 1: vanilla Rot is a pot liquid at 1 item per litre, so 1 Rot per slot = 1 concentrate, up to 6) → **Rot Concentrate**; concentrate + one
 poisonous mushroom (bitterbolete, deathcap, devilbolete, devilstooth, earthball,
 elfinsaddle, flyagaric, funeralbell, golddropmilkcap, jackolantern, pinkbonnet)
 (cooking pot) → **Mycobiotic**; Mycobiotic + **clean bandage or horsetail
@@ -732,7 +739,9 @@ spot → one dormant Alpha at that chunk. Never touches the dying player.
 
 `/zombieween`: target zones = saved zone states ∪ zones holding dormant counts ∪
 explored-zone ledger ∪ zones of online players. Add **5 dormant normals** to each
-(chunk `(zone.X·3+1, SeaLevel/32, zone.Z·3+1)`), bypassing the dormant cap; save
+(chunk `(zone.X·3+1, SeaLevel/32, zone.Z·3+1)`), outside the dormant cap (2.2.1:
+counted separately as `EventSeeded`, so natural storage keeps its full cap; wakes
+draw from the event share first); save
 immediately; give every online player **2 Mycobiotic Cure** (drop at feet if the
 inventory refuses). Nothing spawns immediately; zombies return through normal
 reactivation. Repeatable.
@@ -1054,7 +1063,9 @@ in this document.
    `/zombieween` can create a very large dormant pool; `/lastwatch` and map
    snapshots copy the whole pool.
 5. (Resolved in 2.1 by `HordeSpawnIgnoreSunLight`: horde waves ignore sun/twilight.)
-6. Detection ignores walls; sneaking never breaks an existing pursuit.
+6. Detection ignores walls; the sneak roll repeats every scan, even for the
+   current target, so a sneaking player more than 4 blocks away drops in and out
+   of pursuit.
 7. Client mask durability display uses the client's local config.
 8. `DetectionRange` cannot be configured below 32.
 9. Static Harmony instance shared by client and server in single player.
@@ -1139,11 +1150,13 @@ clamps (expressions refer to other keys).
 | `BloaterReinforcementDamage` | main | `30` | 0 – 300 | Reinforcement strength a Bloater's real death removes from each reinforced block within BloaterReinforcementRadius (owner/group kept; at 0 strength only the reinforcement is cleared — blocks are never broken). Respects claims, block entities, ProtectReinforcedBlocks and BlockBreakingEnabled. 0 disables. |
 | `BloaterReinforcementRadius` | advanced | `3` | 1 – 8 | Sphere radius (blocks) of the Bloater reinforcement strip. |
 | `ScreamerWindupSeconds` | advanced | `2.0` | 0 – 10 | Seconds a Screamer stands still telegraphing after its scream before the 10 summons arm; killing it during the wind-up cancels them. 0 = instant (pre-2.1). |
-| `UnstableZoneStabilityThreshold` | advanced | `0.85` | 0 – 1.5 | Temporal stability at a spawn site below which special-variant chances start to rise (0 disables). |
-| `UnstableZoneMaxVariantMultiplier` | main | `2.5` | 1 – 10 | Special-variant chance multiplier at zero stability (linear from 1 at the threshold); normalized if chances exceed 1. Alphas are never rolled. |
+| `UnstableZoneStabilityThreshold` | advanced | `1.0` | 0 – 1.5 | Temporal stability at a spawn site below which special-variant chances start to rise (0 disables). Vanilla drains player stability below 1.0. |
+| `UnstableZoneStabilityFloor` | advanced | `0.8` | 0 – 1.5 | Stability at which instability is complete (the full multiplier applies). Vanilla surface ground never drops below 0.8 outside storms. Ignored (treated as 0) if not below the threshold. |
+| `UnstableZoneMaxVariantMultiplier` | main | `2.5` | 1 – 10 | Special-variant chance multiplier at the stability floor (linear from 1 at the threshold); normalized if chances exceed 1. Alphas are never rolled. |
 | `UnstableZoneRiftLeakEnabled` | main | `true` | on/off | Each sunset, explored dimension-0 zones with centre stability below UnstableZoneRiftLeakThreshold gain one dormant zombie (zone and global caps apply). |
-| `UnstableZoneRiftLeakThreshold` | advanced | `0.7` | 0 – 1 | Zone-centre stability below which the sunset rift leak applies (cached per zone, never sampled during storms). |
+| `UnstableZoneRiftLeakThreshold` | advanced | `0.9` | 0 – 1.5 | Zone-centre stability below which the sunset rift leak applies (cached per zone, never sampled during storms). |
 | `UnstableZoneRiftLeakZoneCap` | advanced | `10` | 0 – 100 | A zone stops receiving rift-leak zombies once it holds this many dormant zombies. |
+| `UnstableZoneRiftLeakPerSunsetCap` | advanced | `20` | 0 – 1000 | Most rift-leak zombies added across the whole world per sunset (0 = none). |
 
 #### Spawning, light and time
 
@@ -1450,11 +1463,11 @@ Transform (GUI/hand/ground) entries omitted.
 
 - `bloater`: same as zombie except {"weight": 130, "collisionBoxSize": {"x": 0.95, "y": 1.85}, "selectionBoxSize": {"x": 1.5, "y": 2.4}, "maxhealth": 40, "shape": "seventhnightzombies:entity/bloater"}
 
-- `grabber`: same as zombie except {"eyeHeight": 1.95, "collisionBoxSize": {"x": 0.65, "y": 2.25}, "selectionBoxSize": {"x": 1.25, "y": 2.6}, "maxhealth": 24, "shape": "seventhnightzombies:entity/grabber"}
+- `grabber`: same as zombie except {"eyeHeight": 1.75, "selectionBoxSize": {"x": 1.25, "y": 2.6}, "maxhealth": 24, "shape": "seventhnightzombies:entity/grabber"}
 
-- `hivezombie`: same as zombie except {"eyeHeight": 1.9, "collisionBoxSize": {"x": 0.65, "y": 2.15}, "selectionBoxSize": {"x": 1.25, "y": 2.5}, "maxhealth": 28, "shape": "seventhnightzombies:entity/hivezombie", "textures": {"afflicted4": "seventhnightzombies:entity/afflicted4", "skep-floor": "game:block/reed/beehive/floor", "skep-hive": "game:block/reed/beehive/hive-reed", "skep-wild": "game:block/reed/beehive/wild"}}
+- `hivezombie`: same as zombie except {"eyeHeight": 1.75, "selectionBoxSize": {"x": 1.25, "y": 2.5}, "maxhealth": 28, "shape": "seventhnightzombies:entity/hivezombie", "textures": {"afflicted4": "seventhnightzombies:entity/afflicted4", "skep-floor": "game:block/reed/beehive/floor", "skep-hive": "game:block/reed/beehive/hive-reed", "skep-wild": "game:block/reed/beehive/wild"}}
 
-- `screamer`: same as zombie except {"eyeHeight": 2.0, "collisionBoxSize": {"x": 0.65, "y": 2.2}, "selectionBoxSize": {"x": 1.25, "y": 2.5500000000000003}, "maxhealth": 18, "shape": "seventhnightzombies:entity/screamer"}
+- `screamer`: same as zombie except {"eyeHeight": 1.75, "selectionBoxSize": {"x": 1.25, "y": 2.5500000000000003}, "maxhealth": 18, "shape": "seventhnightzombies:entity/screamer"}
 
 **`seventhnightzombies/entities/zombiebees.json`**
 ```json
@@ -1470,7 +1483,7 @@ Transform (GUI/hand/ground) entries omitted.
 
 **`seventhnightzombies/recipes/cooking/rotconcentrate.json`**
 ```json
-{"perishableProps": {"freshHours": {"avg": 720}, "transitionHours": {"avg": 720}, "transitionRatio": 1, "transitionedStack": {"type": "item", "code": "game:rot"}}, "shape": {"base": "game:block/food/meal/liquid"}, "isFood": true, "code": "rotconcentrate", "ingredients": [{"code": "rot", "validStacks": [{"type": "item", "code": "game:rot", "stackSize": 1}], "minQuantity": 4, "maxQuantity": 4, "portionSizeLitres": 6}], "cooksInto": {"type": "item", "code": "seventhnightzombies:rotconcentrate", "quantity": 1}}
+{"perishableProps": {"freshHours": {"avg": 720}, "transitionHours": {"avg": 720}, "transitionRatio": 1, "transitionedStack": {"type": "item", "code": "game:rot"}}, "shape": {"base": "game:block/food/meal/liquid"}, "isFood": true, "code": "rotconcentrate", "ingredients": [{"code": "rot", "validStacks": [{"type": "item", "code": "game:rot", "stackSize": 1}], "minQuantity": 4, "maxQuantity": 4, "portionSizeLitres": 1}], "cooksInto": {"type": "item", "code": "seventhnightzombies:rotconcentrate", "quantity": 1}}
 ```
 
 **`seventhnightzombies/recipes/grid/bitterpoultice.json`**
@@ -1554,6 +1567,14 @@ Transform (GUI/hand/ground) entries omitted.
  "item-creature-screamer": "Spawn Screamer",
  "entity-bloater": "Bloater",
  "item-creature-bloater": "Spawn Bloater",
+ "prefixandcreature-zombie": "a zombie",
+ "prefixandcreature-alphazombie": "an Alpha zombie",
+ "prefixandcreature-grabber": "a Grabber",
+ "prefixandcreature-hivezombie": "a Hive Zombie",
+ "prefixandcreature-screamer": "a Screamer",
+ "prefixandcreature-bloater": "a Bloater",
+ "prefixandcreature-zombiebees": "a swarm of zombie bees",
+ "item-creature-zombiebees": "Zombie Bees",
  "trait-infected": "Zombie infection",
  "traitdesc-infected-untreated": "untreated; start the Mycobiotic Cure within {0}.",
  "traitdesc-infected-toolate": "untreated; too late for the Mycobiotic Cure.",
@@ -1591,7 +1612,7 @@ Ground-storage patch:
     "Beani"
   ],
   "description": "Unified zombie survival with zone spawning, dormant populations, migration, settlements, infection, and seventh-night hordes.",
-  "version": "2.2.0",
+  "version": "2.2.1",
   "side": "Universal",
   "requiredOnClient": true,
   "requiredOnServer": true,

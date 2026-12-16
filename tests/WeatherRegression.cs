@@ -34,9 +34,9 @@ public static class WeatherRegression
         check(Rules.WeatherDetectionRange(32, 0.6, true, c) == 40, "rain multiplies, then the storm bonus adds");
         check(Rules.RainAdjustedNoise(0.2, 0.5, c) == 0.1 && Rules.RainAdjustedNoise(0.2, 0.1, c) == 0.2 && Rules.RainAdjustedNoise(0, 1, c) == 0,
               "rain halves zone noise; dry or silent zones unchanged");
-        check(Rules.UnstableVariantMultiplier(1.0, c) == 1 && Rules.UnstableVariantMultiplier(0.85, c) == 1, "stable ground: no variant boost");
-        check(Math.Abs(Rules.UnstableVariantMultiplier(0, c) - 2.5) < 1e-9 && Math.Abs(Rules.UnstableVariantMultiplier(0.425, c) - 1.75) < 1e-9,
-              "variant multiplier rises linearly to the max at zero stability");
+        check(Rules.UnstableVariantMultiplier(1.3, c) == 1 && Rules.UnstableVariantMultiplier(1.0, c) == 1, "stable ground: no variant boost");
+        check(Math.Abs(Rules.UnstableVariantMultiplier(0, c) - 2.5) < 1e-9 && Math.Abs(Rules.UnstableVariantMultiplier(0.9, c) - 1.75) < 1e-9,
+              "variant multiplier rises linearly from the threshold (1.0) to the max at the floor (0.8)");
         var off = new Config { UnstableZoneStabilityThreshold = 0 }; off.Validate();
         check(Rules.UnstableVariantMultiplier(0, off) == 1, "threshold 0 disables variant scaling");
         var s = ZombieVariantRules.ScaledChances(c, 2.5);
@@ -85,7 +85,7 @@ public static class WeatherRegression
         var stable = new WatchZone(0, 1, 0);
         var full = new WatchZone(0, 2, 0);
         var otherDim = new WatchZone(1, 0, 0);
-        env.Stability = (x, y, z) => x < 96 ? 0.5 : x < 192 ? 0.9 : 0.3;
+        env.Stability = (x, y, z) => x < 96 ? 0.5 : x < 192 ? 0.95 : 0.3;
         for (int i = 0; i < 10; i++) pool.AddPending(new Vec3d(200, 64, 10), 0, false); // zone (2,0): at the zone cap
         var zones = new[] { unstable, stable, full, otherDim };
         int added = director.RunRiftLeak(zones, 110);
@@ -121,8 +121,9 @@ public static class WeatherRegression
         var c = new Config(); c.Validate();
         check(c.StabilizerExtensionDays == 1.5 && c.StabilizerIntoxicationAmount == .9 && c.RainDetectionRangeMultiplier == .75 &&
               c.RainNoiseMultiplier == .5 && c.RainPrecipitationThreshold == .2 && c.TemporalStormDetectionBonus == 16 &&
-              c.TemporalStormWakesDormantAnytime && c.UnstableZoneStabilityThreshold == .85 && c.UnstableZoneMaxVariantMultiplier == 2.5 &&
-              c.UnstableZoneRiftLeakEnabled && c.UnstableZoneRiftLeakThreshold == .7 && c.UnstableZoneRiftLeakZoneCap == 10, "2.2 defaults");
+              c.TemporalStormWakesDormantAnytime && c.UnstableZoneStabilityThreshold == 1.0 && c.UnstableZoneStabilityFloor == .8 && c.UnstableZoneMaxVariantMultiplier == 2.5 &&
+              c.UnstableZoneRiftLeakEnabled && c.UnstableZoneRiftLeakThreshold == .9 && c.UnstableZoneRiftLeakZoneCap == 10 &&
+              c.UnstableZoneRiftLeakPerSunsetCap == 20, "2.2 defaults (instability recalibrated in 2.2.1)");
         var hi = new Config { StabilizerExtensionDays = 99, StabilizerIntoxicationAmount = 5, RainDetectionRangeMultiplier = 5, RainNoiseMultiplier = 5,
             RainPrecipitationThreshold = 5, TemporalStormDetectionBonus = 999, UnstableZoneStabilityThreshold = 9, UnstableZoneMaxVariantMultiplier = 99,
             UnstableZoneRiftLeakThreshold = 9, UnstableZoneRiftLeakZoneCap = 999 };
@@ -133,7 +134,7 @@ public static class WeatherRegression
         lo.Validate();
         check(hi.StabilizerExtensionDays == 7 && hi.StabilizerIntoxicationAmount == 1 && hi.RainDetectionRangeMultiplier == 1 && hi.RainNoiseMultiplier == 1 &&
               hi.RainPrecipitationThreshold == 1 && hi.TemporalStormDetectionBonus == 64 && hi.UnstableZoneStabilityThreshold == 1.5 &&
-              hi.UnstableZoneMaxVariantMultiplier == 10 && hi.UnstableZoneRiftLeakThreshold == 1 && hi.UnstableZoneRiftLeakZoneCap == 100, "2.2 upper bounds");
+              hi.UnstableZoneMaxVariantMultiplier == 10 && hi.UnstableZoneRiftLeakThreshold == 1.5 && hi.UnstableZoneRiftLeakZoneCap == 100, "2.2 upper bounds");
         check(lo.StabilizerExtensionDays == .25 && lo.StabilizerIntoxicationAmount == 0 && lo.RainDetectionRangeMultiplier == .25 && lo.RainNoiseMultiplier == 0 &&
               lo.RainPrecipitationThreshold == .05 && lo.TemporalStormDetectionBonus == 0 && lo.UnstableZoneStabilityThreshold == 0 &&
               lo.UnstableZoneMaxVariantMultiplier == 1 && lo.UnstableZoneRiftLeakThreshold == 0 && lo.UnstableZoneRiftLeakZoneCap == 0, "2.2 lower bounds");

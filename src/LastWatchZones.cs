@@ -263,7 +263,7 @@ public sealed class LastWatchZones : ModSystem, IZombieWorldDirector
                 var data = SnapshotAt(key);
                 string rollClock = TimeSpan.FromHours(core.Settings.ZoneMigrationHour).ToString(@"hh\:mm");
                 return TextCommandResult.Success($"zone {key.X},{key.Z} dimension {key.Dimension}: " +
-                    $"active loaded zombies in this zone {data.ActiveZombies}, dormant this zone {data.Dormant}, global dormant {Population.DormantCount} (storage cap {core.Settings.DormantPopulationCap}), new ambient spawns this zone {data.AmbientAdded}/{core.Settings.ZombiePopDailyAddLimit} this cycle (shared), dormant reactivated today {ReactivatedToday(key)}/{(core.Settings.DormantReactivationPerZonePerDay == 0 ? "unlimited" : core.Settings.DormantReactivationPerZonePerDay.ToString())}, your contribution {AmbientAddedForPlayer(key, player.PlayerUID)}, spawn status: {core.ZoneSpawnStatus(key)}, settlement {data.Settlement}, " +
+                    $"active loaded zombies in this zone {data.ActiveZombies}, dormant this zone {data.Dormant}, global dormant {Population.DormantCount} ({Population.NaturalDormantCount} natural of storage cap {core.Settings.DormantPopulationCap}, {Population.EventSeededCount} from events outside the cap), new ambient spawns this zone {data.AmbientAdded}/{core.Settings.ZombiePopDailyAddLimit} this cycle (shared), dormant reactivated today {ReactivatedToday(key)}/{(core.Settings.DormantReactivationPerZonePerDay == 0 ? "unlimited" : core.Settings.DormantReactivationPerZonePerDay.ToString())}, your contribution {AmbientAddedForPlayer(key, player.PlayerUID)}, spawn status: {core.ZoneSpawnStatus(key)}, settlement {data.Settlement}, " +
                     $"paths {data.Paths}, deaths {data.Deaths}, strongholds {data.Strongholds}, " +
                     $"bells {data.Bells}, burning bonfires {data.BurningBonfires}, live bonfire {data.BonfireStacks} stacks, " +
                     $"sunset-cycle bonfire peak {data.BonfireDayStacks} stacks, next-roll lure {data.BonfireDayRadius} zones. " +
@@ -273,6 +273,10 @@ public sealed class LastWatchZones : ModSystem, IZombieWorldDirector
     public override void Dispose()
     {
         if (sapi == null) return;
+        // Mods are disposed before the engine's final shutdown save; store the
+        // zone records now so a clean stop never loses state since the autosave.
+        try { Save(); }
+        catch (Exception ex) { sapi.Logger.Error("The Last Watch Zombies: shutdown save of zone records failed: " + ex); }
         sapi.Event.SaveGameLoaded -= Load;
         sapi.Event.GameWorldSave -= Save;
         sapi.Event.DidPlaceBlock -= Placed;
@@ -534,15 +538,19 @@ public sealed class LastWatchZones : ModSystem, IZombieWorldDirector
     // Sunset rift leak: +1 dormant normal at the centre chunk of each explored
     // dimension-0 zone whose stability is below UnstableZoneRiftLeakThreshold,
     // while the zone holds fewer than UnstableZoneRiftLeakZoneCap dormant and
-    // the pool is under DormantPopulationCap. Returns the number added.
+    // the pool is under DormantPopulationCap, and at most
+    // UnstableZoneRiftLeakPerSunsetCap zombies leak per sunset in total.
+    // Returns the number added.
     internal int RunRiftLeak(IEnumerable<WatchZone> explored, int seaLevel)
     {
         var c = core.Settings;
-        if (!c.UnstableZoneRiftLeakEnabled || c.UnstableZoneRiftLeakZoneCap <= 0) return 0;
+        if (!c.UnstableZoneRiftLeakEnabled || c.UnstableZoneRiftLeakZoneCap <= 0 ||
+            c.UnstableZoneRiftLeakPerSunsetCap <= 0) return 0;
         int added = 0;
         foreach (var zone in explored)
         {
-            if (Population.DormantCount >= c.DormantPopulationCap) break;
+            if (added >= c.UnstableZoneRiftLeakPerSunsetCap) break;
+            if (Population.NaturalCapReached) break;
             if (zone.Dimension != 0) continue;
             if (ZoneStability(zone, seaLevel) is not double stability || stability >= c.UnstableZoneRiftLeakThreshold) continue;
             if (Population.DormantInZone(zone) >= c.UnstableZoneRiftLeakZoneCap) continue;

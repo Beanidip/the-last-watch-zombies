@@ -41,11 +41,13 @@ bash scripts/refresh-config-files.sh vs-server
 | `BloaterReinforcementDamage` | main | `30` | A | Reinforcement strength a Bloater's real death removes from each reinforced block within BloaterReinforcementRadius (owner/group kept; at 0 strength only the reinforcement is cleared — blocks are never broken). Respects claims, block entities, ProtectReinforcedBlocks and BlockBreakingEnabled. 0 disables. |
 | `BloaterReinforcementRadius` | advanced | `3` | A | Sphere radius (blocks) of the Bloater reinforcement strip. |
 | `ScreamerWindupSeconds` | advanced | `2.0` | A | Seconds a Screamer stands still telegraphing after its scream before the 10 summons arm; killing it during the wind-up cancels them. 0 = instant (pre-2.1). |
-| `UnstableZoneStabilityThreshold` | advanced | `0.85` | A | Temporal stability at a spawn site below which special-variant chances start to rise (0 disables). |
-| `UnstableZoneMaxVariantMultiplier` | main | `2.5` | A | Special-variant chance multiplier at zero stability (linear from 1 at the threshold); normalized if chances exceed 1. Alphas are never rolled. |
+| `UnstableZoneStabilityThreshold` | advanced | `1.0` | A | Temporal stability at a spawn site below which special-variant chances start to rise (0 disables). Vanilla drains player stability below 1.0. |
+| `UnstableZoneStabilityFloor` | advanced | `0.8` | A | Stability at which instability is complete (the full multiplier applies). Vanilla surface ground never drops below 0.8 outside storms. Ignored (treated as 0) if not below the threshold. |
+| `UnstableZoneMaxVariantMultiplier` | main | `2.5` | A | Special-variant chance multiplier at the stability floor (linear from 1 at the threshold); normalized if chances exceed 1. Alphas are never rolled. |
 | `UnstableZoneRiftLeakEnabled` | main | `true` | A | Each sunset, explored dimension-0 zones with centre stability below UnstableZoneRiftLeakThreshold gain one dormant zombie (zone and global caps apply). |
-| `UnstableZoneRiftLeakThreshold` | advanced | `0.7` | A | Zone-centre stability below which the sunset rift leak applies (cached per zone, never sampled during storms). |
+| `UnstableZoneRiftLeakThreshold` | advanced | `0.9` | A | Zone-centre stability below which the sunset rift leak applies (cached per zone, never sampled during storms). |
 | `UnstableZoneRiftLeakZoneCap` | advanced | `10` | A | A zone stops receiving rift-leak zombies once it holds this many dormant zombies. |
+| `UnstableZoneRiftLeakPerSunsetCap` | advanced | `20` | A | Most rift-leak zombies added across the whole world per sunset (0 = none). |
 
 ## Spawning, light and time
 

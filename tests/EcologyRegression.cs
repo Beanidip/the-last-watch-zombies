@@ -12,8 +12,16 @@ using Vintagestory.GameContent;
 public sealed class FakeReinforcement : IReinforcementAccess
 {
     readonly Dictionary<(int, int, int), BlockReinforcement> data = new();
-    public void Put(int x, int y, int z, int strength, string owner, int group) =>
-        data[(x, y, z)] = new BlockReinforcement { Strength = strength, PlayerUID = owner, LastPlayername = owner, GroupUid = group };
+    public void Put(int x, int y, int z, int strength, string owner, int group, bool locked = false) =>
+        data[(x, y, z)] = new BlockReinforcement { Strength = strength, PlayerUID = owner, LastPlayername = owner, GroupUid = group,
+            Locked = locked, LockedByItemCode = locked ? "game:padlock-iron" : null };
+    public bool Locked(int x, int y, int z) => data.TryGetValue((x, y, z), out var r) && r.Locked && r.LockedByItemCode != null;
+    public void Consume(BlockPos p, int amount)
+    {
+        var r = data[(p.X, p.Y, p.Z)];
+        r.Strength -= amount;
+        if (r.Strength <= 0) data.Remove((p.X, p.Y, p.Z));
+    }
     public int Strength(int x, int y, int z) => data.TryGetValue((x, y, z), out var r) ? r.Strength : 0;
     public string Owner(int x, int y, int z) => data.TryGetValue((x, y, z), out var r) ? r.PlayerUID : null;
     public int Group(int x, int y, int z) => data.TryGetValue((x, y, z), out var r) ? r.GroupUid : -1;
@@ -303,12 +311,14 @@ public static class EcologyRegression
     {
         var store = new FakeReinforcement();
         var pos = new BlockPos(0, 0, 0, 0);
-        check(ReinforcementWear.Wear(store, pos, 5, _ => null) == ReinforcementWear.Result.NotReinforced, "unreinforced block reported as such");
+        check(ReinforcementWear.Wear(store, pos, 5) == ReinforcementWear.Result.NotReinforced, "unreinforced block reported as such");
         store.Put(0, 0, 0, 3, "x", 0);
-        check(ReinforcementWear.Wear(store, pos, 5, _ => null) == ReinforcementWear.Result.Cleared && !store.IsReinforced(pos),
+        check(ReinforcementWear.Wear(store, pos, 5) == ReinforcementWear.Result.Cleared && !store.IsReinforced(pos),
               "damage at or above strength clears without needing the owner");
-        store.Put(0, 0, 0, 30, "x", 0);
-        check(ReinforcementWear.Wear(store, pos, 5, _ => null) == ReinforcementWear.Result.OwnerUnknown && store.Strength(0, 0, 0) == 30,
-              "partial wear with unknown owner changes nothing");
+        store.Put(0, 0, 0, 30, "offline-owner", 4, locked: true);
+        check(ReinforcementWear.Wear(store, pos, 5) == ReinforcementWear.Result.Reduced && store.Strength(0, 0, 0) == 25 &&
+              store.Owner(0, 0, 0) == "offline-owner" && store.Group(0, 0, 0) == 4,
+              "2.2.1: partial wear keeps the owner and group in place, even for an owner who never logs in");
+        check(store.Locked(0, 0, 0), "2.2.1: partial wear keeps the padlock");
     }
 }
