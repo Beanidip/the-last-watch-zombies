@@ -16,9 +16,9 @@
 | Current development branch | `feature/2.2.2-zombie-model`. Use `feature/<topic>` or `fix/<issue#>-<slug>` branches for code changes |
 | Pristine baseline | commit `b1f4675` on branch **`baseline/v2.0.9`** (never move/rebase it). Tree is byte-identical to `TheLastWatchZombies_Source_v2.0.9_Stable.zip` (SHA-256 `8c43186eb50a11f65ef7620f56a744259054bef74c7e51f985b5facc5b6ad062`). Parent `11b5b30` is the owner's GitHub "Initial commit" (LICENSE only) |
 | Tag `v2.0.9` | **Not on GitHub yet.** The cloud agent session's proxy blocks tag pushes. Owner: run the command below once |
-| Last completed task | 2.2.2: new shared zombie model converted from the owner's `traderzombie_bundle.zip` (`scripts/build-zombie-model.py`: re-faced to +X, centred, relative keyframes, corpse on the ground, new UV atlas, painted per-type textures, black Alpha), old per-type shapes/textures and runtime tint removed, siege strikes on reinforced blocks play the block's break sound |
+| Last completed task | 2.2.2: new shared zombie model converted from the owner's `traderzombie_bundle.zip` (`scripts/build-zombie-model.py`: re-faced to +X, centred, relative keyframes, reshaped after owner feedback to match the concept art: hunched, big tilted head, uneven arms, legs apart, chunky 128×128 muddy textures; corpse on the ground, new UV atlas, black Alpha), old per-type shapes/textures and runtime tint removed, siege strikes on reinforced blocks play the block's break sound |
 | Build status | ✅ Release build 0 warnings / 0 errors (local Linux + GitHub Actions) |
-| Test status | ✅ 2259/2259 regression assertions locally on 2.2.2 (CI: see the branch's latest Actions run). ✅ Headless 1.22.7 dedicated server with the 2.2.2 ZIP: mod loads, every zombie type spawns via `/entity spawnat`, clean save/stop, 0 exceptions (kill/corpse path not exercised there). ❌ 2.1/2.2/2.2.1/2.2.2 features not yet tested in a game client (new model never seen rendered) |
+| Test status | ✅ 2256/2256 regression assertions locally on 2.2.2 (reworked model) (CI: see the branch's latest Actions run). ✅ Headless 1.22.7 dedicated server with the 2.2.2 ZIP: mod loads, every zombie type spawns via `/entity spawnat`, clean save/stop, 0 exceptions (kill/corpse path not exercised there). ❌ 2.1/2.2/2.2.1/2.2.2 features not yet tested in a game client (new model never seen rendered) |
 | Open known issues | `docs/KNOWN_ISSUES.md`: #17–#26 fixed in 2.2.1; open: #1 smoke test, #2/#8 zombieween cure loss, #11 horde restart, #12-scale growth, #13 late-join horde, #27 remaining review findings (sneak flicker, attack LOS at open doors, knockback key, hard-coded item IDs, bonfire unload, worldgen stakes, pathfinding bursts, …) |
 | Immediate next steps | Owner playtest of 2.2.1/2.2.2 (`docs/PLAYTEST_1_NEW_CHANGES.md` §4A, §4B — the model needs eyes in a client); owner hasn't confirmed Rot Concentrate 1/slot; zone pins (2.3) waiting on 4 owner answers (Safe scope, Safe storage, two-step migration, feed timing; recommended A for all) — branch from `feature/2.2.2-zombie-model`; remaining review items (#27); merge order `fix/2.0.10-stability` → `main` → 2.1 → 2.2 → 2.2.1 → 2.2.2 (**on hold** until the owner says so) |
 | Issue backlog | #1 build smoke test · #2 population tests · #3 migration tests + vacuous check · #4 spawning verification · #5 AI perf · #6 infection/cure feasibility · #7 siege/ghost strongholds · #8 zombieween cure loss/growth · #9 stress tests · #10 docs/config review · #11 horde restart · #12 unreachable bait · #13 late-join horde (design) |
@@ -109,8 +109,10 @@ python3 scripts/gen-config-doc.py config-dump > docs/CONFIGURATION.md
   are prey (`IsHumanoidPrey`), so nothing may be named that.
 - `scripts/build-zombie-model.py SOURCE.json` converts the bundle shape
   (−Z→+X, centred, relative keyframes, offsets un-rotated, corpse override
-  −6.3 so it lies on the ground, beard nudged off the face, shelf-packed
-  64×64 UVs) and always repaints the six 256×256 textures. Rerun without a
+  −7.6 so it lies on the ground, shelf-packed 64×64 UVs), then `reshape`
+  replaces every part's size and rest pose from `GEOMETRY`, `retune_death`
+  sets the die frame from `DEATH_POSE`, `add_details` adds `DETAILS`, and it
+  always repaints the six 128×128 textures. Rerun without a
   source to repaint only. The source bundle itself is not in the repo.
 - Vanilla `BreakBlock` already plays the break sound on full breaks; added
   `SiegeSounds` for strikes that only wear reinforcement.
@@ -135,6 +137,22 @@ python3 scripts/gen-config-doc.py config-dump > docs/CONFIGURATION.md
   Server smoke test re-run on the 72-part ZIP: loads, spawns all types, 0
   exceptions (`/entity cmd e[type=..] kill` gave no output with no players
   online, so corpses are still unexercised on the server).
+- Owner compared a "photo" render with the concept and asked "how do these
+  look different?"; I listed 13 differences (small upright head, no hunch,
+  symmetric arms, thin legs together, toy-like claws, narrow beard, short
+  apron, cartoon eyes, bone boxes reading as stripes, sticker-like knee
+  patches, big orange pads, speckled high-res paint, clean colours). Owner:
+  "Rework the model". The build script now reshapes every source part from a
+  `GEOMETRY` table (big head tilted 9°/9°, torso hunched 16°, left arm out,
+  right arm across the belly, legs apart), keeps only chunky extras (hands,
+  shoes, 4 beard strands, 2 apron flaps; 25 parts), and paints at 2 px per UV
+  unit (128×128) with a muddier palette; skull and rips are shading only.
+  `DEATH_POSE` cancels the hunch and raised arms at the die frame and the
+  corpse drop is −7.6, so the body lies flat (lowest corner +0.05 units).
+  Tests now sample poses from each part's real size; checks: 20–40 parts,
+  head at least 85% of torso width, 128×128 PNGs. Tests 2259 → 2256 (the
+  long 72-part detail list shrank). Server smoke test on the reworked ZIP:
+  loads, every type spawns, 0 exceptions. Client rendering still unseen.
 
 ### 2026-12-16 — 2.2.1 release blockers (Claude Code, cloud)
 

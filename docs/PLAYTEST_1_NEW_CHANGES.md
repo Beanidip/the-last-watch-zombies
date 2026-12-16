@@ -401,11 +401,13 @@ in a game client. If anything here looks wrong, a screenshot helps most.
 ### 4B.1 Each type looks right
 - [ ] `/zombiespawn` each type (`normal`, `alpha`, `grabber`, `hive`, `screamer`,
       `bloater`) and look at them in daylight. **Expect:** the same ragged
-      pale zombie as the concept art in the bundle: big staring eyes, open mouth
-      with yellow teeth, skull bone showing at the brow, cheeks, jaw and
-      temple, balding scalp with stringy hair, long grey beard, clawed hands,
-      no hat, bare knees and shin bones through torn trousers, striped sleeves, leather shoulder pads, dirty apron, torn dark
-      trousers, pale shoes. Colours: normal grey-green, Grabber cool green,
+      zombie as the concept art in the bundle: hunched, with a big head tilted
+      forward and to one side, deep dark eye sockets with cloudy eyes, a wide
+      gaping mouth with gappy yellow teeth, a long shaggy grey beard, the left
+      arm reaching out and the right bent across the belly, big pale hands,
+      no hat, striped sleeves, leather shoulder pads, a long dirty apron with
+      a ragged split hem, dark trousers with grey rips, legs set apart, pale
+      shoes. Colours: normal grey-green, Grabber cool green,
       Hive straw yellow, Screamer mauve, Bloater olive, Alpha near-black with
       glowing red eyes. No purple/black "missing texture" squares.
 - [ ] The creative-inventory spawn eggs (creature items) show the matching colour.

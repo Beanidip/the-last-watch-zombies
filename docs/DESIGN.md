@@ -217,10 +217,13 @@ not consumed).
 **Model (2.2.2):** all six types share one model,
 `shapes/entity/zombie.json` (texture code `zombie`, 64×64 UV atlas, animations
 `idle`, `walk`, `attack`, `die`, facing +X like every vanilla entity), and differ
-only by texture `textures/entity/zombie-<type>.png` (256×256). Both are produced
+only by texture `textures/entity/zombie-<type>.png` (128×128). Both are produced
 by `scripts/build-zombie-model.py`, which converts the source shape from
-`traderzombie_bundle.zip` (re-facing −Z → +X, centring, relative keyframes) and
-paints the textures procedurally. There is no runtime tint any more.
+`traderzombie_bundle.zip` (re-facing −Z → +X, centring, relative keyframes),
+rebuilds every part's size and rest pose from its `GEOMETRY` table (hunched,
+big tilted head, uneven arms, legs apart; the `die` frame cancels that pose so
+the corpse lies flat), adds a few chunky child boxes (hands, shoes, beard
+strands, apron hem) and paints the textures procedurally. There is no runtime tint any more.
 
 **Abilities** (checked every 0.5 s, only with a valid target in the same dimension):
 
@@ -971,7 +974,7 @@ for `/zombieconfig`: **Appendix B**.
 |---|---|
 | Entities | `entities/{zombie,alphazombie,grabber,hivezombie,screamer,bloater,zombiebees}.json` (Appendix D) |
 | Entity shape | `shapes/entity/zombie.json` (one shared humanoid model; regenerate with `scripts/build-zombie-model.py`) |
-| Entity textures | `textures/entity/zombie-{normal,alpha,grabber,hive,screamer,bloater}.png` (256×256, painted by the same script) |
+| Entity textures | `textures/entity/zombie-{normal,alpha,grabber,hive,screamer,bloater}.png` (128×128, painted by the same script) |
 | Blocks | `blocktypes/{stronghold, strongholdiron, strongholdwood, watchtowerbell, pitbonfire, pitbonfireloaded, pitbonfirelit}.json` (Appendix C) |
 | Block shapes / textures | `shapes/block/{strongholdcrate, watchtowerbell}.json`, `shapes/block/pitbonfire/{empty,loaded,burning}.json`; `textures/block/{stronghold, watchtowerbell}.png`, `textures/block/pitbonfire/{ash,char,embers,woodend,woodside}.png` |
 | Items | `itemtypes/{rotconcentrate, mycobiotic, mycobioticcure, rotcoveredtunic, creature}.json` (creature = creative spawn eggs for all six variants) |

@@ -60,17 +60,26 @@ public static class ZombieModelRegression
                 foreach (var el in kf.Elements.Keys)
                     check(names.Contains(el), $"zombie model: {a.Code} keyframe element {el} exists");
 
-        // ---- 2.2.2 detail pass: extra geometry, and no hat (owner request)
+        // ---- 2.2.2 rework toward the concept art: no hat (owner request), big
+        // hands and shoes, a shaggy beard and a ragged split apron hem
         check(!names.Any(n => n.Contains("Hat", StringComparison.Ordinal)), "zombie model: no hat");
-        foreach (var part in new[] { "BrowRidge", "Nose", "LeftEar", "RightEar", "HairTuft1", "BeardStrand1", "LeftCollar",
-                                     "ApronPocket", "ApronFlap1", "Belt", "LeftSleeveCuff", "LeftHand", "RightFinger2",
-                                     "LeftThumb", "LeftShoe", "RightShoeToe", "LeftCheekbone", "Jawbone",
-                                     "UpperTeeth", "SkullPatch1", "LeftKneeCap", "RightShinBone", "LeftTrouserCuff", "RightBootWrap" })
+        foreach (var part in new[] { "LeftHand", "RightHand", "LeftShoe", "RightShoe", "BeardStrand1", "BeardStrand4",
+                                     "ApronFlap1", "ApronFlap2" })
             check(names.Contains(part), $"zombie model: detail part {part} present");
         var allEls = new List<ShapeElement>();
         void All(ShapeElement[] els) { foreach (var e in els ?? Array.Empty<ShapeElement>()) { allEls.Add(e); All(e.Children); } }
         All(shape.Elements);
-        check(allEls.Count >= 45, $"zombie model: detailed model has {allEls.Count} parts (>= 45)");
+        check(allEls.Count >= 20 && allEls.Count <= 40, $"zombie model: {allEls.Count} parts (20-40: chunky like the concept, not toy-like)");
+        // Size of a part in blocks, so the pose checks below sample real points
+        // (face centre, hand tip, ...) whatever the proportions.
+        double[] Sz(string name)
+        {
+            var e = allEls.First(x => x.Name == name);
+            return new[] { (e.To[0] - e.From[0]) / 16, (e.To[1] - e.From[1]) / 16, (e.To[2] - e.From[2]) / 16 };
+        }
+        var head0 = allEls.First(x => x.Name == "Head");
+        double headWidth = (head0.To[2] - head0.From[2]) / 16, torsoWidth = Sz("UpperTorso")[2];
+        check(headWidth >= 0.85 * torsoWidth, $"zombie model: big head like the concept ({headWidth * 16:0.0} vs torso {torsoWidth * 16:0.0} units)");
 
         // ---- UVs inside the atlas, every face uses the one texture key
         var raw = JObject.Parse(json);
@@ -140,25 +149,28 @@ public static class ZombieModelRegression
         Frames("idle");
         var head = animator.GetPosebyName("Head");
         var torso = animator.GetPosebyName("UpperTorso");
-        var headCentre = At(head, 2.5 / 16, 2.75 / 16, 2.5 / 16);
-        var beard = At(animator.GetPosebyName("Beard"), 0.5 / 16, 2.5 / 16, 2 / 16);
-        var apron = At(animator.GetPosebyName("Apron"), 0.25 / 16, 4.5 / 16, 2.5 / 16);
-        var chest = At(torso, 2.25 / 16, 3.75 / 16, 2.75 / 16);
-        var face = At(head, 5.0 / 16, 2.75 / 16, 2.5 / 16);           // centre of the painted face (east side)
-        var backOfHead = At(head, 0, 2.75 / 16, 2.5 / 16);
+        var hs = Sz("Head"); var bs = Sz("Beard"); var aps = Sz("Apron"); var ts = Sz("UpperTorso");
+        var headCentre = At(head, hs[0] / 2, hs[1] / 2, hs[2] / 2);
+        var beard = At(animator.GetPosebyName("Beard"), bs[0], bs[1] / 2, bs[2] / 2);
+        var apron = At(animator.GetPosebyName("Apron"), aps[0], aps[1] * 0.75, aps[2] / 2);
+        var chest = At(torso, ts[0] / 2, ts[1] / 2, ts[2] / 2);
+        var face = At(head, hs[0], hs[1] / 2, hs[2] / 2);             // centre of the painted face (east side)
+        var backOfHead = At(head, 0, hs[1] / 2, hs[2] / 2);
         check(face.X > backOfHead.X + 0.25, $"facing: the face points forward (+X) ({face.X:0.00} > {backOfHead.X:0.00})");
         check(beard.X > backOfHead.X + 0.15 && beard.X > chest.X + 0.1, $"facing: the beard hangs in front of the head and chest (+X) (beard {beard.X:0.00}, back of head {backOfHead.X:0.00}, chest {chest.X:0.00})");
         check(apron.X > chest.X + 0.1, "facing: the apron is on the front of the torso (+X)");
         check(Math.Abs(headCentre.Z - 0.5) < 0.1 && Math.Abs(chest.Z - 0.5) < 0.12, "model is centred on the hitbox (z = 0.5 block)");
         foreach (var arm in new[] { "Left", "Right" })
         {
-            var shoulder = At(animator.GetPosebyName(arm + "UpperArm"), 1.25 / 16, 5.75 / 16, 1.25 / 16);
-            var hand = At(animator.GetPosebyName(arm + "LowerArm"), 1.15 / 16, 0, 1.15 / 16);
+            var us = Sz(arm + "UpperArm"); var ls = Sz(arm + "LowerArm");
+            var shoulder = At(animator.GetPosebyName(arm + "UpperArm"), us[0] / 2, us[1], us[2] / 2);
+            var hand = At(animator.GetPosebyName(arm + "LowerArm"), ls[0] / 2, 0, ls[2] / 2);
             check(hand.X > shoulder.X + 0.2, $"facing: the {arm.ToLower()} arm reaches forward (+X)");
             check(hand.Y > 0.6 && hand.Y < shoulder.Y + 0.1, $"{arm} arm is held out, not raised over the head");
         }
-        var foot = At(animator.GetPosebyName("LeftLowerLeg"), 1.35 / 16, 0, 1.15 / 16);
-        check(Math.Abs(foot.Y) < 0.05, "feet stand on the ground (y = 0)");
+        var lls = Sz("LeftLowerLeg");
+        var foot = At(animator.GetPosebyName("LeftLowerLeg"), lls[0] / 2, 0, lls[2] / 2);
+        check(Math.Abs(foot.Y) < 0.08, $"feet stand on the ground (y = {foot.Y:0.000})");
         double LowestCorner()
         {
             double low = double.MaxValue;
@@ -177,24 +189,24 @@ public static class ZombieModelRegression
 
         Frames("idle", "walk");
         Frames("idle", "walk", "attack");
-        var hit = At(animator.GetPosebyName("LeftLowerArm"), 1.15 / 16, 0, 1.15 / 16);
+        var hit = At(animator.GetPosebyName("LeftLowerArm"), Sz("LeftLowerArm")[0] / 2, 0, Sz("LeftLowerArm")[2] / 2);
         check(hit.X > 0.6, "attack swings the arms in front of the zombie");
         Frames("die");
-        var lying = At(animator.GetPosebyName("Head"), 2.5 / 16, 2.75 / 16, 2.5 / 16);
+        var lying = At(animator.GetPosebyName("Head"), hs[0] / 2, hs[1] / 2, hs[2] / 2);
         check(lying.Y < 0.6, $"die animation lays the body down (head at y {lying.Y:0.00})");
         var deadLow = LowestCorner();
         check(deadLow > -0.12, $"die animation: the corpse lies on the ground, not sunk into it (lowest point {deadLow:0.000})");
         check(animError == null, "zombie model: idle/walk/attack/die run in the engine animator (" + animError?.Message + ")");
         check(finite, "zombie model: every animated pose matrix is finite");
 
-        // ---- textures: one per variant, opaque, 256x256 (2D art at 4 px per UV unit)
+        // ---- textures: one per variant, opaque, 128x128 (chunky 2 px per UV unit, like the concept)
         foreach (var v in new[] { "normal", "alpha", "grabber", "hive", "screamer", "bloater" })
         {
             var bytes = File.ReadAllBytes(Path.Combine(assets, $"seventhnightzombies/textures/entity/zombie-{v}.png"));
             bool png = bytes.Length > 24 && bytes[1] == 'P' && bytes[2] == 'N' && bytes[3] == 'G';
             int w = (bytes[16] << 24) | (bytes[17] << 16) | (bytes[18] << 8) | bytes[19];
             int h = (bytes[20] << 24) | (bytes[21] << 16) | (bytes[22] << 8) | bytes[23];
-            check(png && w == 256 && h == 256, $"zombie-{v}.png is a 256x256 PNG");
+            check(png && w == 128 && h == 128, $"zombie-{v}.png is a 128x128 PNG");
         }
 
         // ---- audible siege damage

@@ -23,10 +23,11 @@ Conversion (why each step exists):
     converted to offsets from the rest pose.
   * Rotations are re-expressed for the rotated model exactly (matrix
     conjugation and decomposition in the engine's RotateByXYZ order).
-  * The source's cap is dropped (owner request) and ~40 small detail boxes are
-    added as children of the animated parts (see DETAILS).
+  * The source's cap is dropped (owner request). Proportions and the standing
+    pose are re-authored to follow the concept art (see GEOMETRY), and a few
+    child boxes add hands, shoes, a split apron hem and a shaggy beard edge.
   * UVs are re-laid out without overlaps (left and right limbs get their own
-    space) and the texture is painted at 4 pixels per UV unit.
+    space) and the texture is painted at 2 pixels per UV unit.
 """
 import copy, json, math, sys, zlib
 from pathlib import Path
@@ -39,12 +40,12 @@ SHAPE_OUT = ROOT / "assets/seventhnightzombies/shapes/entity/zombie.json"
 TEX_DIR = ROOT / "assets/seventhnightzombies/textures/entity"
 TEX_KEY = "zombie"
 ATLAS = 64          # UV units (shape textureWidth/Height)
-PX = 4              # painted pixels per UV unit (256x256 PNG)
+PX = 2              # painted pixels per UV unit (128x128 PNG): chunky, like the concept art
 RENAME = {}
 DROP = {"TraderHat"}   # owner asked for no hat: the source's cap is left out
 # The source drops the corpse 9.5 units, which sinks it ~0.2 block into the
-# ground once the drop is applied correctly; 6.3 rests it on the surface.
-OFFSET_OVERRIDE = {("die", "LowerTorso", 20): [0.0, -6.3, 0.0]}
+# ground once the drop is applied correctly; 7.6 rests the reshaped body on it.
+OFFSET_OVERRIDE = {("die", "LowerTorso", 20): [0.0, -7.6, 0.0]}
 
 # ---------------------------------------------------------------- rotation maths
 def rot_xyz(ax, ay, az):
@@ -118,12 +119,6 @@ def convert_shape(src):
         e["children"] = [conv_el(c, child_offset) for c in e.get("children", []) if c["name"] not in DROP]
         if not e["children"]:
             del e["children"]
-        # Show the whole face, as in the concept art: the beard hangs from the
-        # chin instead of covering the mouth.
-        dy = {"Beard": -1.0}.get(name, 0.0)
-        if dy:
-            for key in ("from", "to", "rotationOrigin"):
-                e[key][1] = round(e[key][1] + dy, 4)
         return e
 
     out = {
@@ -168,14 +163,79 @@ def convert_shape(src):
         out["animations"].append(na)
     return out
 
-# ---------------------------------------------------------------- extra geometry
-# The source model is a dozen plain boxes. These small child boxes add the
-# shapes the concept art shows (brow, nose, ears, skull showing through the
-# skin, wisps of hair, beard strands, collar, apron straps, pocket
-# and ragged hem, belt, sleeve cuffs, chunky hands with clawed fingers, shoes).
-# Coordinates are in the parent's local frame (relative to its "from"); the
-# model faces +X. They are children, so every animation moves them with their
-# parent; none needs keyframes of its own.
+# ---------------------------------------------------------------- model geometry
+# The source shape supplies the element names, hierarchy and animations; its
+# proportions and pose are replaced here so the model matches the concept art
+# (owner feedback): a big head tilted forward and to one side, a hunched torso,
+# uneven arms (left reaching out, right bent across the belly), thick legs set
+# apart, a long apron and a wide, shaggy beard. All values are in the parent's
+# local frame (relative to the parent's "from"); the model faces +X.
+# rot = (rotationX, rotationY, rotationZ), applied by the engine as Rx*Ry*Rz.
+# Keyframes stay the source's offsets from the rest pose, so walking, attacking
+# and dying move the reshaped limbs the same way.
+GEOMETRY = {
+    "LowerTorso":      ([5.75, 11.5, 5.0], [10.25, 15.5, 11.0], [8.0, 11.5, 8.0], (0, 0, 0)),
+    "UpperTorso":      ([-0.25, 4.0, -0.5], [4.75, 12.0, 6.5], [2.25, 4.0, 3.0], (0, 0, -16)),
+    "Head":            ([-0.6, 7.6, 0.25], [5.9, 15.1, 6.75], [2.25, 7.8, 3.5], (9, 0, 9)),
+    "Beard":           ([6.1, -5.4, 0.75], [7.1, 1.0, 5.75], [6.6, 1.0, 3.25], (0, 0, 7)),
+    "Apron":           ([4.9, -9.5, 0.4], [5.5, 5.5, 6.6], [5.2, 5.5, 3.5], (0, 0, 9)),
+    "LeftUpperArm":    ([1.1, 5.0, 6.5], [3.9, 11.5, 9.3], [2.5, 10.8, 7.9], (0, -14, 90)),
+    "LeftLowerArm":    ([0.0, -6.0, 0.0], [2.8, 0.0, 2.8], [1.4, 0.0, 1.4], (0, 0, 6)),
+    "LeftShoulderPad": ([-0.3, 4.7, -0.3], [3.1, 6.8, 3.1], None, (0, 0, 0)),
+    "RightUpperArm":   ([1.1, 5.0, -2.8], [3.9, 11.5, 0.0], [2.5, 10.8, -1.4], (0, 8, 50)),
+    "RightLowerArm":   ([0.0, -6.0, 0.0], [2.8, 0.0, 2.8], [1.4, 0.0, 1.4], (0, -50, 42)),
+    "RightShoulderPad":([-0.3, 4.7, -0.3], [3.1, 6.8, 3.1], None, (0, 0, 0)),
+    "LeftUpperLeg":    ([0.85, -5.75, 3.1], [3.65, 0.0, 5.9], [2.25, 0.0, 4.5], (-5, 0, 5)),
+    "LeftLowerLeg":    ([0.0, -5.75, 0.0], [2.8, 0.0, 2.8], [1.4, 0.0, 1.4], (5, 0, -5)),
+    "RightUpperLeg":   ([0.85, -5.75, 0.1], [3.65, 0.0, 2.9], [2.25, 0.0, 1.5], (5, 0, -3)),
+    "RightLowerLeg":   ([0.0, -5.75, 0.0], [2.8, 0.0, 2.8], [1.4, 0.0, 1.4], (-5, 0, 3)),
+}
+
+def reshape(shape):
+    seen = set()
+    for e in walk(shape["elements"]):
+        g = GEOMETRY.get(e["name"])
+        if g is None:
+            raise SystemExit(f"no geometry for source element {e['name']}")
+        f, t, origin, rot = g
+        e["from"], e["to"] = [float(v) for v in f], [float(v) for v in t]
+        e["rotationOrigin"] = [float(v) for v in (origin or [(a + b) / 2 for a, b in zip(f, t)])]
+        for k in ("rotationX", "rotationY", "rotationZ"):
+            e.pop(k, None)
+        for k, v in zip(("rotationX", "rotationY", "rotationZ"), rot):
+            if v: e[k] = float(v)
+        seen.add(e["name"])
+    missing = set(GEOMETRY) - seen
+    if missing:
+        raise SystemExit(f"source shape lacks {sorted(missing)}")
+    return retune_death(shape)
+
+# Keyframes are offsets from the rest pose. The new hunch, head tilt and raised
+# arms would otherwise carry into the corpse and push it into the ground, so the
+# final death frame cancels them: the body lies flat with the arms flung back.
+# (rotationX, rotationY, rotationZ) added on top of the rest pose at that frame.
+DEATH_POSE = {
+    "UpperTorso":    (0, 0, 16),
+    "Head":          (21, 0, -9),
+    "Beard":         (0, 0, -7),
+    "Apron":         (0, 0, -9),
+    "LeftUpperArm":  (-15, 14, -90),
+    "LeftLowerArm":  (0, 0, -6),
+    "RightUpperArm": (15, -8, -50),
+    "RightLowerArm": (0, 50, -42),
+}
+
+def retune_death(shape):
+    die = next(a for a in shape["animations"] if a["code"] == "die")
+    first, last = die["keyframes"][0], die["keyframes"][-1]
+    for name, (rx, ry, rz) in DEATH_POSE.items():
+        last["elements"].setdefault(name, {}).update(rotationX=float(rx), rotationY=float(ry), rotationZ=float(rz))
+        first["elements"].setdefault(name, {}).update(rotationX=0.0, rotationY=0.0, rotationZ=0.0)
+    return shape
+
+# A few extra child boxes where the concept art has them: big pale hands,
+# chunky shoes, a ragged split apron hem and a shaggy beard edge. Children move
+# with their animated parent, so they need no keyframes.
 def _box(name, f, t, rot=None, origin=None):
     e = {"name": name, "from": [float(v) for v in f], "to": [float(v) for v in t],
          "faces": {k: {"texture": "#" + TEX_KEY, "uv": [0, 0, 0, 0]}
@@ -187,67 +247,20 @@ def _box(name, f, t, rot=None, origin=None):
     return e
 
 DETAILS = {
-    "Head": [
-        _box("BrowRidge", [4.95, 3.95, 0.4], [5.4, 4.4, 4.6]),
-        _box("Nose", [5.0, 2.0, 2.15], [5.5, 2.9, 2.85], rot=(0, 0, -8), origin=[5.0, 2.9, 2.5]),
-        _box("LeftEar", [2.0, 2.0, -0.3], [3.0, 3.3, 0.0]),
-        _box("RightEar", [2.0, 2.0, 5.0], [3.0, 3.3, 5.3]),
-        # skull showing through torn skin: cheekbones, jaw, a row of teeth, bare bone on temple and crown
-        _box("LeftCheekbone", [4.85, 1.8, 0.3], [5.5, 2.3, 1.75], rot=(0, 0, -6), origin=[5.0, 2.05, 1.0]),
-        _box("RightCheekbone", [4.85, 1.8, 3.25], [5.5, 2.3, 4.7], rot=(0, 0, -6), origin=[5.0, 2.05, 4.0]),
-        _box("UpperTeeth", [4.95, 1.45, 1.35], [5.3, 1.8, 3.65]),
-        _box("Jawbone", [4.6, 0.1, 1.0], [5.4, 0.7, 4.0], rot=(0, 0, -10), origin=[4.6, 0.7, 2.5]),
-        _box("SkullPatch1", [0.7, 3.0, -0.2], [2.7, 4.7, 0.0]),
-        _box("SkullPatch2", [0.9, 5.5, 2.7], [2.5, 5.75, 4.3]),
-        _box("SkullPatch3", [3.2, 3.4, 4.95], [4.4, 4.6, 5.15]),
-        _box("HairTuft1", [0.6, 5.5, 0.7], [2.2, 5.9, 1.9], rot=(0, 15, 0)),
-        _box("HairTuft2", [2.6, 5.5, 2.9], [3.9, 5.8, 4.4], rot=(0, -20, 0)),
-        _box("HairTuft3", [-0.15, 3.6, 0.8], [0.25, 5.5, 4.2]),
-    ],
     "Beard": [
-        _box("BeardStrand1", [0.1, -1.2, 0.3], [0.8, 0.0, 1.1], rot=(0, 0, 6), origin=[0.45, 0.0, 0.7]),
-        _box("BeardStrand2", [0.15, -0.7, 1.4], [0.85, 0.0, 2.2]),
-        _box("BeardStrand3", [0.1, -1.6, 2.4], [0.8, 0.0, 3.1], rot=(0, 0, -5), origin=[0.45, 0.0, 2.75]),
-        _box("BeardStrand4", [0.15, -0.9, 3.3], [0.8, 0.0, 3.9]),
-    ],
-    "UpperTorso": [
-        _box("LeftCollar", [4.3, 6.7, 0.5], [4.85, 7.6, 1.9], rot=(-12, 0, 0)),
-        _box("RightCollar", [4.3, 6.7, 3.6], [4.85, 7.6, 5.0], rot=(12, 0, 0)),
-        _box("LeftApronStrap", [4.45, 4.3, 1.0], [4.8, 7.5, 1.5]),
-        _box("RightApronStrap", [4.45, 4.3, 4.0], [4.8, 7.5, 4.5]),
+        _box("BeardStrand1", [0.0, -1.6, 0.0], [0.9, 0.0, 1.3], rot=(0, 0, 5), origin=[0.45, 0.0, 0.65]),
+        _box("BeardStrand2", [0.1, -2.4, 1.4], [1.0, 0.0, 2.7]),
+        _box("BeardStrand3", [0.0, -1.2, 2.8], [0.9, 0.0, 4.0]),
+        _box("BeardStrand4", [0.1, -2.0, 4.1], [1.0, 0.0, 5.5], rot=(0, 0, -4), origin=[0.55, 0.0, 4.8]),
     ],
     "Apron": [
-        _box("ApronPocket", [0.45, 2.4, 1.0], [0.8, 4.2, 4.0]),
-        _box("ApronFlap1", [0.0, -1.0, 0.2], [0.5, 0.0, 1.5], rot=(0, 0, 4), origin=[0.25, 0.0, 0.85]),
-        _box("ApronFlap2", [0.0, -0.6, 2.2], [0.5, 0.0, 3.2]),
-        _box("ApronFlap3", [0.0, -1.4, 3.7], [0.5, 0.0, 4.8], rot=(0, 0, -5), origin=[0.25, 0.0, 4.25]),
-    ],
-    "LowerTorso": [
-        _box("Belt", [-0.15, 3.0, -0.15], [4.15, 3.8, 5.15]),
+        _box("ApronFlap1", [0.0, -1.8, 0.0], [0.6, 0.0, 2.6], rot=(-6, 0, 0), origin=[0.3, 0.0, 1.3]),
+        _box("ApronFlap2", [0.0, -1.1, 3.4], [0.6, 0.0, 6.2], rot=(5, 0, 0), origin=[0.3, 0.0, 4.8]),
     ],
 }
 for side in ("Left", "Right"):
-    DETAILS[side + "UpperArm"] = [_box(side + "SleeveCuff", [-0.2, 0.0, -0.2], [2.7, 0.9, 2.7])]
-    DETAILS[side + "LowerArm"] = [
-        _box(side + "Hand", [-0.15, -0.3, -0.15], [2.45, 1.4, 2.45]),
-        _box(side + "Finger1", [-0.05, -1.4, 0.0], [0.6, -0.4, 0.6], rot=(0, 0, -25), origin=[0.3, -0.4, 0.3]),
-        _box(side + "Finger2", [-0.05, -1.6, 0.85], [0.6, -0.4, 1.45], rot=(0, 0, -20), origin=[0.3, -0.4, 1.15]),
-        _box(side + "Finger3", [-0.05, -1.3, 1.7], [0.6, -0.4, 2.3], rot=(0, 0, -28), origin=[0.3, -0.4, 2.0]),
-        _box(side + "Thumb", [1.3, -1.0, 0.75], [1.9, -0.4, 1.35], rot=(0, 0, 18), origin=[1.6, -0.4, 1.05]),
-    ]
-    DETAILS[side + "UpperLeg"] = [
-        _box(side + "KneeCap", [2.7, -0.2, 0.45], [3.15, 1.1, 1.95]),                  # knee through a torn trouser leg
-        _box(side + "TrouserFlap1", [2.75, 1.1, 0.2], [3.0, 2.0, 0.9], rot=(0, 0, 12), origin=[2.75, 2.0, 0.55]),
-        _box(side + "TrouserFlap2", [-0.2, 0.6, 0.6], [0.05, 2.6, 1.8]),
-    ]
-    DETAILS[side + "LowerLeg"] = [
-        _box(side + "ShinBone", [2.55, 2.3, 0.7], [2.9, 4.4, 1.45]),                    # shin bone in a rip
-        _box(side + "TrouserCuff", [-0.2, 1.4, -0.2], [2.8, 2.3, 2.4]),                 # ragged, rolled hem
-        _box(side + "TrouserFlap3", [2.6, 0.9, 1.5], [2.85, 1.9, 2.1], rot=(0, 0, 10), origin=[2.6, 1.9, 1.8]),
-        _box(side + "Shoe", [-0.15, 0.0, -0.15], [2.75, 1.4, 2.35]),
-        _box(side + "BootWrap", [-0.22, 0.85, -0.22], [2.82, 1.2, 2.42]),
-        _box(side + "ShoeToe", [2.75, 0.0, 0.05], [3.45, 1.0, 2.15]),
-    ]
+    DETAILS[side + "LowerArm"] = [_box(side + "Hand", [-0.3, -2.4, -0.3], [3.1, 0.6, 3.1])]
+    DETAILS[side + "LowerLeg"] = [_box(side + "Shoe", [-0.3, 0.0, -0.35], [3.7, 1.8, 3.15])]
 
 def add_details(shape):
     by_name = {e["name"]: e for e in walk(shape["elements"])}
@@ -294,31 +307,31 @@ def layout_uvs(shape):
     return shape
 
 # ---------------------------------------------------------------- painting
-# Painted at PX pixels per UV unit (4 -> a 256x256 PNG for the 64x64 UV atlas;
-# the engine scales by the shape's textureWidth, so higher-res art is fine).
+# Painted at PX pixels per UV unit (2 -> a 128x128 PNG for the 64x64 UV atlas):
+# chunky pixels and soft, muddy shading like the concept art. Detail (skull
+# showing through, rips, grime) is in the paint, not in extra boxes.
 BASE = dict(
-    skin=(166, 172, 160), skin_dark=(118, 126, 114), skin_light=(190, 195, 184), rot=(122, 94, 74),
-    bruise=(132, 116, 124), socket=(62, 58, 56), eye=(226, 226, 214), pupil=(96, 96, 92),
-    mouth=(40, 26, 24), gum=(84, 44, 40), teeth=(196, 182, 130), blood=(112, 24, 20), blood_dark=(72, 18, 14),
-    shirt=(108, 134, 150), stripe=(80, 102, 118), shirt_light=(140, 162, 176),
-    leather=(118, 70, 48), leather_light=(150, 98, 70), stitch=(70, 42, 28), rivet=(214, 208, 190),
-    apron=(212, 208, 196), grime=(160, 152, 136), grime_dark=(108, 100, 88),
-    trousers=(58, 44, 40), trousers_dark=(36, 28, 26), trousers_light=(86, 70, 62), buckle=(170, 160, 120),
-    boot=(164, 164, 160), boot_dark=(104, 104, 100), sole=(52, 50, 48),
-    beard=(150, 147, 138), beard_dark=(98, 95, 88), hair=(92, 84, 74),
-    bone=(214, 206, 182), bone_dark=(150, 140, 116),
+    skin=(142, 148, 134), skin_dark=(96, 102, 92), skin_light=(170, 174, 160), rot=(104, 80, 62),
+    bruise=(120, 106, 116), bone=(198, 192, 172), bone_dark=(132, 124, 106),
+    socket=(44, 40, 40), eye=(206, 208, 196), mouth=(36, 22, 20), teeth=(186, 172, 120),
+    blood=(104, 26, 22), blood_dark=(66, 18, 14),
+    shirt=(98, 116, 126), stripe=(74, 90, 100), shirt_light=(124, 140, 148),
+    leather=(98, 62, 46), leather_light=(122, 82, 62), stitch=(60, 38, 28),
+    apron=(190, 184, 170), grime=(146, 138, 122), grime_dark=(98, 90, 78),
+    trousers=(56, 42, 38), trousers_dark=(36, 28, 26), trousers_light=(82, 66, 58),
+    boot=(140, 140, 136), boot_dark=(86, 86, 82), sole=(44, 42, 40),
+    beard=(148, 144, 134), beard_dark=(98, 94, 86), hair=(78, 72, 64),
 )
 
 def tinted(base, rgb, amount):
     return tuple(round(c * (1 - amount) + t * amount) for c, t in zip(base, rgb))
 
 CLOTH_KEYS = ("shirt", "stripe", "shirt_light", "leather", "leather_light", "apron", "grime", "grime_dark",
-              "trousers", "trousers_dark", "trousers_light", "beard", "beard_dark", "hair",
-              "boot", "boot_dark")
+              "trousers", "trousers_dark", "trousers_light", "beard", "beard_dark", "hair", "boot", "boot_dark")
 
 def variant_palette(skin, cloth_tint, amount=0.12, **extra):
     p = dict(BASE)
-    p.update(skin=skin, skin_dark=tinted(skin, (0, 0, 0), 0.28), skin_light=tinted(skin, (255, 255, 255), 0.18))
+    p.update(skin=skin, skin_dark=tinted(skin, (0, 0, 0), 0.3), skin_light=tinted(skin, (255, 255, 255), 0.16))
     for k in CLOTH_KEYS:
         p[k] = tinted(p[k], cloth_tint, amount)
     p.update(extra)
@@ -326,21 +339,21 @@ def variant_palette(skin, cloth_tint, amount=0.12, **extra):
 
 PALETTES = {
     "normal": dict(BASE),
-    "grabber": variant_palette((140, 172, 128), (90, 150, 90)),
-    "hive": variant_palette((184, 170, 118), (200, 170, 80), rot=(150, 100, 34), bruise=(166, 120, 50)),
-    "screamer": variant_palette((176, 150, 176), (150, 100, 150), bruise=(120, 80, 120)),
-    "bloater": variant_palette((174, 176, 114), (150, 160, 80), bruise=(116, 82, 130), rot=(96, 110, 60)),
+    "grabber": variant_palette((128, 160, 118), (90, 150, 90)),
+    "hive": variant_palette((172, 158, 108), (200, 170, 80), rot=(146, 98, 34), bruise=(158, 116, 50)),
+    "screamer": variant_palette((164, 140, 164), (150, 100, 150), bruise=(116, 78, 116)),
+    "bloater": variant_palette((160, 164, 104), (150, 160, 80), bruise=(110, 80, 124), rot=(92, 106, 58)),
     "alpha": dict(
-        skin=(28, 28, 30), skin_dark=(12, 12, 14), skin_light=(44, 44, 48), rot=(20, 16, 16), bruise=(22, 16, 22),
-        socket=(4, 4, 4), eye=(236, 46, 30), pupil=(255, 150, 70),
-        mouth=(4, 2, 2), gum=(40, 6, 8), teeth=(92, 86, 74), blood=(70, 6, 6), blood_dark=(40, 4, 4),
+        skin=(30, 30, 32), skin_dark=(14, 14, 16), skin_light=(46, 46, 50), rot=(22, 16, 16), bruise=(24, 16, 22),
+        bone=(80, 76, 70), bone_dark=(44, 42, 38),
+        socket=(4, 4, 4), eye=(236, 46, 30), mouth=(6, 2, 2), teeth=(92, 86, 74),
+        blood=(70, 6, 6), blood_dark=(40, 4, 4),
         shirt=(34, 36, 40), stripe=(22, 23, 27), shirt_light=(48, 50, 56),
-        leather=(38, 28, 22), leather_light=(56, 42, 32), stitch=(18, 14, 12), rivet=(90, 86, 80),
+        leather=(36, 26, 20), leather_light=(52, 40, 30), stitch=(18, 14, 12),
         apron=(48, 46, 44), grime=(32, 30, 28), grime_dark=(20, 18, 16),
-        trousers=(22, 20, 20), trousers_dark=(10, 10, 10), trousers_light=(34, 30, 30), buckle=(70, 66, 56),
+        trousers=(22, 20, 20), trousers_dark=(10, 10, 10), trousers_light=(34, 30, 30),
         boot=(36, 36, 36), boot_dark=(18, 18, 18), sole=(8, 8, 8),
         beard=(34, 34, 34), beard_dark=(16, 16, 16), hair=(14, 14, 14),
-        bone=(84, 80, 72), bone_dark=(46, 44, 40),
     ),
 }
 
@@ -429,275 +442,133 @@ class Tile:
             self.a[:, 0] *= 1 - edge; self.a[:, -1] *= 1 - edge
         return self
 
-def detail_kind(name):
-    base = name.removeprefix("Left").removeprefix("Right").rstrip("0123456789")
-    return base if base in DETAIL_KINDS else None
-
-DETAIL_KINDS = {"BrowRidge", "Nose", "Ear", "Mustache", "BeardStrand", "HairTuft", "Collar",
-                "Cheekbone", "UpperTeeth", "Jawbone", "SkullPatch", "KneeCap", "ShinBone",
-                "TrouserFlap", "TrouserCuff", "BootWrap",
-                "ApronStrap", "ApronPocket", "ApronFlap", "Belt", "SleeveCuff", "Hand", "Finger",
-                "Thumb", "Shoe", "ShoeToe"}
-
-def paint_detail(t, p, kind, face):
-    W, H, R = t.w, t.h, t.rng
-    if kind in ("Nose", "Ear"):
-        t.base(p["skin"], 0.06, 0.14); t.spots(p["skin_dark"], 3, 1, 0.5)
-        if kind == "Nose" and face == "down": t.base(p["socket"], 0.05)
-        if kind == "Ear": t.spots(p["rot"], 1, 1, 0.6)
-        t.shade(0.16)
-    elif kind in ("Mustache", "BeardStrand"):
-        t.base(p["beard"], 0.08, 0.12)
-        for x in range(0, W, 2):
-            for y in range(H):
-                t.px(x, y, p["beard_dark"], 0.45)
-        t.rect(0, H - 1, W, H, tinted(p["beard_dark"], (0, 0, 0), 0.3), 0.05)
-        t.shade(0.12)
-    elif kind in ("BrowRidge", "Cheekbone", "Jawbone", "SkullPatch", "KneeCap", "ShinBone"):
-        t.base(p["bone"], 0.05, 0.12)
-        t.spots(p["bone_dark"], 3, 1, 0.55)
-        for _ in range(2):                                                  # hairline cracks
-            x, y = int(R.integers(0, W)), int(R.integers(0, H))
-            for k in range(int(R.integers(2, 6))):
-                t.px(x + k // 2, y + k, p["bone_dark"], 0.8)
-        for x in range(W):                                                  # torn skin clinging to the edges
-            for y in range(H):
-                if (x in (0, W - 1) or y in (0, H - 1)) and R.random() < 0.3:
-                    t.px(x, y, p["skin_dark"] if kind != "KneeCap" else p["skin"], 0.8)
-        if kind == "Jawbone" and face == "east":
-            for x in range(1, W - 1):                                       # lower teeth along the top edge
-                if R.random() < 0.65: t.px(x, 0, p["teeth"]); t.px(x, 1, p["teeth"], 0.7)
-        t.shade(0.16)
-    elif kind == "UpperTeeth":
-        t.base(p["teeth"], 0.06, 0.1)
-        for x in range(0, W, 2):
-            t.px(x, H - 1, p["mouth"], 0.8)                                 # gaps between teeth
-            if R.random() < 0.3:
-                for y in range(H): t.px(x + 1, y, p["mouth"], 0.85)         # a missing tooth
-        t.shade(0.1)
-    elif kind in ("TrouserFlap", "TrouserCuff"):
-        t.base(p["trousers"], 0.06, 0.14); t.spots(p["trousers_dark"], 3, 1, 0.5)
-        t.folds(p["trousers_light"], 2)
-        for x in range(W):                                                  # frayed lower edge
-            for y in range(H - int(R.integers(0, 3)), H):
-                t.px(x, y, p["trousers_dark"], 0.85)
-        t.shade(0.16)
-    elif kind == "BootWrap":
-        t.base(p["boot_dark"], 0.06, 0.1)
-        for x in range(0, W, 3):
-            t.px(x, H // 2, p["sole"], 0.6)
-        t.shade(0.14)
-    elif kind == "HairTuft":
-        t.base(p["hair"], 0.08, 0.14)
-        for x in range(0, W, 2):
-            for y in range(H):
-                t.px(x, y, tinted(p["hair"], (0, 0, 0), 0.35), 0.5)
-        t.shade(0.12)
-    elif kind in ("Collar", "SleeveCuff"):
-        t.base(p["shirt_light"], 0.05, 0.1); t.vstripes(p["stripe"], 3)
-        if kind == "SleeveCuff":
-            for x in range(W):                                              # ragged edge
-                for y in range(H - int(R.integers(0, 3)), H):
-                    t.px(x, y, p["stripe"], 0.8)
-        t.shade(0.16)
-    elif kind in ("ApronStrap", "ApronPocket", "ApronFlap"):
-        t.base(p["apron"], 0.05, 0.12)
-        if kind == "ApronFlap":
-            g = np.linspace(0.3, 0.7, H)[:, None, None]
-            t.a = t.a * (1 - g) + np.array(p["grime"], float) * g
-            t.spots(p["grime_dark"], 3, 1, 0.6)
-        elif kind == "ApronPocket":
-            t.rect(0, 0, W, 1, p["grime_dark"], 0.05); t.spots(p["grime"], 3, 1, 0.5)
-        else:
-            t.spots(p["grime"], 2, 1, 0.5)
-        t.shade(0.18)
-    elif kind == "Belt":
-        t.base(p["leather"], 0.05, 0.1)
-        for x in range(1, W, 4):
-            t.px(x, H // 2, p["stitch"], 0.7)
-        if face == "east": t.rect(W // 2 - 2, 0, W // 2 + 2, H, p["buckle"], 0.05)
-        t.shade(0.16)
-    elif kind in ("Hand", "Finger", "Thumb"):
-        t.base(p["skin"], 0.07, 0.16); t.spots(p["skin_dark"], 4, 1, 0.5); t.spots(p["rot"], 1, 1, 0.5)
-        if kind != "Hand" and face == "down":
-            t.base(tinted(p["socket"], p["skin_dark"], 0.4), 0.06)            # dark, broken nails
-        t.shade(0.16)
-    elif kind in ("Shoe", "ShoeToe"):
-        t.base(p["boot"], 0.05, 0.12); t.spots(p["boot_dark"], 3, 1, 0.5)
-        if face == "down": t.base(p["sole"], 0.05)
-        elif face != "up": t.rect(0, H - 2, W, H, p["sole"], 0.05)
-        t.shade(0.16)
+def grime(t, p, amount=0.35):
+    """Darker toward the bottom of a face: dirt and shadow collect low down."""
+    g = np.linspace(0, amount, t.h)[:, None, None]
+    t.a = t.a * (1 - g) + np.array(p["grime_dark"], float) * g
 
 def paint_face(t, p, el, face):
     """Paint one element face. Front is 'east' (+X), back is 'west'."""
-    n, front, back, side = el["name"], face == "east", face == "west", face in ("north", "south")
+    n = el["name"]
+    front, back, side = face == "east", face == "west", face in ("north", "south")
     W, H, R = t.w, t.h, t.rng
-    kind = detail_kind(n)
-    if kind:
-        paint_detail(t, p, kind, face)
-        return
     if n == "Head":
-        t.base(p["skin"], blotch=0.14)
-        t.spots(p["skin_dark"], 10, 2, 0.5); t.spots(p["rot"], 4, 1, 0.6); t.spots(p["bruise"], 3, 2, 0.4)
+        t.base(p["skin"], 0.05, 0.18)
+        t.spots(p["skin_dark"], 4, 1, 0.45); t.spots(p["bruise"], 2, 1, 0.4)
         if front:
-            # The beard covers the bottom 2 px. A receding, patchy hairline on top.
-            for x in range(W):
-                if R.random() < 0.55:
-                    for y in range(0, int(R.integers(1, 4))):
-                        t.px(x, y, p["hair"], 0.8)
-            for x in range(1, W - 1):                                       # heavy brow
-                t.px(x, 5, p["skin_dark"], 0.7)
-            for ex in (2, W - 9):                                           # wide, staring eyes in dark sockets
-                for y in range(6, 14):
-                    for x in range(ex, ex + 7):
-                        dx, dy = (x - ex - 3) / 3.7, (y - 9.5) / 3.6
-                        d = dx * dx + dy * dy
-                        if d <= 1.0:
-                            t.px(x, y, tinted(p["socket"], p["skin_dark"], min(1.0, d * 0.8)), 0.95)
-                for y in range(7, 12):
-                    for x in range(ex + 1, ex + 6):
-                        dx, dy = (x - ex - 3) / 2.3, (y - 9.3) / 2.2
-                        if dx * dx + dy * dy <= 1.0:
-                            t.px(x, y, p["eye"], 0.95)                      # big pale, clouded eye
-                for y in range(6, 14):                                      # bone showing at the socket rim
-                    for x in range(ex, ex + 7):
-                        dx, dy = (x - ex - 3) / 3.7, (y - 9.5) / 3.6
-                        if 0.75 < dx * dx + dy * dy <= 1.2 and R.random() < 0.75:
-                            t.px(x, y, p["bone"], 0.8)
-                t.px(ex + 3, 9, p["pupil"], 0.8); t.px(ex + 3, 10, p["pupil"], 0.5)
-                t.px(ex + 3, 13, p["skin_dark"], 0.6)
+            ey = H // 4 + 1                                                 # eye row, high on the face
+            for i, ex in enumerate((1, W - 5)):                             # deep, bruised sockets
+                t.rect(ex - (i == 0), ey - 1, ex + 4 + (i == 1), ey + 3, tinted(p["skin_dark"], p["bruise"], 0.3), 0.08)
+                t.rect(ex, ey, ex + 4, ey + 3, p["socket"], 0.08)
+                t.rect(ex + 1, ey, ex + 3, ey + 2, p["eye"], 0.08)          # cloudy, staring eyeball
+                t.px(ex + 1 + i, ey + (1 - i), p["socket"], 0.9)            # mismatched pinprick pupils
+                t.px(ex + 2 - i, ey + 1, p["blood"], 0.45)                  # bloodshot
+                t.px(ex + int(R.integers(0, 4)), ey + 3, p["socket"], 0.8)  # ragged lower lid
+            for x in range(W):                                              # heavy dark brow
+                if R.random() < 0.8: t.px(x, ey - 2, p["skin_dark"], 0.8)
+                if R.random() < 0.25: t.px(x, ey - 2, p["bone"], 0.5)       # skull showing through
             mid = W // 2
-            t.rect(mid - 1, 11, mid + 1, 14, p["skin_dark"], 0.05)          # nose bridge shadow
-            t.px(mid - 2, 14, p["socket"]); t.px(mid + 1, 14, p["socket"])  # nostril holes
-            t.rect(5, 15, W - 5, 20, p["mouth"], 0.08)                      # gaping mouth
-            t.rect(6, 17, W - 6, 19, p["gum"], 0.12)
-            for x in range(5, W - 5):                                       # crooked, yellowed teeth
-                if R.random() < 0.6:
-                    t.px(x, 15, p["teeth"]); t.px(x, 16, p["teeth"], 0.85)
-                if R.random() < 0.35:
-                    t.px(x, 19, p["teeth"], 0.9)
-            for x in range(3, W - 3):                                       # straggly mustache
-                if x < 5 or x >= W - 5 or R.random() < 0.3:
-                    for y in range(14, 16 + int(R.integers(0, 4))):
-                        t.px(x, y, p["beard"], 0.8)
-            t.spots(p["blood"], 1, 1, 0.6, (W - 6, 18, W - 4, 20))
-            t.rect(1, 3, 3, 8, p["rot"], 0.12)                              # rotten patch at the temple
+            t.px(mid - 1, ey + 3, p["socket"]); t.px(mid, ey + 3, p["socket"])          # rotted-out nose
+            t.px(mid - 1, ey + 2, p["skin_dark"], 0.8); t.px(mid, ey + 2, p["skin_dark"], 0.8)
+            for x in (0, 1, W - 2, W - 1):                                  # sunken cheeks over cheekbone
+                t.px(x, ey + 4, p["skin_dark"], 0.7); t.px(x, ey + 3, p["bone"], 0.45)
+            my = ey + 5
+            t.rect(mid - 3, my, mid + 4, my + 4, p["mouth"], 0.06)          # wide gaping mouth
+            for x in range(mid - 3, mid + 4):
+                if (x - mid) % 2 == 0 or R.random() < 0.2:                  # gappy, crooked teeth
+                    t.px(x, my, p["teeth"])
+                    if R.random() < 0.3: t.px(x, my + 1, p["teeth"], 0.8)    # one hangs long
+                if (x - mid) % 2 == 1 and R.random() < 0.6: t.px(x, my + 3, p["teeth"], 0.85)
+            t.px(mid - 4, my + 1, p["blood"], 0.6); t.px(mid + 4, my + 2, p["blood"], 0.7)
+            for y in range(my + 4, H):                                      # drool of blood to the chin
+                t.px(mid + 3, y, p["blood_dark"], 0.6)
+            t.rect(0, 0, 3, ey - 2, p["rot"], 0.12)                         # rot down one temple
+            t.spots(p["grime_dark"], 3, 1, 0.35)
+            for x in range(W):                                              # thin, receding hairline
+                if R.random() < 0.4: t.px(x, 0, p["hair"], 0.8)
+        elif face == "up":
+            t.spots(p["hair"], 7, 1, 0.75); t.spots(p["bone"], 1, 1, 0.5); t.spots(p["rot"], 2, 1, 0.6)
         else:
-            if face == "up":                                                # balding, scabbed scalp
-                t.spots(p["hair"], 9, 2, 0.75); t.spots(p["skin_dark"], 4, 2, 0.5)
-                t.spots(p["rot"], 2, 2, 0.6); t.spots(p["blood_dark"], 1, 1, 0.5)
-            else:
-                for x in range(W):                                          # thin, stringy hair down the back and sides
-                    if R.random() < (0.7 if back else 0.45):
-                        for y in range(0, int(R.integers(3, 12 if back else 7))):
-                            t.px(x, y, p["hair"], 0.8)
+            for x in range(W):                                              # stringy hair down the back and sides
+                if R.random() < (0.7 if back else 0.4):
+                    for y in range(0, int(R.integers(2, H // 2 if back else H // 3))):
+                        t.px(x, y, p["hair"], 0.8)
             if side:
-                t.rect(W // 2 - 1, 8, W // 2 + 2, 12, p["skin_dark"], 0.08)  # ear
-                t.spots(p["blood"], 1, 1, 0.7, (0, 10, W, H))
-        t.shade(0.10)
-    elif n == "Beard":
-        t.base(p["beard"], 0.08, 0.12)
-        gap = tinted(p["beard_dark"], (0, 0, 0), 0.45)
-        x = 0
-        while x < W:                                                        # matted strands of varying width
-            sw = int(R.integers(1, 3))
-            tone = [p["beard"], tinted(p["beard"], (255, 255, 255), 0.22), p["beard"], p["beard_dark"]][int(R.integers(0, 4))]
-            end = H - int(R.integers(0, 10))
-            for xx in range(x, min(W, x + sw)):
-                for y in range(H):
-                    if y < end:
-                        t.px(xx, y, np.array(tone, float) * (1 + R.normal(0, 0.07)), 0.75)
-                    else:
-                        t.px(xx, y, gap, 0.9)                               # ragged ends
-            if x + sw < W and R.random() < 0.5:
-                for y in range(int(R.integers(2, 6)), H):
-                    t.px(x + sw, y, gap, 0.55)                              # parting between strands
-            x += sw + (1 if R.random() < 0.4 else 0)
+                t.rect(W // 2 - 1, H // 2 - 1, W // 2 + 1, H // 2 + 2, p["skin_dark"], 0.06)   # ear
+                t.px(W // 2 + 2, H // 4, p["bone"], 0.6)
+        t.shade(0.12)
+    elif n == "Beard" or n.startswith("BeardStrand"):
+        t.base(p["beard"], 0.07, 0.16)
+        for x in range(0, W, 2):                                            # matted strands
+            for y in range(H):
+                t.px(x, y, p["beard_dark"], 0.45)
+        for x in range(W):                                                  # ragged ends
+            for y in range(H - int(R.integers(0, 3)), H):
+                t.px(x, y, tinted(p["beard_dark"], (0, 0, 0), 0.3), 0.8)
         t.shade(0.10)
     elif n == "UpperTorso":
-        t.base(p["shirt"], 0.05, 0.10)
-        t.vstripes(p["stripe"], 3); t.folds(p["stripe"], 4)
+        t.base(p["shirt"], 0.05, 0.14); t.vstripes(p["stripe"], 2)
+        grime(t, p, 0.25)
         if front:
-            mid = W // 2
-            for y in range(0, 8):                                           # open collar
-                for x in range(mid - 4 + y // 2, mid + 4 - y // 2):
-                    t.px(x, y, p["skin"])
-            t.spots(p["blood_dark"], 2, 1, 0.55, (mid - 4, 3, mid + 4, 9)); t.drips(p["blood"], 1, 4, 8, (2, 4))
-            t.tear(p["skin"], p["shirt_light"])
-        else:
-            t.tear(p["skin"], p["shirt_light"]); t.spots(p["grime_dark"], 6, 2, 0.4)
+            t.rect(W // 2 - 2, 0, W // 2 + 2, 3, p["skin_dark"], 0.06)      # open collar
+            t.spots(p["blood_dark"], 1, 1, 0.6, (W // 2 - 2, 2, W // 2 + 2, 5))
+        t.spots(p["grime_dark"], 3, 1, 0.5)
         t.shade(0.14)
-    elif n == "Apron":
-        t.base(p["apron"], 0.05, 0.12)
-        g = np.linspace(0, 0.55, H)[:, None, None]                          # dirtier toward the hem
-        t.a = t.a * (1 - g) + np.array(p["grime"], float) * g
-        t.spots(p["grime_dark"], 10, 2, 0.45)
-        if front:
-            t.spots(p["grime_dark"], 6, 2, 0.5, (0, H // 3, W, H)); t.spots(p["blood_dark"], 1, 1, 0.5, (0, 0, W, H // 4))
-            for x in range(3, W - 3):                                       # pocket seam
-                t.px(x, H // 2, p["grime_dark"], 0.5)
+    elif n == "Apron" or n.startswith("ApronFlap"):
+        t.base(p["apron"], 0.05, 0.16)
+        grime(t, p, 0.5)
+        t.spots(p["grime"], 5, 1, 0.55); t.spots(p["grime_dark"], 3, 1, 0.5)
+        if n == "Apron" and front:
+            t.spots(p["blood_dark"], 1, 1, 0.55, (0, 0, W, H // 4))
         for x in range(W):                                                  # tattered hem
-            for y in range(H - int(R.integers(1, 5)), H):
+            for y in range(H - int(R.integers(0, 3)), H):
                 t.px(x, y, p["grime_dark"], 0.8)
         t.shade(0.10)
     elif "ShoulderPad" in n:
-        t.base(p["leather"], 0.05, 0.12)
-        t.rect(0, 0, W, 2, p["leather_light"], 0.06)
-        for x in range(1, W, 2):
-            t.px(x, H - 2, p["stitch"])
+        t.base(p["leather"], 0.05, 0.14)
+        t.rect(0, 0, W, 1, p["leather_light"], 0.05)
         if face not in ("up", "down"):
-            t.px(W // 2, H // 2, p["rivet"]); t.px(W // 2 + 1, H // 2, p["rivet"], 0.6)
+            t.px(W // 2, H // 2, p["skin_light"], 0.7)                      # rivet
         t.shade(0.18)
     elif "UpperArm" in n:
-        t.base(p["shirt"], 0.05, 0.10)
-        t.vstripes(p["stripe"], 3); t.folds(p["stripe"], 3)
-        if R.random() < 0.6: t.tear(p["skin"], p["shirt_light"], w=3, h=3)
+        t.base(p["shirt"], 0.05, 0.14); t.vstripes(p["stripe"], 2)
+        t.spots(p["grime_dark"], 2, 1, 0.5)
         t.shade(0.14)
     elif "LowerArm" in n:
-        t.base(p["skin"], 0.06, 0.16)
-        t.spots(p["skin_dark"], 6, 2, 0.5); t.spots(p["rot"], 2, 1, 0.6); t.spots(p["bruise"], 2, 2, 0.4)
-        if face != "down":
-            t.rect(0, 0, W, 3, p["shirt_light"], 0.06)                      # rolled cuff
-            t.rect(0, 3, W, 4, p["stripe"], 0.06)
-            t.rect(0, H - 5, W, H, p["skin_light"], 0.07)                   # big pale hand
-            if front or face == "up":
-                for x in range(2, W - 1, 3):
-                    t.px(x, H - 3, p["skin_dark"], 0.7); t.px(x, H - 2, p["skin_dark"], 0.7)
-            t.spots(p["grime_dark"], 2, 1, 0.5, (0, H - 6, W, H))
-        else:                                                               # end of the hand (faces forward when reaching)
-            t.base(p["skin_light"], 0.06, 0.12); t.spots(p["skin_dark"], 3, 1, 0.5)
-            for x in range(2, W - 1, 3):
-                for y in range(1, H - 1):
-                    t.px(x, y, p["skin_dark"], 0.45)                        # finger gaps
-        t.shade(0.12)
+        t.base(p["shirt"], 0.05, 0.14); t.vstripes(p["stripe"], 2)
+        for x in range(W):                                                  # ragged sleeve end
+            for y in range(H - int(R.integers(1, 4)), H):
+                t.px(x, y, p["skin"], 0.9)
+        t.spots(p["grime_dark"], 2, 1, 0.5)
+        t.shade(0.14)
+    elif n.endswith("Hand"):
+        t.base(p["skin"], 0.06, 0.2)
+        t.spots(p["skin_dark"], 3, 1, 0.5); t.spots(p["rot"], 1, 1, 0.55); t.spots(p["bone"], 1, 1, 0.5)
+        if face == "down":                                                  # knuckles / fingertips
+            for x in range(1, W - 1, 2):
+                for y in range(H): t.px(x, y, p["skin_dark"], 0.35)
+        t.shade(0.14)
     elif n == "LowerTorso":
-        t.base(p["trousers"], 0.05, 0.10)
+        t.base(p["trousers"], 0.05, 0.14)
         if face not in ("up", "down"):
-            t.rect(0, 0, W, 3, p["leather"], 0.06); t.rect(0, 3, W, 4, p["trousers_dark"], 0.05)
-            if front:
-                t.rect(W // 2 - 2, 0, W // 2 + 2, 3, p["buckle"], 0.05); t.rect(W // 2 - 1, 1, W // 2 + 1, 2, p["leather"])
+            t.rect(0, 0, W, 2, p["leather"], 0.06)                          # belt
         t.shade(0.12)
-    elif "UpperLeg" in n:
-        t.base(p["trousers"], 0.05, 0.14)
-        t.spots(p["trousers_light"], 4, 2, 0.4); t.spots(p["trousers_dark"], 5, 2, 0.5)
-        if face not in ("up", "down") and R.random() < 0.5:
-            t.rip(p["skin_dark"], p["trousers_light"], 2, 4)
+    elif "UpperLeg" in n or "LowerLeg" in n:
+        t.base(p["trousers"], 0.05, 0.18)
+        t.spots(p["trousers_light"], 2, 1, 0.4); t.spots(p["trousers_dark"], 3, 1, 0.5)
+        if face not in ("up", "down"):
+            if R.random() < 0.7:                                            # irregular rip showing grey skin
+                t.rip(p["skin_dark"], p["trousers_light"], 1, 3)
+            if "LowerLeg" in n:
+                grime(t, p, 0.35)
         t.shade(0.12)
-    elif "LowerLeg" in n:
-        t.base(p["trousers"], 0.05, 0.14)
-        if face == "down":
-            t.base(p["sole"], 0.05)
+    elif n.endswith("Shoe"):
+        t.base(p["boot"], 0.05, 0.16); t.spots(p["boot_dark"], 3, 1, 0.5)
+        if face == "down": t.base(p["sole"], 0.05)
         elif face != "up":
-            top = H * 9 // 20
-            t.spots(p["trousers_dark"], 4, 2, 0.5)
-            if R.random() < 0.7: t.rip(p["skin_dark"], p["trousers_light"], 1, 4)
-            boot = Tile(W, H - top, R).base(p["boot"], 0.05, 0.12)
-            boot.spots(p["boot_dark"], 4, 1, 0.5)
-            boot.rect(0, 0, W, 1, p["boot_dark"], 0.05)
-            boot.rect(0, 4, W, 6, p["boot_dark"], 0.06)                     # one strap
-            boot.rect(0, boot.h - 2, W, boot.h, p["sole"], 0.05)
-            t.a[top:] = boot.a
-        t.shade(0.12)
+            t.rect(0, H - 1, W, H, p["sole"], 0.05)
+            t.rect(0, 1, W, 2, p["boot_dark"], 0.06)                        # cracked leather band
+        t.shade(0.16)
     else:
         t.base(p["skin"]).shade()
 
@@ -718,7 +589,7 @@ def paint(shape, pal, seed):
 def main():
     if len(sys.argv) > 1:
         src = json.loads(Path(sys.argv[1]).read_text())
-        shape = layout_uvs(add_details(convert_shape(src)))
+        shape = layout_uvs(add_details(reshape(convert_shape(src))))
         SHAPE_OUT.write_text(json.dumps(shape, indent=2) + "\n")
         print(f"wrote {SHAPE_OUT.relative_to(ROOT)}")
     shape = json.loads(SHAPE_OUT.read_text())

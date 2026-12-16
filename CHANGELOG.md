@@ -24,22 +24,24 @@ Visuals
   - no texture and overlapping UVs; now a 64×64 non-overlapping atlas;
   - no "trader" in any element name or path (the mod treats shapes containing
     "trader" as prey).
-- **More detailed geometry** (owner feedback): ~60 extra child boxes on top
-  of the source's plain boxes: nose, ears, wisps of hair, beard strands,
-  collar, apron straps, pocket and ragged hem, belt, ragged sleeve cuffs,
-  chunky hands with clawed fingers and thumbs, shoes with toes and wraps.
-  **Skull showing through the skin** in 3D: bony brow ridge, cheekbones,
-  jawbone, a row of upper teeth and bare bone on the temple, crown and
-  cheek, with bone rims around the eye sockets. **Legs**: exposed knee caps
-  and shin bones in torn trousers, ragged trouser flaps and rolled cuffs,
-  boot wraps. They are children of the animated parts, so no new keyframes.
-  72 parts total; the UV atlas is still 64×64.
+- **Reshaped to match the concept art** (owner feedback, after a 72-part
+  version with many small bone and finger boxes looked toy-like): the
+  source's element names and animations are kept, but every part's size and
+  rest pose is rebuilt by `scripts/build-zombie-model.py`: a big head tilted
+  forward and to one side, a hunched torso, uneven arms (left reaching out,
+  right bent across the belly), thick legs set apart, a long apron and a
+  wide, shaggy beard. Only a few chunky extras are added: big pale hands,
+  heavy shoes, beard strands and a ragged split apron hem (25 parts). The
+  skull and torn trousers are shown by shading, not by extra boxes. The
+  death frame cancels the new hunch and raised arms so the corpse lies flat
+  on the ground.
 - **No hat** (owner request): the source's cap is left out; the head has a
   balding, scabbed scalp with stringy hair instead.
-- **Per-type textures** (256×256, painted by the same script, repainted after
-  owner feedback to follow the bundle's concept art: big pale staring eyes,
-  yellowed teeth, long grey beard, off-white apron,
-  dark torn trousers, pale shoes, far less blood): normal
+- **Per-type textures** (128×128, chunky pixels and a muddy palette like the
+  concept art, painted by the same script: deep bruised eye sockets with
+  cloudy, mismatched eyes, a rotted-out nose, a wide gaping mouth with gappy
+  yellow teeth, a long grey beard, a grimy off-white apron, dark trousers
+  with grey-skinned rips, pale shoes): normal
   grey-green, Grabber cool green, Hive straw yellow, Screamer mauve, Bloater
   sickly olive, Alpha near-black with glowing red eyes. The old client-side
   `RenderColor` tint is removed.
