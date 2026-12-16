@@ -16,7 +16,7 @@
 | Current development branch | `feature/2.2-weather-instability`. Use `feature/<topic>` or `fix/<issue#>-<slug>` branches for code changes |
 | Pristine baseline | commit `b1f4675` on branch **`baseline/v2.0.9`** (never move/rebase it). Tree is byte-identical to `TheLastWatchZombies_Source_v2.0.9_Stable.zip` (SHA-256 `8c43186eb50a11f65ef7620f56a744259054bef74c7e51f985b5facc5b6ad062`). Parent `11b5b30` is the owner's GitHub "Initial commit" (LICENSE only) |
 | Tag `v2.0.9` | **Not on GitHub yet.** The cloud agent session's proxy blocks tag pushes. Owner: run the command below once |
-| Last completed task | Expert review `docs/REVIEW_2026-12.md` (2 critical, 7 high, 14 medium findings, perf/compat/design notes, 2.2.1 plan); no code changed |
+| Last completed task | Illustrated player/owner guide `docs/guide/index.html` (published as a private claude.ai artifact); before that, expert review `docs/REVIEW_2026-12.md`; no code changed |
 | Build status | ✅ Release build 0 warnings / 0 errors (local Linux + GitHub Actions) |
 | Test status | ✅ 2056/2056 regression assertions locally on 2.2.0 (CI: see the branch's latest Actions run). ❌ 2.1/2.2 features not yet tested in game |
 | Open known issues | `docs/KNOWN_ISSUES.md`: 8 fixed in 2.0.10 (code + tests), 8 open (#1 smoke test, #2/#8 zombieween cure loss, #11 horde restart, #12-scale growth, #13 late-join horde, …) |
@@ -94,6 +94,15 @@ python3 scripts/gen-config-doc.py config-dump > docs/CONFIGURATION.md
 ```
 
 ## Dev log (newest first)
+
+### 2026-12-16 — mod guide page (Claude Code, cloud)
+
+- Added `docs/guide/index.html`: a self-contained illustrated guide to every
+  2.2.0 feature (population, migration, hordes, types, AI, infection/cure,
+  sieges, defences, stealth, weather, loot, Zombieween, commands, key settings,
+  known issues from the review). Figures taken from source/FEATURES/MIGRATION;
+  describes real behaviour where docs are known wrong (Rot Concentrate = 24 rot;
+  instability nearly inert). Update it when gameplay numbers change.
 
 ### 2026-12-15 — expert review (Claude Code, cloud)
 
