@@ -166,6 +166,13 @@ public static class ZombieModelRegression
             var shoulder = At(animator.GetPosebyName(arm + "UpperArm"), us[0] / 2, us[1], us[2] / 2);
             var hand = At(animator.GetPosebyName(arm + "LowerArm"), ls[0] / 2, 0, ls[2] / 2);
             check(hand.X > shoulder.X + 0.2, $"facing: the {arm.ToLower()} arm reaches forward (+X)");
+            // Owner: "the arms need to be coming out of the shoulder area" (they
+            // used to hinge at head height, above the torso).
+            var torsoTop = At(torso, ts[0] / 2, ts[1], ts[2] / 2);
+            check(shoulder.Y < torsoTop.Y + 0.05 && shoulder.Y > chest.Y,
+                $"{arm} arm hinges at the shoulder, not above the torso (shoulder y {shoulder.Y:0.00}, torso top {torsoTop.Y:0.00}, chest {chest.Y:0.00})");
+            check(Math.Abs(shoulder.Z - chest.Z) > ts[2] / 2 - 0.05 && Math.Abs(shoulder.Z - chest.Z) < ts[2] / 2 + us[2],
+                $"{arm} arm sits on the side of the torso (z offset {Math.Abs(shoulder.Z - chest.Z):0.00})");
             check(hand.Y > 0.6 && hand.Y < shoulder.Y + 0.1, $"{arm} arm is held out, not raised over the head");
         }
         var lls = Sz("LeftLowerLeg");

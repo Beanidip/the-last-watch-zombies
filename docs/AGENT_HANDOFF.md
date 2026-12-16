@@ -18,7 +18,7 @@
 | Tag `v2.0.9` | **Not on GitHub yet.** The cloud agent session's proxy blocks tag pushes. Owner: run the command below once |
 | Last completed task | 2.2.2: new shared zombie model converted from the owner's `traderzombie_bundle.zip` (`scripts/build-zombie-model.py`: re-faced to +X, centred, relative keyframes, reshaped after owner feedback to match the concept art: hunched, big tilted head, uneven arms, legs apart, chunky 128×128 muddy textures; corpse on the ground, new UV atlas, black Alpha), old per-type shapes/textures and runtime tint removed, siege strikes on reinforced blocks play the block's break sound |
 | Build status | ✅ Release build 0 warnings / 0 errors (local Linux + GitHub Actions) |
-| Test status | ✅ 2256/2256 regression assertions locally on 2.2.2 (reworked model) (CI: see the branch's latest Actions run). ✅ Headless 1.22.7 dedicated server with the 2.2.2 ZIP: mod loads, every zombie type spawns via `/entity spawnat`, clean save/stop, 0 exceptions (kill/corpse path not exercised there). ❌ 2.1/2.2/2.2.1/2.2.2 features not yet tested in a game client (new model never seen rendered) |
+| Test status | ✅ 2260/2260 regression assertions locally on 2.2.2 (reworked model, arms at the shoulders) (CI: see the branch's latest Actions run). ✅ Headless 1.22.7 dedicated server with the 2.2.2 ZIP: mod loads, every zombie type spawns via `/entity spawnat`, clean save/stop, 0 exceptions (kill/corpse path not exercised there). ❌ 2.1/2.2/2.2.1/2.2.2 features not yet tested in a game client (new model never seen rendered) |
 | Open known issues | `docs/KNOWN_ISSUES.md`: #17–#26 fixed in 2.2.1; open: #1 smoke test, #2/#8 zombieween cure loss, #11 horde restart, #12-scale growth, #13 late-join horde, #27 remaining review findings (sneak flicker, attack LOS at open doors, knockback key, hard-coded item IDs, bonfire unload, worldgen stakes, pathfinding bursts, …) |
 | Immediate next steps | Owner playtest of 2.2.1/2.2.2 (`docs/PLAYTEST_1_NEW_CHANGES.md` §4A, §4B — the model needs eyes in a client); owner hasn't confirmed Rot Concentrate 1/slot; zone pins (2.3) waiting on 4 owner answers (Safe scope, Safe storage, two-step migration, feed timing; recommended A for all) — branch from `feature/2.2.2-zombie-model`; remaining review items (#27); merge order `fix/2.0.10-stability` → `main` → 2.1 → 2.2 → 2.2.1 → 2.2.2 (**on hold** until the owner says so) |
 | Issue backlog | #1 build smoke test · #2 population tests · #3 migration tests + vacuous check · #4 spawning verification · #5 AI perf · #6 infection/cure feasibility · #7 siege/ghost strongholds · #8 zombieween cure loss/growth · #9 stress tests · #10 docs/config review · #11 horde restart · #12 unreachable bait · #13 late-join horde (design) |
@@ -153,6 +153,12 @@ python3 scripts/gen-config-doc.py config-dump > docs/CONFIGURATION.md
   head at least 85% of torso width, 128×128 PNGs. Tests 2259 → 2256 (the
   long 72-part detail list shrank). Server smoke test on the reworked ZIP:
   loads, every type spawns, 0 exceptions. Client rendering still unseen.
+- Owner liked the texture but "the arms need to be coming out of the shoulder
+  area": the `GEOMETRY` arm entries had the shoulder joint 2.8 units above the
+  8-unit torso (head height). Moved to 1.5 below the torso top on its sides
+  (`LeftUpperArm`/`RightUpperArm` y 0.7..7.2, origin y 6.5, z ±4.7 from the
+  centre). New test: each arm's shoulder lies between chest and torso top and
+  on the torso's side; it fails on the previous shape. Tests 2256 → 2260.
 
 ### 2026-12-16 — 2.2.1 release blockers (Claude Code, cloud)
 

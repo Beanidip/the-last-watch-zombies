@@ -34,7 +34,8 @@ Visuals
   heavy shoes, beard strands and a ragged split apron hem (25 parts). The
   skull and torn trousers are shown by shading, not by extra boxes. The
   death frame cancels the new hunch and raised arms so the corpse lies flat
-  on the ground.
+  on the ground. The arms hinge at the shoulders, on the sides of the torso
+  just below its top (owner feedback: they used to come out at head height).
 - **No hat** (owner request): the source's cap is left out; the head has a
   balding, scabbed scalp with stringy hair instead.
 - **Per-type textures** (128×128, chunky pixels and a muddy palette like the
