@@ -224,9 +224,6 @@ public partial class Zombie : EntityAgent
     public override void Initialize(EntityProperties properties, ICoreAPI api, long chunkIndex)
     {
         base.Initialize(properties, api, chunkIndex);
-        // Reuse the same texture and atlas entry. Set once on each client load;
-        // the vanilla shape renderer applies this subtle RGB tint while drawing.
-        if (api.Side == EnumAppSide.Client) RenderColor = ZombieVariantRules.Tint(VariantKind);
         if (api.Side != EnumAppSide.Server) return;
         system = api.ModLoader.GetModSystem<SeventhNightSystem>();
         if (system == null)
@@ -830,12 +827,20 @@ public partial class Zombie : EntityAgent
         // Reinforced: wear strength under the original owner/group (outside and
         // during hordes use independent damage settings). The final point is
         // removed without breaking; a later strike can break the block.
-        if (reinforcement != null &&
-            ReinforcementWear.Wear(reinforcement, pos,
+        if (reinforcement != null)
+        {
+            var wear = ReinforcementWear.Wear(reinforcement, pos,
                 system.Horde ? C.HordeBlockReinforcementDamage : C.NonHordeBlockReinforcementDamage,
-                Api.Logger) != ReinforcementWear.Result.NotReinforced)
-            return false;
-        // Vanilla BreakBlock applies ordinary block drops/neighbor updates.
+                Api.Logger);
+            if (wear != ReinforcementWear.Result.NotReinforced)
+            {
+                // The block took damage but still stands: let players hear it.
+                if (SiegeSounds.ShouldPlay(wear)) SiegeSounds.PlayDamage(World, block, pos);
+                return false;
+            }
+        }
+        // Vanilla BreakBlock applies ordinary block drops/neighbor updates and
+        // plays the block's break sound (Block.OnBlockBroken).
         World.BlockAccessor.BreakBlock(pos, null);
         // No player break event fires for a zombie strike: tell the zone
         // controller so stronghold/bell/path records do not outlive the block.

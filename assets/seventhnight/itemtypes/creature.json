@@ -21,31 +21,13 @@
   },
   "texturesByType": {
     "*-zombie": {
-      "skin": {
-        "base": "seventhnightzombies:entity/skin"
-      },
-      "shirt": {
-        "base": "seventhnightzombies:entity/shirt"
-      },
-      "pants": {
-        "base": "seventhnightzombies:entity/pants"
-      },
-      "face": {
-        "base": "seventhnightzombies:entity/face"
+      "zombie": {
+        "base": "seventhnightzombies:entity/zombie-normal"
       }
     },
     "*-alphazombie": {
-      "skin": {
-        "base": "seventhnightzombies:entity/alphaskin"
-      },
-      "shirt": {
-        "base": "seventhnightzombies:entity/alphashirt"
-      },
-      "pants": {
-        "base": "seventhnightzombies:entity/alphapants"
-      },
-      "face": {
-        "base": "seventhnightzombies:entity/alphaface"
+      "zombie": {
+        "base": "seventhnightzombies:entity/zombie-alpha"
       }
     }
   },

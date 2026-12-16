@@ -175,7 +175,7 @@ See `CONFIGURATION.md`.
 There are no custom network channels. Client-visible state travels via entity
 `WatchedAttributes` (infection markers, `psychedelic`, quiet-bandage flag, mask
 tier, corpse age) and the vanilla world-map data channel (`SendMapDataToClient`)
-for the admin overlay. Clients render variant tint (`RenderColor`), bonfire
+for the admin overlay. Clients render each type's own texture (shared model, 2.2.2), bonfire
 particles and the map layer.
 
 ## 9. External engine dependencies

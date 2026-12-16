@@ -1,3 +1,10 @@
+# 2.2.2 — new zombie look (unreleased)
+
+- **New zombie model.** Every zombie now uses a new, more detailed model: ragged shirt and apron, beard, checked cap, open mouth and sunken eyes. Each type has its own colour: Grabbers are green, Hive zombies straw-yellow, Screamers mauve, Bloaters olive, and Alphas are near-black with glowing red eyes.
+- **You can hear sieges.** When a zombie strikes a reinforced block, you now hear the block's breaking sound even if the block holds.
+
+---
+
 # 2.2.1 — fixes (unreleased)
 
 - **Your world is safer.** Stopping the server or quitting single-player now saves the zombie population and town records; before, up to 5 minutes of changes could be lost. A typo in a config file no longer wipes zombies: the broken file is ignored (defaults used), named in the log and left untouched until you fix it.

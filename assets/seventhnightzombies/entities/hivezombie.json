@@ -10,7 +10,7 @@
     "x": 1.7,
     "y": 0.4
   },
-  "eyeHeight": 1.75,
+  "eyeHeight": 1.65,
   "attributes": {
     "knockbackResistance": 0.3,
     "isMechanical": true,
@@ -20,20 +20,11 @@
   "client": {
     "renderer": "Shape",
     "shape": {
-      "base": "seventhnightzombies:entity/hivezombie"
+      "base": "seventhnightzombies:entity/zombie"
     },
     "textures": {
-      "afflicted4": {
-        "base": "seventhnightzombies:entity/afflicted4"
-      },
-      "skep-floor": {
-        "base": "game:block/reed/beehive/floor"
-      },
-      "skep-hive": {
-        "base": "game:block/reed/beehive/hive-reed"
-      },
-      "skep-wild": {
-        "base": "game:block/reed/beehive/wild"
+      "zombie": {
+        "base": "seventhnightzombies:entity/zombie-hive"
       }
     },
     "behaviors": [
@@ -114,7 +105,7 @@
   },
   "selectionBoxSize": {
     "x": 1.25,
-    "y": 2.5
+    "y": 2.4
   },
   "canClimbAnywhere": false,
   "climbTouchDistance": 0.65

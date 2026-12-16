@@ -20,11 +20,11 @@
   "client": {
     "renderer": "Shape",
     "shape": {
-      "base": "seventhnightzombies:entity/bloater"
+      "base": "seventhnightzombies:entity/zombie"
     },
     "textures": {
-      "afflicted4": {
-        "base": "seventhnightzombies:entity/afflicted4"
+      "zombie": {
+        "base": "seventhnightzombies:entity/zombie-bloater"
       }
     },
     "behaviors": [

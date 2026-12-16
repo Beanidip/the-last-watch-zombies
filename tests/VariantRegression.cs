@@ -126,8 +126,10 @@ public static class VariantRegression
         var f=new Fixture(true);
         f.LowCeiling=true;
         check(f.Core.CanFitVariant(new Vec3d(20,65,20),0,.33),"ordinary zombie fits two-block space");
-        foreach(var kind in new[]{ZombieVariant.Grabber,ZombieVariant.Hive,ZombieVariant.Screamer})
-            check(!f.Core.Spawn(new Vec3d(20,65,20),0,variant:kind),"taller variant rejects low ceiling: "+kind);
+        // 2.2.2: every type shares the zombie model and its 1.85-block body,
+        // so special types need exactly the headroom of an ordinary zombie.
+        foreach(var kind in new[]{ZombieVariant.Grabber,ZombieVariant.Hive,ZombieVariant.Screamer,ZombieVariant.Bloater})
+            check(ZombieVariantRules.Height(kind)==ZombieVariantRules.Height(ZombieVariant.Normal),"same spawn headroom as a normal zombie: "+kind);
         f.Core.Settings.CurePsychedelicEnabled=false;
         check(!f.Core.TryTakeCureDose(f.Player) && f.Player.Healing==0,"uninfected cure rejection cannot heal");
         f.Player.WatchedAttributes.SetDouble(SeventhNightSystem.InfectionKey,0);

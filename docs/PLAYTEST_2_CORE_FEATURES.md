@@ -195,14 +195,14 @@ Screamer 1%, Bloater 3% of non-Alpha spawns).
       loses you, follows a nearby Alpha.
 - [ ] **Alpha** (44 HP): faster, hits harder, notices you from further, infects
       in 2 bites, other zombies follow it.
-- [ ] **Grabber** (24 HP, green tint, looks tall but fits 2-high doors since 2.2.1): leaps at you from 2–7 blocks
+- [ ] **Grabber** (24 HP, green skin): leaps at you from 2–7 blocks
       away, then waits about 8 s before leaping again.
-- [ ] **Hive zombie** (28 HP, straw tint): releases a swarm of hostile bees
+- [ ] **Hive zombie** (28 HP, straw-yellow skin): releases a swarm of hostile bees
       (about 20 s) every 30 s when it can see you.
-- [ ] **Screamer** (18 HP, mauve tint, long neck): screams when it first sees you,
+- [ ] **Screamer** (18 HP, mauve skin): screams when it first sees you,
       then summons up to 10 normal zombies (2.1 added the 2 s wind-up).
       Summons never spawn more Screamers.
-- [ ] **Bloater** (40 HP, slow, big): when **killed**, a poison burst hurts
+- [ ] **Bloater** (40 HP, slow, olive skin, wider body): when **killed**, a poison burst hurts
       Survival players within 4 blocks (4 damage, then poison for 10 s) and drops
       32 rot. Nothing happens if it simply despawns.
 - [ ] Death Alpha: when a player dies, an Alpha appears 12–16 blocks from the

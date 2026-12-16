@@ -8,16 +8,10 @@ public enum ZombieVariant { Normal, Alpha, Grabber, Hive, Screamer, Bloater }
 
 public static class ZombieVariantRules
 {
-    // ARGB, as consumed by the vanilla EntityShapeRenderer. No extra textures,
-    // shaders, watched attributes or per-tick color processing are needed.
-    public static int Tint(ZombieVariant v) => unchecked((int)(v switch {
-        ZombieVariant.Grabber => 0xFFD9F2E6u, // cool green
-        ZombieVariant.Screamer => 0xFFE8D2EDu, // bruised mauve
-        ZombieVariant.Hive => 0xFFF3E1BAu, // warm straw
-        _ => 0xFFFFFFFFu }));
-    public static double Height(ZombieVariant v) => v switch {
-        ZombieVariant.Grabber => 2.25, ZombieVariant.Screamer => 2.2,
-        ZombieVariant.Hive => 2.15, _ => 1.85 };
+    // Every type shares the zombie model (each has its own colour texture,
+    // see scripts/build-zombie-model.py) and the 1.85-block collision box, so
+    // spawn headroom is the same for all of them.
+    public static double Height(ZombieVariant v) => 1.85;
     public static string Code(ZombieVariant v) => v switch {
         ZombieVariant.Alpha => "alphazombie", ZombieVariant.Grabber => "grabber",
         ZombieVariant.Hive => "hivezombie", ZombieVariant.Screamer => "screamer",

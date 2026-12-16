@@ -178,14 +178,14 @@ Key consequences:
 One entity class (`SeventhNightZombie` → C# `Zombie : EntityAgent`) serves six
 entity codes; the variant is derived from the entity code.
 
-| Variant | Code | HP | Speed × | Collision box (w×h) | Tint (ARGB) | Special |
+| Variant | Code | HP | Speed × | Collision box (w×h) | Texture (2.2.2) | Special |
 |---|---|---|---|---|---|---|
-| Zombie | `zombie` | 20 | 1.0 | 0.65×1.85 | none | baseline |
-| Alpha | `alphazombie` | 44 | `AlphaSpeedMultiplier` 1.65 | 0.65×1.85 | none (own texture) | ×1.25 damage, +32 detection, 2 bites infect, led pack, death spawn, 1/10 mask drop |
-| Grabber | `grabber` | 24 | 1.15 | 0.65×2.25 | `FFD9F2E6` cool green | leap |
-| Hive Zombie | `hivezombie` | 28 | 0.9 | 0.65×2.15 | `FFF3E1BA` straw | bee swarm; beehive-skep head |
-| Screamer | `screamer` | 18 | 1.0 | 0.65×2.2 | `FFE8D2ED` mauve | scream summons 10 |
-| Bloater | `bloater` | 40 | 0.7 | 0.95×1.85 | none | poison burst on death, +32 rot |
+| Zombie | `zombie` | 20 | 1.0 | 0.65×1.85 | `zombie-normal` grey-green | baseline |
+| Alpha | `alphazombie` | 44 | `AlphaSpeedMultiplier` 1.65 | 0.65×1.85 | `zombie-alpha` near-black, red eyes | ×1.25 damage, +32 detection, 2 bites infect, led pack, death spawn, 1/10 mask drop |
+| Grabber | `grabber` | 24 | 1.15 | 0.65×1.85 | `zombie-grabber` cool green | leap |
+| Hive Zombie | `hivezombie` | 28 | 0.9 | 0.65×1.85 | `zombie-hive` straw yellow | bee swarm |
+| Screamer | `screamer` | 18 | 1.0 | 0.65×1.85 | `zombie-screamer` mauve | scream summons 10 |
+| Bloater | `bloater` | 40 | 0.7 | 0.95×1.85 | `zombie-bloater` sickly olive | poison burst on death, +32 rot |
 
 Base movement speed `MoveSpeed` (0.018, traverser units) × variant multiplier.
 All share: eye height 1.65–2.0, knockback resistance 0.3 (Alpha 0.5),
@@ -210,8 +210,17 @@ surface ground could barely reach: at most ~1.09×.)
 reactivation, `/snspawn`): one random number `r∈[0,1)`; Grabber if `r<0.04`,
 Hive if `<0.06`, Screamer if `<0.07`, Bloater if `<0.10`, else Zombie. Chances
 are config; if they sum above 1 they are normalized. Alphas are never rolled.
-Special variants must fit their taller/wider body (§4.3 `CanFitVariant`) or the
-spawn fails (the slot/count is not consumed).
+Special variants must fit their body (§4.3 `CanFitVariant`: 1.85 high for every
+type since 2.2.2; the Bloater is wider) or the spawn fails (the slot/count is
+not consumed).
+
+**Model (2.2.2):** all six types share one model,
+`shapes/entity/zombie.json` (texture code `zombie`, 64×64 UV atlas, animations
+`idle`, `walk`, `attack`, `die`, facing +X like every vanilla entity), and differ
+only by texture `textures/entity/zombie-<type>.png` (256×256). Both are produced
+by `scripts/build-zombie-model.py`, which converts the source shape from
+`traderzombie_bundle.zip` (re-facing −Z → +X, centring, relative keyframes) and
+paints the textures procedurally. There is no runtime tint any more.
 
 **Abilities** (checked every 0.5 s, only with a valid target in the same dimension):
 
@@ -961,8 +970,8 @@ for `/zombieconfig`: **Appendix B**.
 | Kind | Files |
 |---|---|
 | Entities | `entities/{zombie,alphazombie,grabber,hivezombie,screamer,bloater,zombiebees}.json` (Appendix D) |
-| Entity shapes | `shapes/entity/{zombie,alphazombie,grabber,hivezombie,screamer,bloater}.json` (humanoid zombie models; Hive uses vanilla beehive skep textures on its head) |
-| Entity textures | `textures/entity/{afflicted4, afflicted-alpha, skin, shirt, pants, face, alphaskin, alphashirt, alphapants, alphaface}.png` |
+| Entity shape | `shapes/entity/zombie.json` (one shared humanoid model; regenerate with `scripts/build-zombie-model.py`) |
+| Entity textures | `textures/entity/zombie-{normal,alpha,grabber,hive,screamer,bloater}.png` (256×256, painted by the same script) |
 | Blocks | `blocktypes/{stronghold, strongholdiron, strongholdwood, watchtowerbell, pitbonfire, pitbonfireloaded, pitbonfirelit}.json` (Appendix C) |
 | Block shapes / textures | `shapes/block/{strongholdcrate, watchtowerbell}.json`, `shapes/block/pitbonfire/{empty,loaded,burning}.json`; `textures/block/{stronghold, watchtowerbell}.png`, `textures/block/pitbonfire/{ash,char,embers,woodend,woodside}.png` |
 | Items | `itemtypes/{rotconcentrate, mycobiotic, mycobioticcure, rotcoveredtunic, creature}.json` (creature = creative spawn eggs for all six variants) |
@@ -1027,7 +1036,7 @@ in this document.
    (night, horde calendar, light, target patterns, infection deadlines).
    *Check:* generated files match Appendix A.
 4. **Zombie entity** — class registration, six entity JSONs (Appendix D),
-   variant derivation, tint, speeds, sounds, `GetName` via lang. *Check:*
+   variant derivation, per-type texture, speeds, sounds, `GetName` via lang. *Check:*
    `/zombiespawn <type>` spawns each with correct HP.
 5. **Core system skeleton** — active-ID ledger, 1 s tick, pause, spawn
    function, `CanFitVariant`. *Check:* cap enforcement.
@@ -1429,7 +1438,7 @@ Transform (GUI/hand/ground) entries omitted.
 
 **`seventhnightzombies/itemtypes/creature.json`**
 ```json
-{"code": "creature", "class": "ItemCreature", "maxstacksize": 64, "variantgroups": [{"code": "type", "states": ["zombie", "alphazombie", "grabber", "hivezombie", "screamer", "bloater"]}], "shapeByType": {"*-zombie": {"base": "seventhnightzombies:entity/zombie"}, "*-alphazombie": {"base": "seventhnightzombies:entity/zombie"}, "*-grabber": {"base": "seventhnightzombies:entity/grabber"}, "*-hivezombie": {"base": "seventhnightzombies:entity/hivezombie"}, "*-screamer": {"base": "seventhnightzombies:entity/screamer"}, "*-bloater": {"base": "seventhnightzombies:entity/bloater"}}, "texturesByType": {"*-zombie": {"skin": {"base": "seventhnightzombies:entity/skin"}, "shirt": {"base": "seventhnightzombies:entity/shirt"}, "pants": {"base": "seventhnightzombies:entity/pants"}, "face": {"base": "seventhnightzombies:entity/face"}}, "*-alphazombie": {"skin": {"base": "seventhnightzombies:entity/alphaskin"}, "shirt": {"base": "seventhnightzombies:entity/alphashirt"}, "pants": {"base": "seventhnightzombies:entity/alphapants"}, "face": {"base": "seventhnightzombies:entity/alphaface"}}, "*-grabber": {"afflicted4": {"base": "seventhnightzombies:entity/afflicted4"}}, "*-hivezombie": {"afflicted4": {"base": "seventhnightzombies:entity/afflicted4"}, "hive": {"base": "game:block/reed/beehive/wild"}}, "*-screamer": {"afflicted4": {"base": "seventhnightzombies:entity/afflicted4"}}, "*-bloater": {"afflicted4": {"base": "seventhnightzombies:entity/afflicted4"}}}, "creativeinventory": {"general": ["*"], "creatures": ["*"]}, "materialDensity": 600}
+{"code": "creature", "class": "ItemCreature", "maxstacksize": 64, "variantgroups": [{"code": "type", "states": ["zombie", "alphazombie", "grabber", "hivezombie", "screamer", "bloater"]}], "shapeByType": {"*-zombie": {"base": "seventhnightzombies:entity/zombie"}, "*-alphazombie": {"base": "seventhnightzombies:entity/zombie"}, "*-grabber": {"base": "seventhnightzombies:entity/zombie"}, "*-hivezombie": {"base": "seventhnightzombies:entity/zombie"}, "*-screamer": {"base": "seventhnightzombies:entity/zombie"}, "*-bloater": {"base": "seventhnightzombies:entity/zombie"}}, "texturesByType": {"*-zombie": {"zombie": {"base": "seventhnightzombies:entity/zombie-normal"}}, "*-alphazombie": {"zombie": {"base": "seventhnightzombies:entity/zombie-alpha"}}, "*-grabber": {"zombie": {"base": "seventhnightzombies:entity/zombie-grabber"}}, "*-hivezombie": {"zombie": {"base": "seventhnightzombies:entity/zombie-hive"}}, "*-screamer": {"zombie": {"base": "seventhnightzombies:entity/zombie-screamer"}}, "*-bloater": {"zombie": {"base": "seventhnightzombies:entity/zombie-bloater"}}}, "creativeinventory": {"general": ["*"], "creatures": ["*"]}, "materialDensity": 600}
 ```
 
 **`seventhnightzombies/itemtypes/mycobiotic.json`**
@@ -1456,18 +1465,18 @@ Transform (GUI/hand/ground) entries omitted.
 
 **`seventhnightzombies/entities/zombie.json`** (template for all variants)
 ```json
-{"code": "zombie", "class": "SeventhNightZombie", "tags": ["habitat-land"], "weight": 70, "canClimb": true, "deadHitboxSize": {"x": 1.7, "y": 0.4}, "eyeHeight": 1.65, "attributes": {"knockbackResistance": 0.3, "isMechanical": true, "deathByMultiplier": 1.0}, "drops": [], "client": {"renderer": "Shape", "shape": {"base": "seventhnightzombies:entity/zombie"}, "textures": {"afflicted4": {"base": "seventhnightzombies:entity/afflicted4"}}, "behaviors": [{"code": "repulseagents"}, {"code": "controlledphysics", "stepHeight": 1.05, "climbUpSpeed": 0.028, "climbDownSpeed": 0.02}, {"code": "interpolateposition"}], "animations": [{"code": "idle", "animation": "idle", "blendMode": "Average", "triggeredBy": {"defaultAnim": true}}, {"code": "walk", "animation": "walk", "animationSpeed": 0.65, "blendMode": "Average", "weight": 5}, {"code": "attack", "animation": "attack", "blendMode": "Add", "weight": 8}, {"code": "die", "animation": "die", "blendMode": "Average", "weight": 10, "triggeredBy": {"onControls": ["dead"]}}]}, "server": {"behaviors": [{"code": "repulseagents"}, {"code": "controlledphysics", "stepHeight": 1.05, "climbUpSpeed": 0.028, "climbDownSpeed": 0.02}, {"code": "health", "currenthealth": 20, "maxhealth": 20}, {"code": "deaddecay", "hoursToDecay": 10000}], "attributes": {}}, "collisionBoxSize": {"x": 0.65, "y": 1.85}, "selectionBoxSize": {"x": 1.25, "y": 2.4}, "canClimbAnywhere": false, "climbTouchDistance": 0.65}
+{"code": "zombie", "class": "SeventhNightZombie", "tags": ["habitat-land"], "weight": 70, "canClimb": true, "deadHitboxSize": {"x": 1.7, "y": 0.4}, "eyeHeight": 1.65, "attributes": {"knockbackResistance": 0.3, "isMechanical": true, "deathByMultiplier": 1.0}, "drops": [], "client": {"renderer": "Shape", "shape": {"base": "seventhnightzombies:entity/zombie"}, "textures": {"zombie": {"base": "seventhnightzombies:entity/zombie-normal"}}, "behaviors": [{"code": "repulseagents"}, {"code": "controlledphysics", "stepHeight": 1.05, "climbUpSpeed": 0.028, "climbDownSpeed": 0.02}, {"code": "interpolateposition"}], "animations": [{"code": "idle", "animation": "idle", "blendMode": "Average", "triggeredBy": {"defaultAnim": true}}, {"code": "walk", "animation": "walk", "animationSpeed": 0.65, "blendMode": "Average", "weight": 5}, {"code": "attack", "animation": "attack", "blendMode": "Add", "weight": 8}, {"code": "die", "animation": "die", "blendMode": "Average", "weight": 10, "triggeredBy": {"onControls": ["dead"]}}]}, "server": {"behaviors": [{"code": "repulseagents"}, {"code": "controlledphysics", "stepHeight": 1.05, "climbUpSpeed": 0.028, "climbDownSpeed": 0.02}, {"code": "health", "currenthealth": 20, "maxhealth": 20}, {"code": "deaddecay", "hoursToDecay": 10000}], "attributes": {}}, "collisionBoxSize": {"x": 0.65, "y": 1.85}, "selectionBoxSize": {"x": 1.25, "y": 2.4}, "canClimbAnywhere": false, "climbTouchDistance": 0.65}
 ```
 
-- `alphazombie`: same as zombie except {"weight": 85, "attributes": {"knockbackResistance": 0.5, "isMechanical": true, "deathByMultiplier": 1.0}, "maxhealth": 44, "shape": "seventhnightzombies:entity/alphazombie", "textures": {"afflicted4": "seventhnightzombies:entity/afflicted-alpha"}}
+- `alphazombie`: same as zombie except {"weight": 85, "attributes": {"knockbackResistance": 0.5, "isMechanical": true, "deathByMultiplier": 1.0}, "maxhealth": 44, "shape": "seventhnightzombies:entity/zombie", "textures": {"zombie": "seventhnightzombies:entity/zombie-alpha"}}
 
-- `bloater`: same as zombie except {"weight": 130, "collisionBoxSize": {"x": 0.95, "y": 1.85}, "selectionBoxSize": {"x": 1.5, "y": 2.4}, "maxhealth": 40, "shape": "seventhnightzombies:entity/bloater"}
+- `bloater`: same as zombie except {"weight": 130, "collisionBoxSize": {"x": 0.95, "y": 1.85}, "selectionBoxSize": {"x": 1.5, "y": 2.4}, "maxhealth": 40, "shape": "seventhnightzombies:entity/zombie", "textures": {"zombie": "seventhnightzombies:entity/zombie-bloater"}}
 
-- `grabber`: same as zombie except {"eyeHeight": 1.75, "selectionBoxSize": {"x": 1.25, "y": 2.6}, "maxhealth": 24, "shape": "seventhnightzombies:entity/grabber"}
+- `grabber`: same as zombie except {"maxhealth": 24, "shape": "seventhnightzombies:entity/zombie", "textures": {"zombie": "seventhnightzombies:entity/zombie-grabber"}}
 
-- `hivezombie`: same as zombie except {"eyeHeight": 1.75, "selectionBoxSize": {"x": 1.25, "y": 2.5}, "maxhealth": 28, "shape": "seventhnightzombies:entity/hivezombie", "textures": {"afflicted4": "seventhnightzombies:entity/afflicted4", "skep-floor": "game:block/reed/beehive/floor", "skep-hive": "game:block/reed/beehive/hive-reed", "skep-wild": "game:block/reed/beehive/wild"}}
+- `hivezombie`: same as zombie except {"maxhealth": 28, "shape": "seventhnightzombies:entity/zombie", "textures": {"zombie": "seventhnightzombies:entity/zombie-hive"}}
 
-- `screamer`: same as zombie except {"eyeHeight": 1.75, "selectionBoxSize": {"x": 1.25, "y": 2.5500000000000003}, "maxhealth": 18, "shape": "seventhnightzombies:entity/screamer"}
+- `screamer`: same as zombie except {"maxhealth": 18, "shape": "seventhnightzombies:entity/zombie", "textures": {"zombie": "seventhnightzombies:entity/zombie-screamer"}}
 
 **`seventhnightzombies/entities/zombiebees.json`**
 ```json
@@ -1612,7 +1621,7 @@ Ground-storage patch:
     "Beani"
   ],
   "description": "Unified zombie survival with zone spawning, dormant populations, migration, settlements, infection, and seventh-night hordes.",
-  "version": "2.2.1",
+  "version": "2.2.2",
   "side": "Universal",
   "requiredOnClient": true,
   "requiredOnServer": true,

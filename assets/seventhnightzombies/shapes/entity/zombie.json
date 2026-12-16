@@ -1,2437 +1,1222 @@
 {
   "editor": {
-    "collapsedPaths": "Root/origin",
-    "allAngles": true,
+    "allAngles": false,
     "entityTextureMode": true
   },
-  "textureWidth": 32,
-  "textureHeight": 76,
+  "textureWidth": 64,
+  "textureHeight": 64,
   "textureSizes": {
-    "seraph": [
-      32,
-      76
-    ],
-    "afflicted4": [
-      32,
-      76
-    ],
-    "afflicted42": [
-      32,
-      76
-    ],
-    "afflicted alpha": [
-      32,
-      76
+    "zombie": [
+      64,
+      64
     ]
   },
   "textures": {
-    "afflicted4": "seventhnightzombies:entity/afflicted4"
+    "zombie": "seventhnightzombies:entity/zombie-normal"
   },
   "elements": [
     {
-      "name": "root",
+      "name": "LowerTorso",
       "from": [
-        0.0,
-        0.0,
-        0.0
+        6.0,
+        11.0,
+        5.5
       ],
       "to": [
-        0.0,
-        0.0,
-        0.0
-      ],
-      "uv": [
-        0.0,
-        0.0
+        10.0,
+        15.0,
+        10.5
       ],
       "rotationOrigin": [
         8.0,
-        0.0,
+        11.0,
         8.0
       ],
       "faces": {
-        "north": {
-          "texture": "#afflicted4",
+        "east": {
+          "texture": "#zombie",
           "uv": [
             0.0,
-            0.5,
-            0.5,
-            1.0
-          ],
-          "enabled": false
-        },
-        "east": {
-          "texture": "#afflicted4",
-          "uv": [
-            0.5,
-            0.5,
-            1.0,
-            1.0
-          ],
-          "enabled": false
+            19.5,
+            5.0,
+            23.5
+          ]
         },
         "south": {
-          "texture": "#afflicted4",
+          "texture": "#zombie",
           "uv": [
-            1.0,
-            0.5,
-            1.5,
-            1.0
-          ],
-          "enabled": false
+            14.0,
+            19.5,
+            18.0,
+            23.5
+          ]
         },
         "west": {
-          "texture": "#afflicted4",
+          "texture": "#zombie",
           "uv": [
-            1.5,
-            0.5,
-            2.0,
-            1.0
-          ],
-          "enabled": false
+            9.0,
+            19.5,
+            14.0,
+            23.5
+          ]
+        },
+        "north": {
+          "texture": "#zombie",
+          "uv": [
+            5.0,
+            19.5,
+            9.0,
+            23.5
+          ]
         },
         "up": {
-          "texture": "#afflicted4",
+          "texture": "#zombie",
           "uv": [
-            0.0,
-            0.0,
-            0.5,
-            0.5
-          ],
-          "enabled": false
+            5.0,
+            14.5,
+            9.0,
+            19.5
+          ]
         },
         "down": {
-          "texture": "#afflicted4",
+          "texture": "#zombie",
           "uv": [
-            0.5,
-            0.0,
-            1.0,
-            0.5
-          ],
-          "enabled": false
+            9.0,
+            14.5,
+            13.0,
+            19.5
+          ]
         }
       },
       "children": [
         {
-          "name": "LowerTorso",
+          "name": "UpperTorso",
           "from": [
-            6.0,
-            15.0,
-            5.0
+            -0.25,
+            4.0,
+            -0.25
           ],
           "to": [
-            11.0,
-            20.0,
-            11.0
-          ],
-          "unwrapMode": 4,
-          "autoUnwrap": false,
-          "uv": [
-            8.0,
-            17.5
+            4.25,
+            11.5,
+            5.25
           ],
           "rotationOrigin": [
-            8.0,
-            15.0,
-            8.0
+            2.0,
+            4.0,
+            2.5
           ],
-          "rotationZ": 3.0,
           "faces": {
-            "north": {
-              "texture": "#afflicted4",
-              "uv": [
-                8.0,
-                22.0,
-                13.0,
-                27.0
-              ]
-            },
             "east": {
-              "texture": "#afflicted4",
+              "texture": "#zombie",
               "uv": [
-                24.0,
-                22.0,
-                30.0,
-                27.0
+                11.5,
+                5.5,
+                17.0,
+                13.0
               ]
             },
             "south": {
-              "texture": "#afflicted4",
+              "texture": "#zombie",
               "uv": [
-                19.0,
-                22.0,
-                24.0,
-                27.0
+                27.0,
+                5.5,
+                31.5,
+                13.0
               ]
             },
             "west": {
-              "texture": "#afflicted4",
+              "texture": "#zombie",
               "uv": [
-                13.0,
-                22.0,
-                19.0,
-                27.0
+                21.5,
+                5.5,
+                27.0,
+                13.0
+              ]
+            },
+            "north": {
+              "texture": "#zombie",
+              "uv": [
+                17.0,
+                5.5,
+                21.5,
+                13.0
               ]
             },
             "up": {
-              "texture": "#afflicted4",
+              "texture": "#zombie",
               "uv": [
-                0.5,
-                22.5,
-                6.5,
-                27.5
-              ],
-              "rotation": 90,
-              "windMode": [
-                -1,
-                -1,
-                -1,
-                -1
-              ],
-              "windData": [
-                1,
-                1,
-                1,
-                1
+                17.0,
+                0.0,
+                21.5,
+                5.5
               ]
             },
             "down": {
-              "texture": "#afflicted4",
+              "texture": "#zombie",
               "uv": [
-                13.0,
-                27.0,
-                19.0,
-                32.0
-              ],
-              "rotation": 90,
-              "windMode": [
-                -1,
-                -1,
-                -1,
-                -1
+                21.5,
+                0.0,
+                26.0,
+                5.5
               ]
             }
           },
           "children": [
             {
-              "name": "UpperTorso",
+              "name": "Apron",
               "from": [
-                0.0,
-                4.3,
-                -0.1
+                4.35,
+                -4.5,
+                0.25
               ],
               "to": [
-                5.0,
-                9.3,
-                6.1
-              ],
-              "unwrapMode": 4,
-              "autoUnwrap": false,
-              "uv": [
-                8.0,
-                12.5
+                4.85,
+                4.5,
+                5.25
               ],
               "rotationOrigin": [
-                2.0,
-                5.0,
-                3.0
+                4.5,
+                4.5,
+                2.75
               ],
-              "rotationZ": -6.0,
               "faces": {
-                "north": {
-                  "texture": "#afflicted4",
-                  "uv": [
-                    8.0,
-                    17.5,
-                    13.0,
-                    22.5
-                  ]
-                },
                 "east": {
-                  "texture": "#afflicted4",
+                  "texture": "#zombie",
                   "uv": [
-                    24.0,
-                    17.5,
-                    30.0,
-                    22.5
+                    0.0,
+                    5.0,
+                    5.0,
+                    14.0
                   ]
                 },
                 "south": {
-                  "texture": "#afflicted4",
+                  "texture": "#zombie",
                   "uv": [
-                    19.0,
-                    17.5,
-                    24.0,
-                    22.5
+                    10.5,
+                    5.0,
+                    11.0,
+                    14.0
                   ]
                 },
                 "west": {
-                  "texture": "#afflicted4",
+                  "texture": "#zombie",
                   "uv": [
-                    13.0,
-                    17.5,
-                    19.0,
-                    22.5
+                    5.5,
+                    5.0,
+                    10.5,
+                    14.0
+                  ]
+                },
+                "north": {
+                  "texture": "#zombie",
+                  "uv": [
+                    5.0,
+                    5.0,
+                    5.5,
+                    14.0
                   ]
                 },
                 "up": {
-                  "texture": "#afflicted4",
+                  "texture": "#zombie",
                   "uv": [
-                    13.0,
-                    12.5,
-                    19.0,
-                    17.5
-                  ],
-                  "rotation": 90
+                    5.0,
+                    0.0,
+                    5.5,
+                    5.0
+                  ]
                 },
                 "down": {
-                  "texture": "#afflicted4",
+                  "texture": "#zombie",
                   "uv": [
-                    0.5,
-                    17.5,
-                    6.5,
-                    22.5
-                  ],
-                  "rotation": 90
+                    5.5,
+                    0.0,
+                    6.0,
+                    5.0
+                  ]
+                }
+              },
+              "rotationZ": 4.0
+            },
+            {
+              "name": "Head",
+              "from": [
+                -0.25,
+                7.5,
+                0.25
+              ],
+              "to": [
+                4.75,
+                13.0,
+                5.25
+              ],
+              "rotationOrigin": [
+                2.25,
+                7.5,
+                2.75
+              ],
+              "faces": {
+                "east": {
+                  "texture": "#zombie",
+                  "uv": [
+                    32.0,
+                    5.0,
+                    37.0,
+                    10.5
+                  ]
+                },
+                "south": {
+                  "texture": "#zombie",
+                  "uv": [
+                    47.0,
+                    5.0,
+                    52.0,
+                    10.5
+                  ]
+                },
+                "west": {
+                  "texture": "#zombie",
+                  "uv": [
+                    42.0,
+                    5.0,
+                    47.0,
+                    10.5
+                  ]
+                },
+                "north": {
+                  "texture": "#zombie",
+                  "uv": [
+                    37.0,
+                    5.0,
+                    42.0,
+                    10.5
+                  ]
+                },
+                "up": {
+                  "texture": "#zombie",
+                  "uv": [
+                    37.0,
+                    0.0,
+                    42.0,
+                    5.0
+                  ]
+                },
+                "down": {
+                  "texture": "#zombie",
+                  "uv": [
+                    42.0,
+                    0.0,
+                    47.0,
+                    5.0
+                  ]
                 }
               },
               "children": [
                 {
-                  "name": "UpperArmR",
+                  "name": "Beard",
                   "from": [
-                    1.0,
-                    -2.1,
-                    -1.2
+                    4.4,
+                    -4.5,
+                    0.5
                   ],
                   "to": [
-                    4.0,
-                    4.9,
-                    0.8
-                  ],
-                  "unwrapMode": 4,
-                  "autoUnwrap": false,
-                  "uv": [
-                    1.0,
-                    29.0
+                    5.4,
+                    0.5,
+                    4.5
                   ],
                   "rotationOrigin": [
-                    2.0,
-                    4.7,
-                    0.8
+                    4.9,
+                    0.5,
+                    2.5
                   ],
-                  "rotationX": 10.0,
-                  "rotationZ": 7.0,
                   "faces": {
-                    "north": {
-                      "texture": "#afflicted4",
+                    "east": {
+                      "texture": "#zombie",
                       "uv": [
-                        3.0,
-                        31.5,
-                        6.0,
-                        38.5
+                        18.5,
+                        18.5,
+                        22.5,
+                        23.5
                       ]
                     },
-                    "east": {
-                      "texture": "#afflicted4",
+                    "south": {
+                      "texture": "#zombie",
                       "uv": [
-                        1.0,
-                        31.5,
-                        3.0,
+                        27.5,
+                        18.5,
+                        28.5,
+                        23.5
+                      ]
+                    },
+                    "west": {
+                      "texture": "#zombie",
+                      "uv": [
+                        23.5,
+                        18.5,
+                        27.5,
+                        23.5
+                      ]
+                    },
+                    "north": {
+                      "texture": "#zombie",
+                      "uv": [
+                        22.5,
+                        18.5,
+                        23.5,
+                        23.5
+                      ]
+                    },
+                    "up": {
+                      "texture": "#zombie",
+                      "uv": [
+                        22.5,
+                        14.5,
+                        23.5,
+                        18.5
+                      ]
+                    },
+                    "down": {
+                      "texture": "#zombie",
+                      "uv": [
+                        23.5,
+                        14.5,
+                        24.5,
+                        18.5
+                      ]
+                    }
+                  },
+                  "rotationZ": 6.0
+                },
+                {
+                  "name": "Hat",
+                  "from": [
+                    -0.5,
+                    4.7,
+                    -0.5
+                  ],
+                  "to": [
+                    5.5,
+                    7.2,
+                    5.5
+                  ],
+                  "rotationOrigin": [
+                    2.5,
+                    4.7,
+                    2.5
+                  ],
+                  "faces": {
+                    "east": {
+                      "texture": "#zombie",
+                      "uv": [
+                        29.0,
+                        20.5,
+                        35.0,
+                        23.0
+                      ]
+                    },
+                    "south": {
+                      "texture": "#zombie",
+                      "uv": [
+                        47.0,
+                        20.5,
+                        53.0,
+                        23.0
+                      ]
+                    },
+                    "west": {
+                      "texture": "#zombie",
+                      "uv": [
+                        41.0,
+                        20.5,
+                        47.0,
+                        23.0
+                      ]
+                    },
+                    "north": {
+                      "texture": "#zombie",
+                      "uv": [
+                        35.0,
+                        20.5,
+                        41.0,
+                        23.0
+                      ]
+                    },
+                    "up": {
+                      "texture": "#zombie",
+                      "uv": [
+                        35.0,
+                        14.5,
+                        41.0,
+                        20.5
+                      ]
+                    },
+                    "down": {
+                      "texture": "#zombie",
+                      "uv": [
+                        41.0,
+                        14.5,
+                        47.0,
+                        20.5
+                      ]
+                    }
+                  },
+                  "rotationX": -2.993,
+                  "rotationY": -0.209,
+                  "rotationZ": 3.995
+                }
+              ],
+              "rotationX": 5.0
+            },
+            {
+              "name": "LeftUpperArm",
+              "from": [
+                1.25,
+                1.5,
+                5.25
+              ],
+              "to": [
+                3.75,
+                7.25,
+                7.75
+              ],
+              "rotationOrigin": [
+                2.5,
+                6.75,
+                5.5
+              ],
+              "faces": {
+                "east": {
+                  "texture": "#zombie",
+                  "uv": [
+                    53.5,
+                    17.0,
+                    56.0,
+                    23.0
+                  ]
+                },
+                "south": {
+                  "texture": "#zombie",
+                  "uv": [
+                    61.0,
+                    17.0,
+                    63.5,
+                    23.0
+                  ]
+                },
+                "west": {
+                  "texture": "#zombie",
+                  "uv": [
+                    58.5,
+                    17.0,
+                    61.0,
+                    23.0
+                  ]
+                },
+                "north": {
+                  "texture": "#zombie",
+                  "uv": [
+                    56.0,
+                    17.0,
+                    58.5,
+                    23.0
+                  ]
+                },
+                "up": {
+                  "texture": "#zombie",
+                  "uv": [
+                    56.0,
+                    14.5,
+                    58.5,
+                    17.0
+                  ]
+                },
+                "down": {
+                  "texture": "#zombie",
+                  "uv": [
+                    58.5,
+                    14.5,
+                    61.0,
+                    17.0
+                  ]
+                }
+              },
+              "children": [
+                {
+                  "name": "LeftShoulderPad",
+                  "from": [
+                    -0.3,
+                    3.8,
+                    -0.3
+                  ],
+                  "to": [
+                    2.8,
+                    6.1,
+                    2.8
+                  ],
+                  "rotationOrigin": [
+                    1.25,
+                    5.0,
+                    1.25
+                  ],
+                  "faces": {
+                    "east": {
+                      "texture": "#zombie",
+                      "uv": [
+                        9.5,
+                        36.0,
+                        12.5,
                         38.5
                       ]
                     },
                     "south": {
-                      "texture": "#afflicted4",
+                      "texture": "#zombie",
                       "uv": [
-                        8.0,
-                        31.5,
-                        11.0,
+                        18.5,
+                        36.0,
+                        21.5,
                         38.5
                       ]
                     },
                     "west": {
-                      "texture": "#afflicted4",
+                      "texture": "#zombie",
                       "uv": [
-                        6.0,
-                        31.5,
-                        8.0,
+                        15.5,
+                        36.0,
+                        18.5,
+                        38.5
+                      ]
+                    },
+                    "north": {
+                      "texture": "#zombie",
+                      "uv": [
+                        12.5,
+                        36.0,
+                        15.5,
                         38.5
                       ]
                     },
                     "up": {
-                      "texture": "#afflicted4",
+                      "texture": "#zombie",
                       "uv": [
-                        6.0,
-                        28.5,
-                        8.0,
-                        31.5
-                      ],
-                      "rotation": 90
+                        12.5,
+                        33.0,
+                        15.5,
+                        36.0
+                      ]
                     },
                     "down": {
-                      "texture": "#afflicted4",
+                      "texture": "#zombie",
                       "uv": [
-                        12.0,
-                        36.0,
-                        14.0,
-                        39.0
-                      ],
-                      "rotation": 90
-                    }
-                  },
-                  "children": [
-                    {
-                      "name": "LowerArmR",
-                      "from": [
-                        0.1,
-                        -7.3,
-                        0.1
-                      ],
-                      "to": [
-                        2.6,
-                        0.7,
-                        2.1
-                      ],
-                      "unwrapMode": 4,
-                      "autoUnwrap": false,
-                      "uv": [
-                        31.5,
-                        49.0
-                      ],
-                      "rotationOrigin": [
-                        1.3,
-                        0.7,
-                        1.1
-                      ],
-                      "rotationX": -8.0,
-                      "rotationZ": -6.0,
-                      "faces": {
-                        "north": {
-                          "texture": "#afflicted4",
-                          "uv": [
-                            3.5,
-                            38.0,
-                            6.0,
-                            46.0
-                          ]
-                        },
-                        "east": {
-                          "texture": "#afflicted4",
-                          "uv": [
-                            1.5,
-                            38.0,
-                            3.5,
-                            46.0
-                          ]
-                        },
-                        "south": {
-                          "texture": "#afflicted4",
-                          "uv": [
-                            8.0,
-                            38.0,
-                            10.5,
-                            46.0
-                          ]
-                        },
-                        "west": {
-                          "texture": "#afflicted4",
-                          "uv": [
-                            6.0,
-                            38.0,
-                            8.0,
-                            46.0
-                          ]
-                        },
-                        "up": {
-                          "texture": "#afflicted4",
-                          "uv": [
-                            12.0,
-                            39.0,
-                            14.0,
-                            41.5
-                          ],
-                          "rotation": 90
-                        },
-                        "down": {
-                          "texture": "#afflicted4",
-                          "uv": [
-                            6.0,
-                            46.0,
-                            8.0,
-                            48.5
-                          ],
-                          "rotation": 90
-                        }
-                      },
-                      "children": [
-                        {
-                          "name": "ItemAnchor",
-                          "from": [
-                            1.5,
-                            0.5,
-                            1.0
-                          ],
-                          "to": [
-                            2.5,
-                            1.5,
-                            2.0
-                          ],
-                          "uv": [
-                            0.0,
-                            0.0
-                          ],
-                          "rotationOrigin": [
-                            1.0,
-                            1.0,
-                            1.0
-                          ],
-                          "faces": {
-                            "north": {
-                              "texture": "#afflicted4",
-                              "uv": [
-                                0.0,
-                                1.0,
-                                1.0,
-                                2.0
-                              ],
-                              "enabled": false
-                            },
-                            "east": {
-                              "texture": "#afflicted4",
-                              "uv": [
-                                1.0,
-                                1.0,
-                                2.0,
-                                2.0
-                              ],
-                              "enabled": false
-                            },
-                            "south": {
-                              "texture": "#afflicted4",
-                              "uv": [
-                                2.0,
-                                1.0,
-                                3.0,
-                                2.0
-                              ],
-                              "enabled": false
-                            },
-                            "west": {
-                              "texture": "#afflicted4",
-                              "uv": [
-                                3.0,
-                                1.0,
-                                4.0,
-                                2.0
-                              ],
-                              "enabled": false
-                            },
-                            "up": {
-                              "texture": "#afflicted4",
-                              "uv": [
-                                0.0,
-                                0.0,
-                                1.0,
-                                1.0
-                              ],
-                              "enabled": false
-                            },
-                            "down": {
-                              "texture": "#afflicted4",
-                              "uv": [
-                                1.0,
-                                0.0,
-                                2.0,
-                                1.0
-                              ],
-                              "enabled": false
-                            }
-                          },
-                          "children": [
-                            {
-                              "name": "Knife",
-                              "from": [
-                                -8.5,
-                                0.2,
-                                -0.3
-                              ],
-                              "to": [
-                                1.5,
-                                1.2,
-                                0.2
-                              ],
-                              "unwrapMode": 3,
-                              "unwrapRotation": 1,
-                              "uv": [
-                                28.5,
-                                5.5
-                              ],
-                              "rotationOrigin": [
-                                1.0,
-                                1.2,
-                                -0.3
-                              ],
-                              "rotationZ": 17.5,
-                              "faces": {
-                                "north": {
-                                  "texture": "#afflicted4",
-                                  "uv": [
-                                    30.5,
-                                    6.0,
-                                    31.5,
-                                    16.0
-                                  ],
-                                  "rotation": 270,
-                                  "enabled": false
-                                },
-                                "east": {
-                                  "texture": "#afflicted4",
-                                  "uv": [
-                                    29.0,
-                                    5.5,
-                                    30.0,
-                                    6.0
-                                  ],
-                                  "rotation": 90,
-                                  "enabled": false
-                                },
-                                "south": {
-                                  "texture": "#afflicted4",
-                                  "uv": [
-                                    29.0,
-                                    6.0,
-                                    30.0,
-                                    16.0
-                                  ],
-                                  "rotation": 90,
-                                  "enabled": false
-                                },
-                                "west": {
-                                  "texture": "#afflicted4",
-                                  "uv": [
-                                    29.0,
-                                    16.0,
-                                    30.0,
-                                    16.5
-                                  ],
-                                  "rotation": 90,
-                                  "enabled": false
-                                },
-                                "up": {
-                                  "texture": "#afflicted4",
-                                  "uv": [
-                                    28.5,
-                                    6.0,
-                                    29.0,
-                                    16.0
-                                  ],
-                                  "rotation": 90,
-                                  "enabled": false
-                                },
-                                "down": {
-                                  "texture": "#afflicted4",
-                                  "uv": [
-                                    30.0,
-                                    6.0,
-                                    30.5,
-                                    16.0
-                                  ],
-                                  "rotation": 270,
-                                  "enabled": false
-                                }
-                              }
-                            },
-                            {
-                              "name": "saw",
-                              "from": [
-                                -9.5,
-                                -3.4,
-                                0.0
-                              ],
-                              "to": [
-                                4.0,
-                                -2.4,
-                                1.0
-                              ],
-                              "unwrapMode": 1,
-                              "unwrapRotation": 1,
-                              "uv": [
-                                28.0,
-                                2.5
-                              ],
-                              "rotationOrigin": [
-                                1.0,
-                                -0.4,
-                                0.0
-                              ],
-                              "rotationZ": 6.0,
-                              "faces": {
-                                "north": {
-                                  "texture": "#afflicted4",
-                                  "uv": [
-                                    29.0,
-                                    3.5,
-                                    30.0,
-                                    17.0
-                                  ],
-                                  "rotation": 90,
-                                  "enabled": false
-                                },
-                                "east": {
-                                  "texture": "#afflicted4",
-                                  "uv": [
-                                    29.0,
-                                    17.0,
-                                    30.0,
-                                    18.0
-                                  ],
-                                  "rotation": 90,
-                                  "enabled": false
-                                },
-                                "south": {
-                                  "texture": "#afflicted4",
-                                  "uv": [
-                                    31.0,
-                                    3.5,
-                                    32.0,
-                                    17.0
-                                  ],
-                                  "rotation": 270,
-                                  "enabled": false
-                                },
-                                "west": {
-                                  "texture": "#afflicted4",
-                                  "uv": [
-                                    29.0,
-                                    2.5,
-                                    30.0,
-                                    3.5
-                                  ],
-                                  "rotation": 90,
-                                  "enabled": false
-                                },
-                                "up": {
-                                  "texture": "#afflicted4",
-                                  "uv": [
-                                    28.0,
-                                    3.5,
-                                    29.0,
-                                    17.0
-                                  ],
-                                  "rotation": 270,
-                                  "enabled": false
-                                },
-                                "down": {
-                                  "texture": "#afflicted4",
-                                  "uv": [
-                                    30.0,
-                                    3.5,
-                                    31.0,
-                                    17.0
-                                  ],
-                                  "rotation": 90,
-                                  "enabled": false
-                                }
-                              },
-                              "children": [
-                                {
-                                  "name": "saw2",
-                                  "from": [
-                                    0.0,
-                                    1.0,
-                                    0.0
-                                  ],
-                                  "to": [
-                                    1.0,
-                                    7.0,
-                                    1.0
-                                  ],
-                                  "uv": [
-                                    0.0,
-                                    0.0
-                                  ],
-                                  "rotationOrigin": [
-                                    0.0,
-                                    1.0,
-                                    0.0
-                                  ],
-                                  "faces": {
-                                    "north": {
-                                      "texture": "#afflicted4",
-                                      "uv": [
-                                        0.0,
-                                        1.0,
-                                        1.0,
-                                        7.0
-                                      ],
-                                      "enabled": false
-                                    },
-                                    "east": {
-                                      "texture": "#afflicted4",
-                                      "uv": [
-                                        1.0,
-                                        1.0,
-                                        2.0,
-                                        7.0
-                                      ],
-                                      "enabled": false
-                                    },
-                                    "south": {
-                                      "texture": "#afflicted4",
-                                      "uv": [
-                                        2.0,
-                                        1.0,
-                                        3.0,
-                                        7.0
-                                      ],
-                                      "enabled": false
-                                    },
-                                    "west": {
-                                      "texture": "#afflicted4",
-                                      "uv": [
-                                        3.0,
-                                        1.0,
-                                        4.0,
-                                        7.0
-                                      ],
-                                      "enabled": false
-                                    },
-                                    "up": {
-                                      "texture": "#afflicted4",
-                                      "uv": [
-                                        0.0,
-                                        0.0,
-                                        1.0,
-                                        1.0
-                                      ],
-                                      "enabled": false
-                                    },
-                                    "down": {
-                                      "texture": "#afflicted4",
-                                      "uv": [
-                                        1.0,
-                                        0.0,
-                                        2.0,
-                                        1.0
-                                      ],
-                                      "enabled": false
-                                    }
-                                  }
-                                },
-                                {
-                                  "name": "saw3",
-                                  "from": [
-                                    12.5,
-                                    1.0,
-                                    0.0
-                                  ],
-                                  "to": [
-                                    13.5,
-                                    7.0,
-                                    1.0
-                                  ],
-                                  "uv": [
-                                    0.0,
-                                    0.0
-                                  ],
-                                  "rotationOrigin": [
-                                    12.5,
-                                    1.0,
-                                    0.0
-                                  ],
-                                  "faces": {
-                                    "north": {
-                                      "texture": "#afflicted4",
-                                      "uv": [
-                                        0.0,
-                                        1.0,
-                                        1.0,
-                                        7.0
-                                      ],
-                                      "enabled": false
-                                    },
-                                    "east": {
-                                      "texture": "#afflicted4",
-                                      "uv": [
-                                        1.0,
-                                        1.0,
-                                        2.0,
-                                        7.0
-                                      ],
-                                      "enabled": false
-                                    },
-                                    "south": {
-                                      "texture": "#afflicted4",
-                                      "uv": [
-                                        2.0,
-                                        1.0,
-                                        3.0,
-                                        7.0
-                                      ],
-                                      "enabled": false
-                                    },
-                                    "west": {
-                                      "texture": "#afflicted4",
-                                      "uv": [
-                                        3.0,
-                                        1.0,
-                                        4.0,
-                                        7.0
-                                      ],
-                                      "enabled": false
-                                    },
-                                    "up": {
-                                      "texture": "#afflicted4",
-                                      "uv": [
-                                        0.0,
-                                        0.0,
-                                        1.0,
-                                        1.0
-                                      ],
-                                      "enabled": false
-                                    },
-                                    "down": {
-                                      "texture": "#afflicted4",
-                                      "uv": [
-                                        1.0,
-                                        0.0,
-                                        2.0,
-                                        1.0
-                                      ],
-                                      "enabled": false
-                                    }
-                                  },
-                                  "children": [
-                                    {
-                                      "name": "saw4",
-                                      "from": [
-                                        -11.5,
-                                        2.0,
-                                        0.0
-                                      ],
-                                      "to": [
-                                        0.0,
-                                        3.0,
-                                        1.0
-                                      ],
-                                      "uv": [
-                                        0.0,
-                                        0.0
-                                      ],
-                                      "rotationOrigin": [
-                                        -11.5,
-                                        2.0,
-                                        0.0
-                                      ],
-                                      "faces": {
-                                        "north": {
-                                          "texture": "#afflicted4",
-                                          "uv": [
-                                            0.0,
-                                            1.0,
-                                            11.5,
-                                            2.0
-                                          ],
-                                          "enabled": false
-                                        },
-                                        "east": {
-                                          "texture": "#afflicted4",
-                                          "uv": [
-                                            11.5,
-                                            1.0,
-                                            12.5,
-                                            2.0
-                                          ],
-                                          "enabled": false
-                                        },
-                                        "south": {
-                                          "texture": "#afflicted4",
-                                          "uv": [
-                                            12.5,
-                                            1.0,
-                                            24.0,
-                                            2.0
-                                          ],
-                                          "enabled": false
-                                        },
-                                        "west": {
-                                          "texture": "#afflicted4",
-                                          "uv": [
-                                            24.0,
-                                            1.0,
-                                            25.0,
-                                            2.0
-                                          ],
-                                          "enabled": false
-                                        },
-                                        "up": {
-                                          "texture": "#afflicted4",
-                                          "uv": [
-                                            0.0,
-                                            0.0,
-                                            11.5,
-                                            1.0
-                                          ],
-                                          "enabled": false
-                                        },
-                                        "down": {
-                                          "texture": "#afflicted4",
-                                          "uv": [
-                                            11.5,
-                                            0.0,
-                                            23.0,
-                                            1.0
-                                          ],
-                                          "enabled": false
-                                        }
-                                      }
-                                    }
-                                  ]
-                                }
-                              ]
-                            },
-                            {
-                              "name": "Shovel1",
-                              "from": [
-                                -15.0,
-                                0.2,
-                                -0.4
-                              ],
-                              "to": [
-                                1.0,
-                                1.2,
-                                0.6
-                              ],
-                              "unwrapMode": 5,
-                              "unwrapRotation": 1,
-                              "uv": [
-                                2.5,
-                                21.0
-                              ],
-                              "rotationOrigin": [
-                                0.0,
-                                0.2,
-                                -0.4
-                              ],
-                              "rotationZ": 10.0,
-                              "faces": {
-                                "north": {
-                                  "texture": "#afflicted4",
-                                  "uv": [
-                                    2.5,
-                                    22.0,
-                                    3.5,
-                                    38.0
-                                  ],
-                                  "rotation": 270,
-                                  "enabled": false
-                                },
-                                "east": {
-                                  "texture": "#afflicted4",
-                                  "uv": [
-                                    3.5,
-                                    21.0,
-                                    4.5,
-                                    22.0
-                                  ],
-                                  "rotation": 180,
-                                  "enabled": false
-                                },
-                                "south": {
-                                  "texture": "#afflicted4",
-                                  "uv": [
-                                    4.5,
-                                    22.0,
-                                    5.5,
-                                    38.0
-                                  ],
-                                  "rotation": 90,
-                                  "enabled": false
-                                },
-                                "west": {
-                                  "texture": "#afflicted4",
-                                  "uv": [
-                                    3.5,
-                                    38.0,
-                                    4.5,
-                                    39.0
-                                  ],
-                                  "enabled": false
-                                },
-                                "up": {
-                                  "texture": "#afflicted4",
-                                  "uv": [
-                                    3.5,
-                                    22.0,
-                                    4.5,
-                                    38.0
-                                  ],
-                                  "rotation": 90,
-                                  "enabled": false
-                                },
-                                "down": {
-                                  "texture": "#afflicted4",
-                                  "uv": [
-                                    5.5,
-                                    22.0,
-                                    6.5,
-                                    38.0
-                                  ],
-                                  "rotation": 270,
-                                  "enabled": false
-                                }
-                              },
-                              "children": [
-                                {
-                                  "name": "Shovel2",
-                                  "from": [
-                                    -10.0,
-                                    0.0,
-                                    0.0
-                                  ],
-                                  "to": [
-                                    0.0,
-                                    1.0,
-                                    1.0
-                                  ],
-                                  "unwrapMode": 5,
-                                  "unwrapRotation": 1,
-                                  "uv": [
-                                    0.5,
-                                    17.0
-                                  ],
-                                  "rotationOrigin": [
-                                    -10.0,
-                                    0.0,
-                                    0.0
-                                  ],
-                                  "faces": {
-                                    "north": {
-                                      "texture": "#afflicted4",
-                                      "uv": [
-                                        0.5,
-                                        18.0,
-                                        1.5,
-                                        28.0
-                                      ],
-                                      "rotation": 270,
-                                      "enabled": false
-                                    },
-                                    "east": {
-                                      "texture": "#afflicted4",
-                                      "uv": [
-                                        1.5,
-                                        17.0,
-                                        2.5,
-                                        18.0
-                                      ],
-                                      "rotation": 180,
-                                      "enabled": false
-                                    },
-                                    "south": {
-                                      "texture": "#afflicted4",
-                                      "uv": [
-                                        2.5,
-                                        18.0,
-                                        3.5,
-                                        28.0
-                                      ],
-                                      "rotation": 90,
-                                      "enabled": false
-                                    },
-                                    "west": {
-                                      "texture": "#afflicted4",
-                                      "uv": [
-                                        1.5,
-                                        28.0,
-                                        2.5,
-                                        29.0
-                                      ],
-                                      "enabled": false
-                                    },
-                                    "up": {
-                                      "texture": "#afflicted4",
-                                      "uv": [
-                                        1.5,
-                                        18.0,
-                                        2.5,
-                                        28.0
-                                      ],
-                                      "rotation": 90,
-                                      "enabled": false
-                                    },
-                                    "down": {
-                                      "texture": "#afflicted4",
-                                      "uv": [
-                                        3.5,
-                                        18.0,
-                                        4.5,
-                                        28.0
-                                      ],
-                                      "rotation": 270,
-                                      "enabled": false
-                                    }
-                                  }
-                                }
-                              ]
-                            }
-                          ],
-                          "attachmentpoints": [
-                            {
-                              "code": "RightHand",
-                              "posX": "0.0",
-                              "posY": "0.0",
-                              "posZ": "0.0",
-                              "rotationX": "0.0",
-                              "rotationY": "-180.0",
-                              "rotationZ": "0.0"
-                            }
-                          ]
-                        }
+                        15.5,
+                        33.0,
+                        18.5,
+                        36.0
                       ]
                     }
-                  ]
+                  }
                 },
                 {
-                  "name": "UpperArmL",
+                  "name": "LeftLowerArm",
                   "from": [
-                    1.0,
-                    -2.1,
-                    5.4
+                    0.1,
+                    -5.0,
+                    0.1
                   ],
                   "to": [
-                    4.0,
-                    4.9,
-                    7.4
-                  ],
-                  "unwrapMode": 4,
-                  "autoUnwrap": false,
-                  "uv": [
-                    21.0,
-                    29.0
+                    2.4,
+                    0.25,
+                    2.4
                   ],
                   "rotationOrigin": [
-                    2.0,
-                    4.7,
-                    5.2
+                    1.25,
+                    0.0,
+                    1.25
                   ],
-                  "rotationX": -10.0,
-                  "rotationZ": 7.0,
                   "faces": {
-                    "north": {
-                      "texture": "#afflicted4",
+                    "east": {
+                      "texture": "#zombie",
                       "uv": [
-                        21.0,
-                        31.5,
+                        33.5,
+                        26.5,
+                        36.0,
+                        31.5
+                      ]
+                    },
+                    "south": {
+                      "texture": "#zombie",
+                      "uv": [
+                        41.0,
+                        26.5,
+                        43.5,
+                        31.5
+                      ]
+                    },
+                    "west": {
+                      "texture": "#zombie",
+                      "uv": [
+                        38.5,
+                        26.5,
+                        41.0,
+                        31.5
+                      ]
+                    },
+                    "north": {
+                      "texture": "#zombie",
+                      "uv": [
+                        36.0,
+                        26.5,
+                        38.5,
+                        31.5
+                      ]
+                    },
+                    "up": {
+                      "texture": "#zombie",
+                      "uv": [
+                        36.0,
                         24.0,
+                        38.5,
+                        26.5
+                      ]
+                    },
+                    "down": {
+                      "texture": "#zombie",
+                      "uv": [
+                        38.5,
+                        24.0,
+                        41.0,
+                        26.5
+                      ]
+                    }
+                  },
+                  "rotationZ": 15.0
+                }
+              ],
+              "rotationZ": 68.0
+            },
+            {
+              "name": "RightUpperArm",
+              "from": [
+                1.25,
+                1.5,
+                -2.25
+              ],
+              "to": [
+                3.75,
+                7.25,
+                0.25
+              ],
+              "rotationOrigin": [
+                2.5,
+                6.75,
+                0.0
+              ],
+              "faces": {
+                "east": {
+                  "texture": "#zombie",
+                  "uv": [
+                    0.0,
+                    26.5,
+                    2.5,
+                    32.5
+                  ]
+                },
+                "south": {
+                  "texture": "#zombie",
+                  "uv": [
+                    7.5,
+                    26.5,
+                    10.0,
+                    32.5
+                  ]
+                },
+                "west": {
+                  "texture": "#zombie",
+                  "uv": [
+                    5.0,
+                    26.5,
+                    7.5,
+                    32.5
+                  ]
+                },
+                "north": {
+                  "texture": "#zombie",
+                  "uv": [
+                    2.5,
+                    26.5,
+                    5.0,
+                    32.5
+                  ]
+                },
+                "up": {
+                  "texture": "#zombie",
+                  "uv": [
+                    2.5,
+                    24.0,
+                    5.0,
+                    26.5
+                  ]
+                },
+                "down": {
+                  "texture": "#zombie",
+                  "uv": [
+                    5.0,
+                    24.0,
+                    7.5,
+                    26.5
+                  ]
+                }
+              },
+              "children": [
+                {
+                  "name": "RightShoulderPad",
+                  "from": [
+                    -0.3,
+                    3.8,
+                    -0.3
+                  ],
+                  "to": [
+                    2.8,
+                    6.1,
+                    2.8
+                  ],
+                  "rotationOrigin": [
+                    1.25,
+                    5.0,
+                    1.25
+                  ],
+                  "faces": {
+                    "east": {
+                      "texture": "#zombie",
+                      "uv": [
+                        22.0,
+                        36.0,
+                        25.0,
                         38.5
                       ]
                     },
-                    "east": {
-                      "texture": "#afflicted4",
+                    "south": {
+                      "texture": "#zombie",
                       "uv": [
-                        29.0,
-                        31.5,
+                        31.0,
+                        36.0,
+                        34.0,
+                        38.5
+                      ]
+                    },
+                    "west": {
+                      "texture": "#zombie",
+                      "uv": [
+                        28.0,
+                        36.0,
                         31.0,
                         38.5
                       ]
                     },
-                    "south": {
-                      "texture": "#afflicted4",
-                      "uv": [
-                        26.0,
-                        31.5,
-                        29.0,
-                        38.5
-                      ]
-                    },
-                    "west": {
-                      "texture": "#afflicted4",
-                      "uv": [
-                        24.0,
-                        31.5,
-                        26.0,
-                        38.5
-                      ]
-                    },
-                    "up": {
-                      "texture": "#afflicted4",
-                      "uv": [
-                        24.0,
-                        28.5,
-                        26.0,
-                        31.5
-                      ],
-                      "rotation": 90
-                    },
-                    "down": {
-                      "texture": "#afflicted4",
-                      "uv": [
-                        18.0,
-                        36.0,
-                        20.0,
-                        39.0
-                      ],
-                      "rotation": 90
-                    }
-                  },
-                  "children": [
-                    {
-                      "name": "LowerArmL",
-                      "from": [
-                        0.2,
-                        -7.3,
-                        -0.1
-                      ],
-                      "to": [
-                        2.7,
-                        0.7,
-                        1.9
-                      ],
-                      "unwrapMode": 4,
-                      "autoUnwrap": false,
-                      "uv": [
-                        21.5,
-                        36.5
-                      ],
-                      "rotationOrigin": [
-                        1.4,
-                        0.7,
-                        0.9
-                      ],
-                      "rotationX": 8.0,
-                      "rotationZ": -6.0,
-                      "faces": {
-                        "north": {
-                          "texture": "#afflicted4",
-                          "uv": [
-                            21.5,
-                            38.0,
-                            24.0,
-                            46.0
-                          ]
-                        },
-                        "east": {
-                          "texture": "#afflicted4",
-                          "uv": [
-                            28.5,
-                            38.0,
-                            30.5,
-                            46.0
-                          ]
-                        },
-                        "south": {
-                          "texture": "#afflicted4",
-                          "uv": [
-                            26.0,
-                            38.0,
-                            28.5,
-                            46.0
-                          ]
-                        },
-                        "west": {
-                          "texture": "#afflicted4",
-                          "uv": [
-                            24.0,
-                            38.0,
-                            26.0,
-                            46.0
-                          ]
-                        },
-                        "up": {
-                          "texture": "#afflicted4",
-                          "uv": [
-                            18.0,
-                            39.0,
-                            20.0,
-                            41.5
-                          ],
-                          "rotation": 90
-                        },
-                        "down": {
-                          "texture": "#afflicted4",
-                          "uv": [
-                            24.0,
-                            46.0,
-                            26.0,
-                            48.5
-                          ],
-                          "rotation": 90
-                        }
-                      },
-                      "children": [
-                        {
-                          "name": "ItemAnchorL",
-                          "from": [
-                            1.5,
-                            0.5,
-                            1.0
-                          ],
-                          "to": [
-                            2.5,
-                            1.5,
-                            2.0
-                          ],
-                          "uv": [
-                            0.0,
-                            0.0
-                          ],
-                          "rotationOrigin": [
-                            1.0,
-                            1.0,
-                            1.0
-                          ],
-                          "faces": {
-                            "north": {
-                              "texture": "#afflicted4",
-                              "uv": [
-                                0.0,
-                                1.0,
-                                1.0,
-                                2.0
-                              ],
-                              "enabled": false
-                            },
-                            "east": {
-                              "texture": "#afflicted4",
-                              "uv": [
-                                1.0,
-                                1.0,
-                                2.0,
-                                2.0
-                              ],
-                              "enabled": false
-                            },
-                            "south": {
-                              "texture": "#afflicted4",
-                              "uv": [
-                                2.0,
-                                1.0,
-                                3.0,
-                                2.0
-                              ],
-                              "enabled": false
-                            },
-                            "west": {
-                              "texture": "#afflicted4",
-                              "uv": [
-                                3.0,
-                                1.0,
-                                4.0,
-                                2.0
-                              ],
-                              "enabled": false
-                            },
-                            "up": {
-                              "texture": "#afflicted4",
-                              "uv": [
-                                0.0,
-                                0.0,
-                                1.0,
-                                1.0
-                              ],
-                              "enabled": false
-                            },
-                            "down": {
-                              "texture": "#afflicted4",
-                              "uv": [
-                                1.0,
-                                0.0,
-                                2.0,
-                                1.0
-                              ],
-                              "enabled": false
-                            }
-                          },
-                          "attachmentpoints": [
-                            {
-                              "code": "LeftHand",
-                              "posX": "0.0",
-                              "posY": "0.0",
-                              "posZ": "0.0",
-                              "rotationX": "0.0",
-                              "rotationY": "-180.0",
-                              "rotationZ": "0.0"
-                            }
-                          ]
-                        }
-                      ]
-                    },
-                    {
-                      "name": "ShoulderAttachment",
-                      "from": [
-                        3.0,
-                        7.0,
-                        2.0
-                      ],
-                      "to": [
-                        3.0,
-                        7.0,
-                        2.0
-                      ],
-                      "uv": [
-                        0.0,
-                        0.0
-                      ],
-                      "rotationOrigin": [
-                        3.0,
-                        7.0,
-                        2.0
-                      ],
-                      "faces": {
-                        "north": {
-                          "texture": "#afflicted4",
-                          "uv": [
-                            0.0,
-                            0.5,
-                            0.5,
-                            1.0
-                          ],
-                          "enabled": false
-                        },
-                        "east": {
-                          "texture": "#afflicted4",
-                          "uv": [
-                            0.5,
-                            0.5,
-                            1.0,
-                            1.0
-                          ],
-                          "enabled": false
-                        },
-                        "south": {
-                          "texture": "#afflicted4",
-                          "uv": [
-                            1.0,
-                            0.5,
-                            1.5,
-                            1.0
-                          ],
-                          "enabled": false
-                        },
-                        "west": {
-                          "texture": "#afflicted4",
-                          "uv": [
-                            1.5,
-                            0.5,
-                            2.0,
-                            1.0
-                          ],
-                          "enabled": false
-                        },
-                        "up": {
-                          "texture": "#afflicted4",
-                          "uv": [
-                            0.0,
-                            0.0,
-                            0.5,
-                            0.5
-                          ],
-                          "enabled": false
-                        },
-                        "down": {
-                          "texture": "#afflicted4",
-                          "uv": [
-                            0.5,
-                            0.0,
-                            1.0,
-                            0.5
-                          ],
-                          "enabled": false
-                        }
-                      }
-                    }
-                  ]
-                },
-                {
-                  "name": "Neck",
-                  "from": [
-                    1.5,
-                    3.9,
-                    1.6
-                  ],
-                  "to": [
-                    4.5,
-                    7.9,
-                    4.6
-                  ],
-                  "unwrapMode": 4,
-                  "uv": [
-                    13.0,
-                    1.0
-                  ],
-                  "rotationOrigin": [
-                    3.2,
-                    3.6,
-                    3.1
-                  ],
-                  "rotationZ": 12.0,
-                  "faces": {
                     "north": {
-                      "texture": "#afflicted4",
+                      "texture": "#zombie",
                       "uv": [
-                        13.0,
-                        1.0,
-                        16.0,
-                        5.0
-                      ]
-                    },
-                    "east": {
-                      "texture": "#afflicted4",
-                      "uv": [
-                        22.0,
-                        1.0,
                         25.0,
-                        5.0
-                      ]
-                    },
-                    "south": {
-                      "texture": "#afflicted4",
-                      "uv": [
-                        19.0,
-                        1.0,
-                        22.0,
-                        5.0
-                      ]
-                    },
-                    "west": {
-                      "texture": "#afflicted4",
-                      "uv": [
-                        16.0,
-                        1.0,
-                        19.0,
-                        5.0
+                        36.0,
+                        28.0,
+                        38.5
                       ]
                     },
                     "up": {
-                      "texture": "#afflicted4",
+                      "texture": "#zombie",
                       "uv": [
-                        16.0,
-                        1.0,
-                        19.0,
-                        4.0
-                      ],
-                      "rotation": 90,
-                      "enabled": false
+                        25.0,
+                        33.0,
+                        28.0,
+                        36.0
+                      ]
                     },
                     "down": {
-                      "texture": "#afflicted4",
+                      "texture": "#zombie",
                       "uv": [
-                        16.0,
-                        8.0,
-                        19.0,
-                        11.0
-                      ],
-                      "rotation": 90,
-                      "enabled": false
+                        28.0,
+                        33.0,
+                        31.0,
+                        36.0
+                      ]
+                    }
+                  }
+                },
+                {
+                  "name": "RightLowerArm",
+                  "from": [
+                    0.1,
+                    -5.0,
+                    0.1
+                  ],
+                  "to": [
+                    2.4,
+                    0.25,
+                    2.4
+                  ],
+                  "rotationOrigin": [
+                    1.25,
+                    0.0,
+                    1.25
+                  ],
+                  "faces": {
+                    "east": {
+                      "texture": "#zombie",
+                      "uv": [
+                        44.0,
+                        26.5,
+                        46.5,
+                        31.5
+                      ]
+                    },
+                    "south": {
+                      "texture": "#zombie",
+                      "uv": [
+                        51.5,
+                        26.5,
+                        54.0,
+                        31.5
+                      ]
+                    },
+                    "west": {
+                      "texture": "#zombie",
+                      "uv": [
+                        49.0,
+                        26.5,
+                        51.5,
+                        31.5
+                      ]
+                    },
+                    "north": {
+                      "texture": "#zombie",
+                      "uv": [
+                        46.5,
+                        26.5,
+                        49.0,
+                        31.5
+                      ]
+                    },
+                    "up": {
+                      "texture": "#zombie",
+                      "uv": [
+                        46.5,
+                        24.0,
+                        49.0,
+                        26.5
+                      ]
+                    },
+                    "down": {
+                      "texture": "#zombie",
+                      "uv": [
+                        49.0,
+                        24.0,
+                        51.5,
+                        26.5
+                      ]
                     }
                   },
-                  "children": [
-                    {
-                      "name": "Head",
-                      "from": [
-                        -1.7,
-                        2.1,
-                        -1.0
-                      ],
-                      "to": [
-                        3.8,
-                        7.1,
-                        4.0
-                      ],
-                      "unwrapMode": 4,
-                      "uv": [
-                        1.0,
-                        0.5
-                      ],
-                      "rotationOrigin": [
-                        1.7,
-                        2.1,
-                        1.5
-                      ],
-                      "rotationZ": -7.0,
-                      "faces": {
-                        "north": {
-                          "texture": "#afflicted4",
-                          "uv": [
-                            1.0,
-                            6.0,
-                            6.5,
-                            11.0
-                          ]
-                        },
-                        "east": {
-                          "texture": "#afflicted4",
-                          "uv": [
-                            17.0,
-                            6.0,
-                            22.0,
-                            11.0
-                          ]
-                        },
-                        "south": {
-                          "texture": "#afflicted4",
-                          "uv": [
-                            11.5,
-                            6.0,
-                            17.0,
-                            11.0
-                          ]
-                        },
-                        "west": {
-                          "texture": "#afflicted4",
-                          "uv": [
-                            6.5,
-                            6.0,
-                            11.5,
-                            11.0
-                          ]
-                        },
-                        "up": {
-                          "texture": "#afflicted4",
-                          "uv": [
-                            6.5,
-                            0.5,
-                            11.5,
-                            6.0
-                          ],
-                          "rotation": 90
-                        },
-                        "down": {
-                          "texture": "#afflicted4",
-                          "uv": [
-                            6.5,
-                            11.0,
-                            11.5,
-                            16.5
-                          ],
-                          "rotation": 90
-                        }
-                      },
-                      "attachmentpoints": [
-                        {
-                          "code": "Eyes",
-                          "posX": "1.3",
-                          "posY": "3.5",
-                          "posZ": "2.5",
-                          "rotationX": "0.0",
-                          "rotationY": "-90.0",
-                          "rotationZ": "0.0"
-                        }
-                      ]
-                    }
-                  ]
-                },
-                {
-                  "name": "UpperBackAttachment",
-                  "from": [
-                    5.5,
-                    2.0,
-                    3.0
-                  ],
-                  "to": [
-                    5.5,
-                    2.0,
-                    3.0
-                  ],
-                  "uv": [
-                    0.0,
-                    0.0
-                  ],
-                  "rotationOrigin": [
-                    5.5,
-                    2.0,
-                    3.0
-                  ],
-                  "faces": {
-                    "north": {
-                      "texture": "#afflicted4",
-                      "uv": [
-                        0.0,
-                        0.5,
-                        0.5,
-                        1.0
-                      ],
-                      "enabled": false
-                    },
-                    "east": {
-                      "texture": "#afflicted4",
-                      "uv": [
-                        0.5,
-                        0.5,
-                        1.0,
-                        1.0
-                      ],
-                      "enabled": false
-                    },
-                    "south": {
-                      "texture": "#afflicted4",
-                      "uv": [
-                        1.0,
-                        0.5,
-                        1.5,
-                        1.0
-                      ],
-                      "enabled": false
-                    },
-                    "west": {
-                      "texture": "#afflicted4",
-                      "uv": [
-                        1.5,
-                        0.5,
-                        2.0,
-                        1.0
-                      ],
-                      "enabled": false
-                    },
-                    "up": {
-                      "texture": "#afflicted4",
-                      "uv": [
-                        0.0,
-                        0.0,
-                        0.5,
-                        0.5
-                      ],
-                      "enabled": false
-                    },
-                    "down": {
-                      "texture": "#afflicted4",
-                      "uv": [
-                        0.5,
-                        0.0,
-                        1.0,
-                        0.5
-                      ],
-                      "enabled": false
-                    }
-                  }
+                  "rotationZ": 18.0
                 }
               ],
-              "attachmentpoints": [
-                {
-                  "code": "Back",
-                  "posX": "5.0",
-                  "posY": "3.0",
-                  "posZ": "3.0",
-                  "rotationX": "0.0",
-                  "rotationY": "0.0",
-                  "rotationZ": "0.0"
-                }
+              "rotationZ": 76.0
+            }
+          ],
+          "rotationZ": -8.0
+        },
+        {
+          "name": "LeftUpperLeg",
+          "from": [
+            0.6,
+            -5.5,
+            2.6
+          ],
+          "to": [
+            3.4,
+            0.0,
+            5.0
+          ],
+          "rotationOrigin": [
+            2.0,
+            0.0,
+            3.8
+          ],
+          "faces": {
+            "east": {
+              "texture": "#zombie",
+              "uv": [
+                10.5,
+                26.5,
+                13.0,
+                32.0
               ]
             },
-            {
-              "name": "UpperFootL",
-              "from": [
-                0.4,
-                -6.0,
-                3.0
-              ],
-              "to": [
-                4.6,
-                3.0,
-                6.2
-              ],
-              "unwrapMode": 4,
-              "autoUnwrap": false,
+            "south": {
+              "texture": "#zombie",
               "uv": [
-                16.5,
-                49.0
-              ],
-              "rotationOrigin": [
-                1.5,
-                0.5,
-                4.6
-              ],
-              "rotationX": -3.0,
-              "rotationZ": -5.0,
-              "faces": {
-                "north": {
-                  "texture": "#afflicted4",
-                  "uv": [
-                    16.5,
-                    53.0,
-                    20.5,
-                    62.0
-                  ],
-                  "windMode": [
-                    -1,
-                    -1,
-                    -1,
-                    -1
-                  ]
-                },
-                "east": {
-                  "texture": "#afflicted4",
-                  "uv": [
-                    27.5,
-                    53.0,
-                    30.5,
-                    62.0
-                  ]
-                },
-                "south": {
-                  "texture": "#afflicted4",
-                  "uv": [
-                    23.5,
-                    53.0,
-                    27.5,
-                    62.0
-                  ]
-                },
-                "west": {
-                  "texture": "#afflicted4",
-                  "uv": [
-                    20.5,
-                    53.0,
-                    23.5,
-                    62.0
-                  ]
-                },
-                "up": {
-                  "texture": "#afflicted4",
-                  "uv": [
-                    20.5,
-                    49.0,
-                    23.5,
-                    53.0
-                  ],
-                  "rotation": 90
-                },
-                "down": {
-                  "texture": "#afflicted4",
-                  "uv": [
-                    16.5,
-                    43.5,
-                    19.5,
-                    47.5
-                  ],
-                  "rotation": 90
-                }
-              },
-              "children": [
-                {
-                  "name": "LowerFootL",
-                  "from": [
-                    0.1,
-                    -9.0,
-                    0.1
-                  ],
-                  "to": [
-                    4.1,
-                    1.0,
-                    3.1
-                  ],
-                  "unwrapMode": 4,
-                  "autoUnwrap": false,
-                  "uv": [
-                    16.5,
-                    58.0
-                  ],
-                  "rotationOrigin": [
-                    2.1,
-                    0.5,
-                    1.4
-                  ],
-                  "rotationX": 2.0,
-                  "rotationZ": 2.0,
-                  "faces": {
-                    "north": {
-                      "texture": "#afflicted4",
-                      "uv": [
-                        16.5,
-                        61.0,
-                        20.5,
-                        71.0
-                      ],
-                      "windMode": [
-                        -1,
-                        -1,
-                        -1,
-                        -1
-                      ]
-                    },
-                    "east": {
-                      "texture": "#afflicted4",
-                      "uv": [
-                        27.5,
-                        61.0,
-                        30.5,
-                        71.0
-                      ]
-                    },
-                    "south": {
-                      "texture": "#afflicted4",
-                      "uv": [
-                        23.5,
-                        61.0,
-                        27.5,
-                        71.0
-                      ]
-                    },
-                    "west": {
-                      "texture": "#afflicted4",
-                      "uv": [
-                        20.5,
-                        61.0,
-                        23.5,
-                        71.0
-                      ]
-                    },
-                    "up": {
-                      "texture": "#afflicted4",
-                      "uv": [
-                        16.5,
-                        47.5,
-                        19.5,
-                        51.5
-                      ],
-                      "rotation": 90
-                    },
-                    "down": {
-                      "texture": "#afflicted4",
-                      "uv": [
-                        20.5,
-                        71.0,
-                        23.5,
-                        75.0
-                      ],
-                      "rotation": 90
-                    }
-                  }
-                },
-                {
-                  "name": "FootAttachmentL",
-                  "from": [
-                    2.0,
-                    5.0,
-                    3.2
-                  ],
-                  "to": [
-                    2.0,
-                    5.0,
-                    3.2
-                  ],
-                  "uv": [
-                    0.0,
-                    0.0
-                  ],
-                  "rotationOrigin": [
-                    2.0,
-                    5.0,
-                    3.2
-                  ],
-                  "faces": {
-                    "north": {
-                      "texture": "#afflicted4",
-                      "uv": [
-                        0.0,
-                        0.5,
-                        0.5,
-                        1.0
-                      ],
-                      "enabled": false
-                    },
-                    "east": {
-                      "texture": "#afflicted4",
-                      "uv": [
-                        0.5,
-                        0.5,
-                        1.0,
-                        1.0
-                      ],
-                      "enabled": false
-                    },
-                    "south": {
-                      "texture": "#afflicted4",
-                      "uv": [
-                        1.0,
-                        0.5,
-                        1.5,
-                        1.0
-                      ],
-                      "enabled": false
-                    },
-                    "west": {
-                      "texture": "#afflicted4",
-                      "uv": [
-                        1.5,
-                        0.5,
-                        2.0,
-                        1.0
-                      ],
-                      "enabled": false
-                    },
-                    "up": {
-                      "texture": "#afflicted4",
-                      "uv": [
-                        0.0,
-                        0.0,
-                        0.5,
-                        0.5
-                      ],
-                      "enabled": false
-                    },
-                    "down": {
-                      "texture": "#afflicted4",
-                      "uv": [
-                        0.5,
-                        0.0,
-                        1.0,
-                        0.5
-                      ],
-                      "enabled": false
-                    }
-                  }
-                }
+                18.5,
+                26.5,
+                21.5,
+                32.0
               ]
             },
-            {
-              "name": "UpperFootR",
-              "from": [
-                0.4,
-                -6.0,
-                -0.2
-              ],
-              "to": [
-                4.6,
-                3.0,
-                3.0
-              ],
-              "unwrapMode": 4,
-              "autoUnwrap": false,
+            "west": {
+              "texture": "#zombie",
               "uv": [
-                4.5,
-                49.0
-              ],
-              "rotationOrigin": [
-                1.5,
-                0.5,
-                1.4
-              ],
-              "rotationX": 3.0,
-              "rotationZ": -5.0,
-              "faces": {
-                "north": {
-                  "texture": "#afflicted4",
-                  "uv": [
-                    4.5,
-                    53.0,
-                    8.5,
-                    62.0
-                  ],
-                  "windMode": [
-                    -1,
-                    -1,
-                    -1,
-                    -1
-                  ]
-                },
-                "east": {
-                  "texture": "#afflicted4",
-                  "uv": [
-                    1.5,
-                    53.0,
-                    4.5,
-                    62.0
-                  ]
-                },
-                "south": {
-                  "texture": "#afflicted4",
-                  "uv": [
-                    11.5,
-                    53.0,
-                    15.5,
-                    62.0
-                  ]
-                },
-                "west": {
-                  "texture": "#afflicted4",
-                  "uv": [
-                    8.5,
-                    53.0,
-                    11.5,
-                    62.0
-                  ]
-                },
-                "up": {
-                  "texture": "#afflicted4",
-                  "uv": [
-                    8.5,
-                    49.0,
-                    11.5,
-                    53.0
-                  ],
-                  "rotation": 90
-                },
-                "down": {
-                  "texture": "#afflicted4",
-                  "uv": [
-                    12.5,
-                    43.5,
-                    15.5,
-                    47.5
-                  ],
-                  "rotation": 90
-                }
-              },
-              "children": [
-                {
-                  "name": "LowerFootR",
-                  "from": [
-                    0.1,
-                    -9.0,
-                    0.1
-                  ],
-                  "to": [
-                    4.1,
-                    1.0,
-                    3.1
-                  ],
-                  "unwrapMode": 4,
-                  "autoUnwrap": false,
-                  "uv": [
-                    4.5,
-                    58.0
-                  ],
-                  "rotationOrigin": [
-                    2.1,
-                    0.5,
-                    1.4
-                  ],
-                  "rotationX": -2.0,
-                  "rotationZ": 2.0,
-                  "faces": {
-                    "north": {
-                      "texture": "#afflicted4",
-                      "uv": [
-                        4.5,
-                        61.0,
-                        8.5,
-                        71.0
-                      ],
-                      "windMode": [
-                        -1,
-                        -1,
-                        -1,
-                        -1
-                      ]
-                    },
-                    "east": {
-                      "texture": "#afflicted4",
-                      "uv": [
-                        1.5,
-                        61.0,
-                        4.5,
-                        71.0
-                      ]
-                    },
-                    "south": {
-                      "texture": "#afflicted4",
-                      "uv": [
-                        11.5,
-                        61.0,
-                        15.5,
-                        71.0
-                      ]
-                    },
-                    "west": {
-                      "texture": "#afflicted4",
-                      "uv": [
-                        8.5,
-                        61.0,
-                        11.5,
-                        71.0
-                      ]
-                    },
-                    "up": {
-                      "texture": "#afflicted4",
-                      "uv": [
-                        12.5,
-                        47.5,
-                        15.5,
-                        51.5
-                      ],
-                      "rotation": 90
-                    },
-                    "down": {
-                      "texture": "#afflicted4",
-                      "uv": [
-                        8.5,
-                        71.0,
-                        11.5,
-                        75.0
-                      ],
-                      "rotation": 90
-                    }
-                  }
-                },
-                {
-                  "name": "FootAttachmentR",
-                  "from": [
-                    2.0,
-                    5.0,
-                    -0.2
-                  ],
-                  "to": [
-                    2.0,
-                    5.0,
-                    -0.2
-                  ],
-                  "uv": [
-                    0.0,
-                    0.0
-                  ],
-                  "rotationOrigin": [
-                    2.0,
-                    5.0,
-                    -0.2
-                  ],
-                  "faces": {
-                    "north": {
-                      "texture": "#afflicted4",
-                      "uv": [
-                        0.0,
-                        0.5,
-                        0.5,
-                        1.0
-                      ],
-                      "enabled": false
-                    },
-                    "east": {
-                      "texture": "#afflicted4",
-                      "uv": [
-                        0.5,
-                        0.5,
-                        1.0,
-                        1.0
-                      ],
-                      "enabled": false
-                    },
-                    "south": {
-                      "texture": "#afflicted4",
-                      "uv": [
-                        1.0,
-                        0.5,
-                        1.5,
-                        1.0
-                      ],
-                      "enabled": false
-                    },
-                    "west": {
-                      "texture": "#afflicted4",
-                      "uv": [
-                        1.5,
-                        0.5,
-                        2.0,
-                        1.0
-                      ],
-                      "enabled": false
-                    },
-                    "up": {
-                      "texture": "#afflicted4",
-                      "uv": [
-                        0.0,
-                        0.0,
-                        0.5,
-                        0.5
-                      ],
-                      "enabled": false
-                    },
-                    "down": {
-                      "texture": "#afflicted4",
-                      "uv": [
-                        0.5,
-                        0.0,
-                        1.0,
-                        0.5
-                      ],
-                      "enabled": false
-                    }
-                  }
-                }
+                16.0,
+                26.5,
+                18.5,
+                32.0
               ]
             },
+            "north": {
+              "texture": "#zombie",
+              "uv": [
+                13.0,
+                26.5,
+                16.0,
+                32.0
+              ]
+            },
+            "up": {
+              "texture": "#zombie",
+              "uv": [
+                13.0,
+                24.0,
+                16.0,
+                26.5
+              ]
+            },
+            "down": {
+              "texture": "#zombie",
+              "uv": [
+                16.0,
+                24.0,
+                19.0,
+                26.5
+              ]
+            }
+          },
+          "children": [
             {
-              "name": "LowerBackAttachment",
+              "name": "LeftLowerLeg",
               "from": [
-                5.4,
-                1.4,
-                3.0
+                0.1,
+                -5.5,
+                0.1
               ],
               "to": [
-                5.4,
-                1.4,
-                3.0
-              ],
-              "uv": [
+                2.7,
                 0.0,
-                0.0
+                2.3
               ],
               "rotationOrigin": [
-                5.4,
                 1.4,
-                3.0
+                0.0,
+                1.2
               ],
               "faces": {
-                "north": {
-                  "texture": "#afflicted4",
-                  "uv": [
-                    0.0,
-                    0.5,
-                    0.5,
-                    1.0
-                  ],
-                  "enabled": false
-                },
                 "east": {
-                  "texture": "#afflicted4",
+                  "texture": "#zombie",
                   "uv": [
-                    0.5,
-                    0.5,
-                    1.0,
-                    1.0
-                  ],
-                  "enabled": false
+                    54.5,
+                    26.0,
+                    56.5,
+                    31.5
+                  ]
                 },
                 "south": {
-                  "texture": "#afflicted4",
+                  "texture": "#zombie",
                   "uv": [
-                    1.0,
-                    0.5,
-                    1.5,
-                    1.0
-                  ],
-                  "enabled": false
+                    61.0,
+                    26.0,
+                    63.5,
+                    31.5
+                  ]
                 },
                 "west": {
-                  "texture": "#afflicted4",
+                  "texture": "#zombie",
                   "uv": [
-                    1.5,
-                    0.5,
-                    2.0,
-                    1.0
-                  ],
-                  "enabled": false
+                    59.0,
+                    26.0,
+                    61.0,
+                    31.5
+                  ]
+                },
+                "north": {
+                  "texture": "#zombie",
+                  "uv": [
+                    56.5,
+                    26.0,
+                    59.0,
+                    31.5
+                  ]
                 },
                 "up": {
-                  "texture": "#afflicted4",
+                  "texture": "#zombie",
                   "uv": [
-                    0.0,
-                    0.0,
-                    0.5,
-                    0.5
-                  ],
-                  "enabled": false
+                    56.5,
+                    24.0,
+                    59.0,
+                    26.0
+                  ]
                 },
                 "down": {
-                  "texture": "#afflicted4",
+                  "texture": "#zombie",
                   "uv": [
-                    0.5,
+                    59.0,
+                    24.0,
+                    61.5,
+                    26.0
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "RightUpperLeg",
+          "from": [
+            0.6,
+            -5.5,
+            0.0
+          ],
+          "to": [
+            3.4,
+            0.0,
+            2.4
+          ],
+          "rotationOrigin": [
+            2.0,
+            0.0,
+            1.2
+          ],
+          "faces": {
+            "east": {
+              "texture": "#zombie",
+              "uv": [
+                22.0,
+                26.5,
+                24.5,
+                32.0
+              ]
+            },
+            "south": {
+              "texture": "#zombie",
+              "uv": [
+                30.0,
+                26.5,
+                33.0,
+                32.0
+              ]
+            },
+            "west": {
+              "texture": "#zombie",
+              "uv": [
+                27.5,
+                26.5,
+                30.0,
+                32.0
+              ]
+            },
+            "north": {
+              "texture": "#zombie",
+              "uv": [
+                24.5,
+                26.5,
+                27.5,
+                32.0
+              ]
+            },
+            "up": {
+              "texture": "#zombie",
+              "uv": [
+                24.5,
+                24.0,
+                27.5,
+                26.5
+              ]
+            },
+            "down": {
+              "texture": "#zombie",
+              "uv": [
+                27.5,
+                24.0,
+                30.5,
+                26.5
+              ]
+            }
+          },
+          "children": [
+            {
+              "name": "RightLowerLeg",
+              "from": [
+                0.1,
+                -5.5,
+                0.1
+              ],
+              "to": [
+                2.7,
+                0.0,
+                2.3
+              ],
+              "rotationOrigin": [
+                1.4,
+                0.0,
+                1.2
+              ],
+              "faces": {
+                "east": {
+                  "texture": "#zombie",
+                  "uv": [
                     0.0,
-                    1.0,
-                    0.5
-                  ],
-                  "enabled": false
+                    35.0,
+                    2.0,
+                    40.5
+                  ]
+                },
+                "south": {
+                  "texture": "#zombie",
+                  "uv": [
+                    6.5,
+                    35.0,
+                    9.0,
+                    40.5
+                  ]
+                },
+                "west": {
+                  "texture": "#zombie",
+                  "uv": [
+                    4.5,
+                    35.0,
+                    6.5,
+                    40.5
+                  ]
+                },
+                "north": {
+                  "texture": "#zombie",
+                  "uv": [
+                    2.0,
+                    35.0,
+                    4.5,
+                    40.5
+                  ]
+                },
+                "up": {
+                  "texture": "#zombie",
+                  "uv": [
+                    2.0,
+                    33.0,
+                    4.5,
+                    35.0
+                  ]
+                },
+                "down": {
+                  "texture": "#zombie",
+                  "uv": [
+                    4.5,
+                    33.0,
+                    7.0,
+                    35.0
+                  ]
                 }
               }
             }
@@ -2442,454 +1227,121 @@
   ],
   "animations": [
     {
-      "name": "Idle",
+      "name": "idle",
       "code": "idle",
-      "quantityframes": 50,
-      "onActivityStopped": "EaseOut",
+      "quantityframes": 60,
+      "onActivityStopped": "Rewind",
       "onAnimationEnd": "Repeat",
       "keyframes": [
         {
           "frame": 0,
           "elements": {
             "UpperTorso": {
-              "offsetX": 0.0,
-              "offsetY": 0.0,
-              "offsetZ": 0.0,
               "rotationX": 0.0,
               "rotationY": 0.0,
-              "rotationZ": 0.0,
-              "stretchX": 1.0,
-              "stretchY": 1.0,
-              "stretchZ": 1.0
+              "rotationZ": 0.0
+            },
+            "Head": {
+              "rotationX": -0.012,
+              "rotationY": -0.348,
+              "rotationZ": -3.985
+            },
+            "LeftUpperArm": {
+              "rotationX": -1.501,
+              "rotationY": -3.708,
+              "rotationZ": -0.049
+            },
+            "RightUpperArm": {
+              "rotationX": 0.969,
+              "rotationY": 3.881,
+              "rotationZ": -0.033
             }
           }
         },
         {
-          "frame": 20,
+          "frame": 30,
           "elements": {
             "UpperTorso": {
-              "offsetX": 0.0,
-              "offsetY": -0.1,
-              "offsetZ": 0.0,
-              "rotationX": 0.0,
-              "rotationY": 0.0,
-              "rotationZ": 1.0,
-              "stretchX": 1.0,
-              "stretchY": 1.0,
-              "stretchZ": 1.0
+              "rotationX": -1.956,
+              "rotationY": 0.416,
+              "rotationZ": -3.993
+            },
+            "Head": {
+              "rotationX": 3.7,
+              "rotationY": 3.639,
+              "rotationZ": -9.627
+            },
+            "LeftUpperArm": {
+              "rotationX": -2.825,
+              "rotationY": -5.296,
+              "rotationZ": -6.131
+            },
+            "RightUpperArm": {
+              "rotationX": 2.059,
+              "rotationY": 5.637,
+              "rotationZ": -6.101
             }
           }
         }
       ]
     },
     {
-      "name": "Walk",
+      "name": "walk",
       "code": "walk",
-      "quantityframes": 25,
-      "onActivityStopped": "EaseOut",
+      "quantityframes": 32,
+      "onActivityStopped": "Rewind",
       "onAnimationEnd": "Repeat",
       "keyframes": [
         {
           "frame": 0,
           "elements": {
             "LowerTorso": {
-              "offsetX": 0.0,
-              "offsetY": -1.3,
-              "offsetZ": 0.0,
-              "rotationX": 3.0,
-              "rotationY": 6.0,
-              "rotationZ": 6.0,
-              "stretchX": 1.0,
-              "stretchY": 1.0,
-              "stretchZ": 1.0
-            },
-            "UpperFootR": {
-              "offsetX": -1.0,
-              "offsetY": 0.5,
-              "offsetZ": 0.0,
-              "rotationX": -3.0,
-              "rotationY": -5.0,
-              "rotationZ": -32.0,
-              "stretchX": 1.0,
-              "stretchY": 1.0,
-              "stretchZ": 1.0
-            },
-            "LowerFootR": {
-              "offsetX": 0.0,
-              "offsetY": 0.0,
-              "offsetZ": 0.0,
               "rotationX": 0.0,
-              "rotationY": 0.0,
-              "rotationZ": 10.0,
-              "stretchX": 1.0,
-              "stretchY": 1.0,
-              "stretchZ": 1.0
-            },
-            "UpperFootL": {
-              "offsetX": 0.5,
-              "offsetY": 0.0,
-              "offsetZ": 0.0,
-              "rotationX": -3.0,
-              "rotationY": -3.0,
-              "rotationZ": 18.0,
-              "stretchX": 1.0,
-              "stretchY": 1.0,
-              "stretchZ": 1.0
-            },
-            "LowerFootL": {
+              "rotationY": -4.0,
+              "rotationZ": 0.0,
               "offsetX": 0.0,
               "offsetY": 0.0,
-              "offsetZ": 0.0,
-              "rotationX": 0.0,
-              "rotationY": 0.0,
-              "rotationZ": 8.0,
-              "stretchX": 1.0,
-              "stretchY": 1.0,
-              "stretchZ": 1.0
+              "offsetZ": 0.0
             },
             "UpperTorso": {
-              "offsetX": 0.0,
-              "offsetY": 0.0,
-              "offsetZ": 0.0,
-              "rotationX": -3.0,
-              "rotationY": -10.0,
-              "rotationZ": 9.0,
-              "stretchX": 1.0,
-              "stretchY": 1.0,
-              "stretchZ": 1.0
-            },
-            "Neck": {
-              "rotationX": 0.0,
-              "rotationY": 3.0,
-              "rotationZ": 2.0,
-              "offsetX": 0.0,
-              "offsetY": 0.0,
-              "offsetZ": 0.0,
-              "stretchX": 1.0,
-              "stretchY": 1.0,
-              "stretchZ": 1.0
+              "rotationX": 3.884,
+              "rotationY": 3.149,
+              "rotationZ": -6.212
             },
             "Head": {
-              "rotationX": 0.0,
-              "rotationY": 2.0,
-              "rotationZ": 1.5,
-              "offsetX": 0.0,
-              "offsetY": 0.0,
-              "offsetZ": 0.0,
-              "stretchX": 1.0,
-              "stretchY": 1.0,
-              "stretchZ": 1.0
+              "rotationX": 0.985,
+              "rotationY": 0.418,
+              "rotationZ": 3.978
             },
-            "UpperArmL": {
-              "offsetX": -0.5,
-              "offsetY": -0.5,
-              "offsetZ": 0.0,
+            "LeftUpperLeg": {
               "rotationX": 0.0,
               "rotationY": 0.0,
-              "rotationZ": -22.5,
-              "stretchX": 1.0,
-              "stretchY": 1.0,
-              "stretchZ": 1.0
+              "rotationZ": -26.0
             },
-            "LowerArmL": {
+            "LeftLowerLeg": {
               "rotationX": 0.0,
               "rotationY": 0.0,
-              "rotationZ": -22.5,
-              "offsetX": 0.0,
-              "offsetY": 0.0,
-              "offsetZ": 0.0,
-              "stretchX": 1.0,
-              "stretchY": 1.0,
-              "stretchZ": 1.0
+              "rotationZ": -8.0
             },
-            "UpperArmR": {
-              "offsetX": -0.5,
-              "offsetY": -0.5,
-              "offsetZ": 0.0,
+            "RightUpperLeg": {
               "rotationX": 0.0,
               "rotationY": 0.0,
-              "rotationZ": 22.5,
-              "stretchX": 1.0,
-              "stretchY": 1.0,
-              "stretchZ": 1.0
+              "rotationZ": 22.0
             },
-            "LowerArmR": {
+            "RightLowerLeg": {
               "rotationX": 0.0,
               "rotationY": 0.0,
-              "rotationZ": -22.5,
-              "offsetX": 0.0,
-              "offsetY": 0.0,
-              "offsetZ": 0.0,
-              "stretchX": 1.0,
-              "stretchY": 1.0,
-              "stretchZ": 1.0
-            }
-          }
-        },
-        {
-          "frame": 4,
-          "elements": {
-            "LowerTorso": {
-              "offsetX": 0.0,
-              "offsetY": -1.5,
-              "offsetZ": 0.0,
-              "rotationX": 0.0,
-              "rotationY": 2.0,
-              "rotationZ": 3.0,
-              "stretchX": 1.0,
-              "stretchY": 1.0,
-              "stretchZ": 1.0
+              "rotationZ": -14.0
             },
-            "UpperFootR": {
-              "offsetX": -1.0,
-              "offsetY": -1.0,
-              "offsetZ": 0.0,
-              "rotationX": 0.0,
-              "rotationY": -3.0,
-              "rotationZ": -46.0,
-              "stretchX": 1.0,
-              "stretchY": 1.0,
-              "stretchZ": 1.0
+            "LeftUpperArm": {
+              "rotationX": -0.833,
+              "rotationY": -3.912,
+              "rotationZ": 9.972
             },
-            "LowerFootR": {
-              "offsetX": 0.3,
-              "offsetY": 0.6,
-              "offsetZ": 0.0,
-              "rotationX": 0.0,
-              "rotationY": 0.0,
-              "rotationZ": 45.0,
-              "stretchX": 1.0,
-              "stretchY": 1.0,
-              "stretchZ": 1.0
-            }
-          }
-        },
-        {
-          "frame": 5,
-          "elements": {
-            "LowerFootL": {
-              "rotationX": 0.0,
-              "rotationY": 0.0,
-              "rotationZ": 45.0,
-              "offsetX": 0.0,
-              "offsetY": 0.0,
-              "offsetZ": 0.0,
-              "stretchX": 1.0,
-              "stretchY": 1.0,
-              "stretchZ": 1.0
-            }
-          }
-        },
-        {
-          "frame": 7,
-          "elements": {
-            "LowerTorso": {
-              "offsetX": 0.0,
-              "offsetY": -0.5,
-              "offsetZ": 0.0,
-              "rotationX": 0.0,
-              "rotationY": 0.0,
-              "rotationZ": -1.5,
-              "stretchX": 1.0,
-              "stretchY": 1.0,
-              "stretchZ": 1.0
-            },
-            "UpperFootL": {
-              "offsetX": -0.8,
-              "offsetY": 0.5,
-              "offsetZ": 0.0,
-              "rotationX": 0.0,
-              "rotationY": 0.0,
-              "rotationZ": 0.0,
-              "stretchX": 1.0,
-              "stretchY": 1.0,
-              "stretchZ": 1.0
-            }
-          }
-        },
-        {
-          "frame": 10,
-          "elements": {
-            "LowerTorso": {
-              "offsetX": 0.0,
-              "offsetY": -0.2,
-              "offsetZ": 0.0,
-              "rotationX": 0.0,
-              "rotationY": 0.0,
-              "rotationZ": -2.0,
-              "stretchX": 1.0,
-              "stretchY": 1.0,
-              "stretchZ": 1.0
-            },
-            "UpperFootL": {
-              "rotationX": 1.5,
-              "rotationY": 0.0,
-              "rotationZ": -30.0,
-              "offsetX": 0.0,
-              "offsetY": 0.0,
-              "offsetZ": 0.0,
-              "stretchX": 1.0,
-              "stretchY": 1.0,
-              "stretchZ": 1.0
-            },
-            "LowerFootL": {
-              "offsetX": 0.3,
-              "offsetY": 0.8,
-              "offsetZ": 0.0,
-              "rotationX": 0.0,
-              "rotationY": 0.0,
-              "rotationZ": 45.0,
-              "stretchX": 1.0,
-              "stretchY": 1.0,
-              "stretchZ": 1.0
-            },
-            "UpperTorso": {
-              "offsetX": 0.0,
-              "offsetY": -0.2,
-              "offsetZ": 0.0,
-              "rotationX": 0.0,
-              "rotationY": 0.0,
-              "rotationZ": -2.0,
-              "stretchX": 1.0,
-              "stretchY": 1.0,
-              "stretchZ": 1.0
-            }
-          }
-        },
-        {
-          "frame": 13,
-          "elements": {
-            "LowerTorso": {
-              "offsetX": 0.0,
-              "offsetY": -1.3,
-              "offsetZ": 0.0,
-              "rotationX": -3.0,
-              "rotationY": -6.0,
-              "rotationZ": 0.0,
-              "stretchX": 1.0,
-              "stretchY": 1.0,
-              "stretchZ": 1.0
-            },
-            "UpperTorso": {
-              "offsetX": 0.0,
-              "offsetY": 0.0,
-              "offsetZ": 0.0,
-              "rotationX": 3.0,
-              "rotationY": 10.0,
-              "rotationZ": 1.0,
-              "stretchX": 1.0,
-              "stretchY": 1.0,
-              "stretchZ": 1.0
-            },
-            "UpperArmR": {
-              "rotationX": 0.0,
-              "rotationY": 0.0,
-              "rotationZ": -22.5,
-              "offsetX": 0.0,
-              "offsetY": 0.0,
-              "offsetZ": 0.0,
-              "stretchX": 1.0,
-              "stretchY": 1.0,
-              "stretchZ": 1.0
-            },
-            "LowerArmR": {
-              "rotationX": 0.0,
-              "rotationY": 0.0,
-              "rotationZ": -15.0,
-              "offsetX": 0.0,
-              "offsetY": 0.0,
-              "offsetZ": 0.0,
-              "stretchX": 1.0,
-              "stretchY": 1.0,
-              "stretchZ": 1.0
-            },
-            "UpperArmL": {
-              "offsetX": -0.5,
-              "offsetY": -0.5,
-              "offsetZ": 0.0,
-              "rotationX": 0.0,
-              "rotationY": 0.0,
-              "rotationZ": 22.5,
-              "stretchX": 1.0,
-              "stretchY": 1.0,
-              "stretchZ": 1.0
-            },
-            "LowerArmL": {
-              "rotationX": 0.0,
-              "rotationY": 0.0,
-              "rotationZ": -15.0,
-              "offsetX": 0.0,
-              "offsetY": 0.0,
-              "offsetZ": 0.0,
-              "stretchX": 1.0,
-              "stretchY": 1.0,
-              "stretchZ": 1.0
-            },
-            "Neck": {
-              "rotationX": 0.0,
-              "rotationY": -3.0,
-              "rotationZ": -2.0,
-              "offsetX": 0.0,
-              "offsetY": 0.0,
-              "offsetZ": 0.0,
-              "stretchX": 1.0,
-              "stretchY": 1.0,
-              "stretchZ": 1.0
-            },
-            "Head": {
-              "rotationX": 0.0,
-              "rotationY": -2.0,
-              "rotationZ": -1.5,
-              "offsetX": 0.0,
-              "offsetY": 0.0,
-              "offsetZ": 0.0,
-              "stretchX": 1.0,
-              "stretchY": 1.0,
-              "stretchZ": 1.0
-            },
-            "UpperFootR": {
-              "offsetX": 0.5,
-              "offsetY": -0.5,
-              "offsetZ": 0.0,
-              "rotationX": 3.0,
-              "rotationY": 3.0,
-              "rotationZ": 18.0,
-              "stretchX": 1.0,
-              "stretchY": 1.0,
-              "stretchZ": 1.0
-            },
-            "LowerFootR": {
-              "rotationX": 0.0,
-              "rotationY": 0.0,
-              "rotationZ": 8.0,
-              "offsetX": 0.0,
-              "offsetY": 0.0,
-              "offsetZ": 0.0,
-              "stretchX": 1.0,
-              "stretchY": 1.0,
-              "stretchZ": 1.0
-            },
-            "UpperFootL": {
-              "offsetX": -1.0,
-              "offsetY": 0.5,
-              "offsetZ": 0.0,
-              "rotationX": 3.0,
-              "rotationY": 5.0,
-              "rotationZ": -32.0,
-              "stretchX": 1.0,
-              "stretchY": 1.0,
-              "stretchZ": 1.0
-            },
-            "LowerFootL": {
-              "offsetX": 0.0,
-              "offsetY": 0.2,
-              "offsetZ": 0.0,
-              "rotationX": 0.0,
-              "rotationY": 0.0,
-              "rotationZ": 10.0,
-              "stretchX": 1.0,
-              "stretchY": 1.0,
-              "stretchZ": 1.0
+            "RightUpperArm": {
+              "rotationX": 1.629,
+              "rotationY": 3.654,
+              "rotationZ": -10.052
             }
           }
         },
@@ -2897,124 +1349,63 @@
           "frame": 16,
           "elements": {
             "LowerTorso": {
+              "rotationX": 0.0,
+              "rotationY": 4.0,
+              "rotationZ": 0.0,
               "offsetX": 0.0,
-              "offsetY": -1.5,
-              "offsetZ": 0.0,
-              "rotationX": 0.0,
-              "rotationY": -2.0,
-              "rotationZ": -3.0,
-              "stretchX": 1.0,
-              "stretchY": 1.0,
-              "stretchZ": 1.0
-            },
-            "UpperFootL": {
-              "offsetX": -1.0,
-              "offsetY": -1.0,
-              "offsetZ": 0.0,
-              "rotationX": 0.0,
-              "rotationY": 3.0,
-              "rotationZ": -46.0,
-              "stretchX": 1.0,
-              "stretchY": 1.0,
-              "stretchZ": 1.0
-            },
-            "LowerFootL": {
-              "offsetX": 0.3,
-              "offsetY": 0.6,
-              "offsetZ": 0.0,
-              "rotationX": 0.0,
-              "rotationY": 0.0,
-              "rotationZ": 45.0,
-              "stretchX": 1.0,
-              "stretchY": 1.0,
-              "stretchZ": 1.0
-            },
-            "LowerFootR": {
-              "rotationX": 0.0,
-              "rotationY": 0.0,
-              "rotationZ": 45.0,
-              "offsetX": 0.0,
-              "offsetY": 0.0,
-              "offsetZ": 0.0,
-              "stretchX": 1.0,
-              "stretchY": 1.0,
-              "stretchZ": 1.0
-            }
-          }
-        },
-        {
-          "frame": 19,
-          "elements": {
-            "LowerTorso": {
-              "offsetX": 0.0,
-              "offsetY": -0.5,
-              "offsetZ": 0.0,
-              "rotationX": 0.0,
-              "rotationY": 0.0,
-              "rotationZ": 1.5,
-              "stretchX": 1.0,
-              "stretchY": 1.0,
-              "stretchZ": 1.0
-            },
-            "UpperFootR": {
-              "offsetX": -1.0,
-              "offsetY": 0.5,
-              "offsetZ": 0.0,
-              "rotationX": 0.0,
-              "rotationY": 0.0,
-              "rotationZ": -22.5,
-              "stretchX": 1.0,
-              "stretchY": 1.0,
-              "stretchZ": 1.0
-            },
-            "LowerFootR": {
-              "offsetX": 0.3,
-              "offsetY": 1.0,
-              "offsetZ": 0.0,
-              "rotationX": 0.0,
-              "rotationY": 0.0,
-              "rotationZ": 45.0,
-              "stretchX": 1.0,
-              "stretchY": 1.0,
-              "stretchZ": 1.0
-            }
-          }
-        },
-        {
-          "frame": 22,
-          "elements": {
-            "LowerTorso": {
-              "offsetX": 0.0,
-              "offsetY": -0.2,
-              "offsetZ": 0.0,
-              "rotationX": 0.0,
-              "rotationY": 0.0,
-              "rotationZ": 2.0,
-              "stretchX": 1.0,
-              "stretchY": 1.0,
-              "stretchZ": 1.0
+              "offsetY": 0.4,
+              "offsetZ": 0.0
             },
             "UpperTorso": {
-              "offsetX": 0.0,
-              "offsetY": -0.2,
-              "offsetZ": 0.0,
+              "rotationX": -3.714,
+              "rotationY": -3.348,
+              "rotationZ": -3.213
+            },
+            "Head": {
+              "rotationX": -2.002,
+              "rotationY": -0.105,
+              "rotationZ": -1.997
+            },
+            "LeftUpperLeg": {
               "rotationX": 0.0,
               "rotationY": 0.0,
-              "rotationZ": 2.0,
-              "stretchX": 1.0,
-              "stretchY": 1.0,
-              "stretchZ": 1.0
+              "rotationZ": 22.0
+            },
+            "LeftLowerLeg": {
+              "rotationX": 0.0,
+              "rotationY": 0.0,
+              "rotationZ": -14.0
+            },
+            "RightUpperLeg": {
+              "rotationX": 0.0,
+              "rotationY": 0.0,
+              "rotationZ": -26.0
+            },
+            "RightLowerLeg": {
+              "rotationX": 0.0,
+              "rotationY": 0.0,
+              "rotationZ": -8.0
+            },
+            "LeftUpperArm": {
+              "rotationX": -1.629,
+              "rotationY": -3.654,
+              "rotationZ": -2.052
+            },
+            "RightUpperArm": {
+              "rotationX": 0.833,
+              "rotationY": 3.912,
+              "rotationZ": 1.972
             }
           }
         }
       ]
     },
     {
-      "name": "Attack",
+      "name": "attack",
       "code": "attack",
-      "quantityframes": 15,
-      "onActivityStopped": "PlayTillEnd",
-      "onAnimationEnd": "EaseOut",
+      "quantityframes": 18,
+      "onActivityStopped": "Rewind",
+      "onAnimationEnd": "Stop",
       "keyframes": [
         {
           "frame": 0,
@@ -3022,1238 +1413,122 @@
             "UpperTorso": {
               "rotationX": 0.0,
               "rotationY": 0.0,
-              "rotationZ": 0.0,
-              "offsetX": 0.0,
-              "offsetY": 0.0,
-              "offsetZ": 0.0,
-              "stretchX": 1.0,
-              "stretchY": 1.0,
-              "stretchZ": 1.0
+              "rotationZ": 2.0
             },
-            "UpperArmR": {
-              "offsetX": 0.0,
-              "offsetY": 1.0,
-              "offsetZ": 0.0,
-              "rotationX": -22.5,
-              "rotationY": 0.0,
-              "rotationZ": -157.5,
-              "stretchX": 1.0,
-              "stretchY": 1.0,
-              "stretchZ": 1.0
+            "LeftUpperArm": {
+              "rotationX": 4.609,
+              "rotationY": -6.546,
+              "rotationZ": 57.264
             },
-            "LowerArmR": {
-              "offsetX": 0.3,
-              "offsetY": 1.5,
-              "offsetZ": 0.0,
-              "rotationX": 0.0,
-              "rotationY": 0.0,
-              "rotationZ": -90.0,
-              "stretchX": 1.0,
-              "stretchY": 1.0,
-              "stretchZ": 1.0
-            },
-            "Neck": {
-              "rotationX": 0.0,
-              "rotationY": 0.0,
-              "rotationZ": 0.0,
-              "offsetX": 0.0,
-              "offsetY": 0.0,
-              "offsetZ": 0.0,
-              "stretchX": 1.0,
-              "stretchY": 1.0,
-              "stretchZ": 1.0
-            },
-            "Head": {
-              "rotationX": 0.0,
-              "rotationY": 0.0,
-              "rotationZ": 0.0,
-              "offsetX": 0.0,
-              "offsetY": 0.0,
-              "offsetZ": 0.0,
-              "stretchX": 1.0,
-              "stretchY": 1.0,
-              "stretchZ": 1.0
+            "RightUpperArm": {
+              "rotationX": -4.609,
+              "rotationY": 6.546,
+              "rotationZ": 49.264
             }
           }
         },
         {
-          "frame": 5,
+          "frame": 7,
           "elements": {
             "UpperTorso": {
-              "offsetX": 0.0,
-              "offsetY": 0.2,
-              "offsetZ": 0.0,
-              "rotationX": 0.0,
-              "rotationY": 10.0,
-              "rotationZ": 15.0,
-              "stretchX": 1.0,
-              "stretchY": 1.0,
-              "stretchZ": 1.0
-            },
-            "UpperArmR": {
-              "offsetX": 1.0,
-              "offsetY": 0.0,
-              "offsetZ": 0.0,
               "rotationX": 0.0,
               "rotationY": 0.0,
-              "rotationZ": -45.0,
-              "stretchX": 1.0,
-              "stretchY": 1.0,
-              "stretchZ": 1.0
+              "rotationZ": -16.0
             },
-            "LowerArmR": {
-              "offsetX": 0.0,
-              "offsetY": 0.0,
-              "offsetZ": -0.3,
-              "rotationX": -22.5,
-              "rotationY": 0.0,
-              "rotationZ": 0.0,
-              "stretchX": 1.0,
-              "stretchY": 1.0,
-              "stretchZ": 1.0
+            "LeftUpperArm": {
+              "rotationX": -1.639,
+              "rotationY": -1.147,
+              "rotationZ": -33.016
             },
-            "Neck": {
+            "RightUpperArm": {
+              "rotationX": 1.639,
+              "rotationY": 1.147,
+              "rotationZ": -41.016
+            }
+          }
+        },
+        {
+          "frame": 16,
+          "elements": {
+            "UpperTorso": {
               "rotationX": 0.0,
               "rotationY": 0.0,
-              "rotationZ": -5.0,
-              "offsetX": 0.0,
-              "offsetY": 0.0,
-              "offsetZ": 0.0,
-              "stretchX": 1.0,
-              "stretchY": 1.0,
-              "stretchZ": 1.0
+              "rotationZ": -2.0
             },
-            "Head": {
-              "rotationX": 0.0,
-              "rotationY": -10.0,
-              "rotationZ": 3.0,
-              "offsetX": 0.0,
-              "offsetY": 0.0,
-              "offsetZ": 0.0,
-              "stretchX": 1.0,
-              "stretchY": 1.0,
-              "stretchZ": 1.0
+            "LeftUpperArm": {
+              "rotationX": -1.37,
+              "rotationY": -3.758,
+              "rotationZ": 1.955
+            },
+            "RightUpperArm": {
+              "rotationX": 1.037,
+              "rotationY": 3.863,
+              "rotationZ": -1.035
             }
           }
         }
       ]
     },
     {
-      "name": "Die",
+      "name": "die",
       "code": "die",
-      "quantityframes": 120,
-      "onActivityStopped": "Stop",
+      "quantityframes": 24,
+      "onActivityStopped": "Rewind",
       "onAnimationEnd": "Hold",
       "keyframes": [
         {
           "frame": 0,
           "elements": {
             "LowerTorso": {
-              "offsetX": 0.0,
-              "offsetY": 0.0,
-              "offsetZ": 0.0,
               "rotationX": 0.0,
               "rotationY": 0.0,
               "rotationZ": 0.0,
-              "stretchX": 1.0,
-              "stretchY": 1.0,
-              "stretchZ": 1.0
+              "offsetX": 0.0,
+              "offsetY": 0.0,
+              "offsetZ": 0.0
             },
             "UpperTorso": {
-              "offsetX": 0.0,
-              "offsetY": 0.0,
-              "offsetZ": 0.0,
               "rotationX": 0.0,
               "rotationY": 0.0,
-              "rotationZ": 0.0,
-              "stretchX": 1.0,
-              "stretchY": 1.0,
-              "stretchZ": 1.0
-            },
-            "UpperArmR": {
-              "offsetX": 0.0,
-              "offsetY": 0.0,
-              "offsetZ": 0.0,
-              "rotationX": 0.0,
-              "rotationY": 0.0,
-              "rotationZ": 0.0,
-              "stretchX": 1.0,
-              "stretchY": 1.0,
-              "stretchZ": 1.0
-            },
-            "LowerArmR": {
-              "offsetX": 0.0,
-              "offsetY": 0.0,
-              "offsetZ": 0.0,
-              "rotationX": 0.0,
-              "rotationY": 0.0,
-              "rotationZ": 0.0,
-              "stretchX": 1.0,
-              "stretchY": 1.0,
-              "stretchZ": 1.0
-            },
-            "UpperArmL": {
-              "offsetX": 0.0,
-              "offsetY": 0.0,
-              "offsetZ": 0.0,
-              "rotationX": 0.0,
-              "rotationY": 0.0,
-              "rotationZ": 0.0,
-              "stretchX": 1.0,
-              "stretchY": 1.0,
-              "stretchZ": 1.0
-            },
-            "LowerArmL": {
-              "offsetX": 0.0,
-              "offsetY": 0.0,
-              "offsetZ": 0.0,
-              "rotationX": 0.0,
-              "rotationY": 0.0,
-              "rotationZ": 0.0,
-              "stretchX": 1.0,
-              "stretchY": 1.0,
-              "stretchZ": 1.0
-            },
-            "Neck": {
-              "offsetX": 0.0,
-              "offsetY": 0.0,
-              "offsetZ": 0.0,
-              "rotationX": 0.0,
-              "rotationY": 0.0,
-              "rotationZ": 0.0,
-              "stretchX": 1.0,
-              "stretchY": 1.0,
-              "stretchZ": 1.0
-            },
-            "Head": {
-              "offsetX": 0.0,
-              "offsetY": 0.0,
-              "offsetZ": 0.0,
-              "rotationX": 0.0,
-              "rotationY": 0.0,
-              "rotationZ": 0.0,
-              "stretchX": 1.0,
-              "stretchY": 1.0,
-              "stretchZ": 1.0
-            },
-            "UpperFootL": {
-              "offsetX": 0.0,
-              "offsetY": 0.0,
-              "offsetZ": 0.0,
-              "rotationX": 0.0,
-              "rotationY": 0.0,
-              "rotationZ": 0.0,
-              "stretchX": 1.0,
-              "stretchY": 1.0,
-              "stretchZ": 1.0
-            },
-            "LowerFootL": {
-              "offsetX": 0.0,
-              "offsetY": 0.0,
-              "offsetZ": 0.0,
-              "rotationX": 0.0,
-              "rotationY": 0.0,
-              "rotationZ": 0.0,
-              "stretchX": 1.0,
-              "stretchY": 1.0,
-              "stretchZ": 1.0
-            },
-            "UpperFootR": {
-              "offsetX": 0.0,
-              "offsetY": 0.0,
-              "offsetZ": 0.0,
-              "rotationX": 0.0,
-              "rotationY": 0.0,
-              "rotationZ": 0.0,
-              "stretchX": 1.0,
-              "stretchY": 1.0,
-              "stretchZ": 1.0
-            },
-            "LowerFootR": {
-              "offsetX": 0.0,
-              "offsetY": 0.0,
-              "offsetZ": 0.0,
-              "rotationX": 0.0,
-              "rotationY": 0.0,
-              "rotationZ": 0.0,
-              "stretchX": 1.0,
-              "stretchY": 1.0,
-              "stretchZ": 1.0
+              "rotationZ": 0.0
             }
           }
         },
         {
-          "frame": 5,
+          "frame": 20,
           "elements": {
             "LowerTorso": {
-              "offsetX": 1.0,
-              "offsetY": 0.0,
-              "offsetZ": 0.0,
-              "rotationX": -5.0,
-              "rotationY": -7.0,
-              "rotationZ": -5.0,
-              "stretchX": 1.0,
-              "stretchY": 1.0,
-              "stretchZ": 1.0
+              "rotationX": -0.21,
+              "rotationY": 5.996,
+              "rotationZ": -87.989,
+              "offsetX": 6.2962,
+              "offsetY": -0.2187,
+              "offsetZ": -0.023
             },
             "UpperTorso": {
-              "offsetX": 0.0,
-              "offsetY": 0.0,
-              "offsetZ": 0.0,
-              "rotationX": 2.0,
-              "rotationY": 0.0,
-              "rotationZ": 18.0,
-              "stretchX": 1.0,
-              "stretchY": 1.0,
-              "stretchZ": 1.0
-            },
-            "UpperArmR": {
-              "offsetX": 0.0,
-              "offsetY": 0.0,
-              "offsetZ": 0.0,
-              "rotationX": 8.0,
-              "rotationY": 17.0,
-              "rotationZ": -3.0,
-              "stretchX": 1.0,
-              "stretchY": 1.0,
-              "stretchZ": 1.0
-            },
-            "LowerArmR": {
-              "offsetX": 0.0,
-              "offsetY": 0.0,
-              "offsetZ": 0.0,
               "rotationX": 0.0,
               "rotationY": 0.0,
-              "rotationZ": -28.0,
-              "stretchX": 1.0,
-              "stretchY": 1.0,
-              "stretchZ": 1.0
-            },
-            "UpperArmL": {
-              "offsetX": 0.0,
-              "offsetY": 0.0,
-              "offsetZ": 0.0,
-              "rotationX": -3.0,
-              "rotationY": -3.0,
-              "rotationZ": -6.0,
-              "stretchX": 1.0,
-              "stretchY": 1.0,
-              "stretchZ": 1.0
-            },
-            "LowerArmL": {
-              "offsetX": 0.0,
-              "offsetY": 0.0,
-              "offsetZ": 0.0,
-              "rotationX": 0.0,
-              "rotationY": 0.0,
-              "rotationZ": -47.0,
-              "stretchX": 1.0,
-              "stretchY": 1.0,
-              "stretchZ": 1.0
-            },
-            "Neck": {
-              "offsetX": 0.0,
-              "offsetY": 0.0,
-              "offsetZ": 0.0,
-              "rotationX": 0.0,
-              "rotationY": 0.0,
-              "rotationZ": 0.0,
-              "stretchX": 1.0,
-              "stretchY": 1.0,
-              "stretchZ": 1.0
-            },
-            "Head": {
-              "offsetX": 0.0,
-              "offsetY": 0.0,
-              "offsetZ": 0.0,
-              "rotationX": 2.0,
-              "rotationY": 2.0,
-              "rotationZ": -2.0,
-              "stretchX": 1.0,
-              "stretchY": 1.0,
-              "stretchZ": 1.0
-            },
-            "UpperFootL": {
-              "offsetX": 0.0,
-              "offsetY": 0.0,
-              "offsetZ": 0.0,
-              "rotationX": 3.0,
-              "rotationY": 0.0,
-              "rotationZ": -2.0,
-              "stretchX": 1.0,
-              "stretchY": 1.0,
-              "stretchZ": 1.0
-            },
-            "LowerFootL": {
-              "offsetX": 0.0,
-              "offsetY": 0.0,
-              "offsetZ": 0.0,
-              "rotationX": 0.0,
-              "rotationY": 0.0,
-              "rotationZ": 6.0,
-              "stretchX": 1.0,
-              "stretchY": 1.0,
-              "stretchZ": 1.0
-            },
-            "UpperFootR": {
-              "offsetX": 0.0,
-              "offsetY": 0.0,
-              "offsetZ": 0.0,
-              "rotationX": 6.0,
-              "rotationY": 0.0,
-              "rotationZ": 4.0,
-              "stretchX": 1.0,
-              "stretchY": 1.0,
-              "stretchZ": 1.0
-            },
-            "LowerFootR": {
-              "offsetX": 0.0,
-              "offsetY": 0.2,
-              "offsetZ": 0.0,
-              "rotationX": 0.0,
-              "rotationY": 0.0,
-              "rotationZ": 14.0,
-              "stretchX": 1.0,
-              "stretchY": 1.0,
-              "stretchZ": 1.0
-            }
-          }
-        },
-        {
-          "frame": 8,
-          "elements": {
-            "LowerTorso": {
-              "offsetX": 1.0,
-              "offsetY": 0.0,
-              "offsetZ": 0.0,
-              "rotationX": -5.0,
-              "rotationY": -7.0,
-              "rotationZ": -6.0,
-              "stretchX": 1.0,
-              "stretchY": 1.0,
-              "stretchZ": 1.0
-            },
-            "UpperTorso": {
-              "offsetX": 0.0,
-              "offsetY": 0.0,
-              "offsetZ": 0.0,
-              "rotationX": 2.0,
-              "rotationY": 0.0,
-              "rotationZ": 17.0,
-              "stretchX": 1.0,
-              "stretchY": 1.0,
-              "stretchZ": 1.0
-            },
-            "UpperArmR": {
-              "offsetX": 0.0,
-              "offsetY": 0.0,
-              "offsetZ": 0.0,
-              "rotationX": 8.0,
-              "rotationY": 17.0,
-              "rotationZ": -4.0,
-              "stretchX": 1.0,
-              "stretchY": 1.0,
-              "stretchZ": 1.0
-            },
-            "LowerArmR": {
-              "offsetX": 0.0,
-              "offsetY": 0.0,
-              "offsetZ": 0.0,
-              "rotationX": 0.0,
-              "rotationY": 0.0,
-              "rotationZ": -28.0,
-              "stretchX": 1.0,
-              "stretchY": 1.0,
-              "stretchZ": 1.0
-            },
-            "UpperArmL": {
-              "offsetX": 0.0,
-              "offsetY": 0.0,
-              "offsetZ": 0.0,
-              "rotationX": -3.0,
-              "rotationY": -3.0,
-              "rotationZ": -7.0,
-              "stretchX": 1.0,
-              "stretchY": 1.0,
-              "stretchZ": 1.0
-            },
-            "LowerArmL": {
-              "offsetX": 0.0,
-              "offsetY": 0.0,
-              "offsetZ": 0.0,
-              "rotationX": 0.0,
-              "rotationY": 0.0,
-              "rotationZ": -47.0,
-              "stretchX": 1.0,
-              "stretchY": 1.0,
-              "stretchZ": 1.0
-            },
-            "Neck": {
-              "offsetX": 0.0,
-              "offsetY": 0.0,
-              "offsetZ": 0.0,
-              "rotationX": 0.0,
-              "rotationY": 0.0,
-              "rotationZ": 0.0,
-              "stretchX": 1.0,
-              "stretchY": 1.0,
-              "stretchZ": 1.0
-            },
-            "Head": {
-              "offsetX": 0.0,
-              "offsetY": 0.0,
-              "offsetZ": 0.0,
-              "rotationX": 2.0,
-              "rotationY": 2.0,
-              "rotationZ": -2.0,
-              "stretchX": 1.0,
-              "stretchY": 1.0,
-              "stretchZ": 1.0
-            },
-            "UpperFootL": {
-              "offsetX": 0.0,
-              "offsetY": 0.0,
-              "offsetZ": 0.0,
-              "rotationX": 3.0,
-              "rotationY": 0.0,
-              "rotationZ": -2.0,
-              "stretchX": 1.0,
-              "stretchY": 1.0,
-              "stretchZ": 1.0
-            },
-            "LowerFootL": {
-              "offsetX": 0.0,
-              "offsetY": 0.0,
-              "offsetZ": 0.0,
-              "rotationX": 0.0,
-              "rotationY": 0.0,
-              "rotationZ": 6.0,
-              "stretchX": 1.0,
-              "stretchY": 1.0,
-              "stretchZ": 1.0
-            },
-            "UpperFootR": {
-              "offsetX": 0.0,
-              "offsetY": 0.0,
-              "offsetZ": 0.0,
-              "rotationX": 6.0,
-              "rotationY": 0.0,
-              "rotationZ": 4.0,
-              "stretchX": 1.0,
-              "stretchY": 1.0,
-              "stretchZ": 1.0
-            },
-            "LowerFootR": {
-              "offsetX": 0.0,
-              "offsetY": 0.2,
-              "offsetZ": 0.0,
-              "rotationX": 0.0,
-              "rotationY": 0.0,
-              "rotationZ": 14.0,
-              "stretchX": 1.0,
-              "stretchY": 1.0,
-              "stretchZ": 1.0
-            }
-          }
-        },
-        {
-          "frame": 30,
-          "elements": {
-            "LowerTorso": {
-              "offsetX": 1.0,
-              "offsetY": -0.1,
-              "offsetZ": 0.0,
-              "rotationX": -7.0,
-              "rotationY": -8.0,
-              "rotationZ": -2.0,
-              "stretchX": 1.0,
-              "stretchY": 1.0,
-              "stretchZ": 1.0
-            },
-            "UpperTorso": {
-              "offsetX": 0.0,
-              "offsetY": 0.0,
-              "offsetZ": 0.0,
-              "rotationX": 2.0,
-              "rotationY": 0.0,
-              "rotationZ": 25.0,
-              "stretchX": 1.0,
-              "stretchY": 1.0,
-              "stretchZ": 1.0
-            },
-            "UpperArmR": {
-              "offsetX": 0.0,
-              "offsetY": 0.0,
-              "offsetZ": 0.0,
-              "rotationX": 8.0,
-              "rotationY": 36.0,
-              "rotationZ": 6.0,
-              "stretchX": 1.0,
-              "stretchY": 1.0,
-              "stretchZ": 1.0
-            },
-            "LowerArmR": {
-              "offsetX": 0.0,
-              "offsetY": 1.0,
-              "offsetZ": 0.0,
-              "rotationX": 0.0,
-              "rotationY": 0.0,
-              "rotationZ": -97.0,
-              "stretchX": 1.0,
-              "stretchY": 1.0,
-              "stretchZ": 1.0
-            },
-            "UpperArmL": {
-              "offsetX": 0.0,
-              "offsetY": 0.0,
-              "offsetZ": 0.0,
-              "rotationX": -22.0,
-              "rotationY": 8.0,
-              "rotationZ": -58.0,
-              "stretchX": 1.0,
-              "stretchY": 1.0,
-              "stretchZ": 1.0
-            },
-            "LowerArmL": {
-              "offsetX": 0.0,
-              "offsetY": 0.0,
-              "offsetZ": 0.0,
-              "rotationX": 0.0,
-              "rotationY": 0.0,
-              "rotationZ": -64.0,
-              "stretchX": 1.0,
-              "stretchY": 1.0,
-              "stretchZ": 1.0
-            },
-            "Neck": {
-              "offsetX": 0.0,
-              "offsetY": 0.0,
-              "offsetZ": 0.0,
-              "rotationX": 0.0,
-              "rotationY": 0.0,
-              "rotationZ": 0.0,
-              "stretchX": 1.0,
-              "stretchY": 1.0,
-              "stretchZ": 1.0
-            },
-            "Head": {
-              "offsetX": 0.0,
-              "offsetY": 0.0,
-              "offsetZ": 0.0,
-              "rotationX": 3.0,
-              "rotationY": 5.0,
-              "rotationZ": -4.0,
-              "stretchX": 1.0,
-              "stretchY": 1.0,
-              "stretchZ": 1.0
-            },
-            "UpperFootL": {
-              "offsetX": 0.0,
-              "offsetY": 0.0,
-              "offsetZ": 0.0,
-              "rotationX": 5.0,
-              "rotationY": 0.0,
-              "rotationZ": -8.0,
-              "stretchX": 1.0,
-              "stretchY": 1.0,
-              "stretchZ": 1.0
-            },
-            "LowerFootL": {
-              "offsetX": 0.0,
-              "offsetY": 0.0,
-              "offsetZ": 0.0,
-              "rotationX": 0.0,
-              "rotationY": 0.0,
-              "rotationZ": 11.0,
-              "stretchX": 1.0,
-              "stretchY": 1.0,
-              "stretchZ": 1.0
-            },
-            "UpperFootR": {
-              "offsetX": 0.0,
-              "offsetY": 0.0,
-              "offsetZ": 0.0,
-              "rotationX": 8.0,
-              "rotationY": 0.0,
-              "rotationZ": -2.0,
-              "stretchX": 1.0,
-              "stretchY": 1.0,
-              "stretchZ": 1.0
-            },
-            "LowerFootR": {
-              "offsetX": 0.0,
-              "offsetY": 0.4,
-              "offsetZ": 0.0,
-              "rotationX": 0.0,
-              "rotationY": 0.0,
-              "rotationZ": 19.0,
-              "stretchX": 1.0,
-              "stretchY": 1.0,
-              "stretchZ": 1.0
-            }
-          }
-        },
-        {
-          "frame": 45,
-          "elements": {
-            "LowerTorso": {
-              "offsetX": -2.5,
-              "offsetY": -8.0,
-              "offsetZ": -2.0,
-              "rotationX": -10.0,
-              "rotationY": -10.0,
-              "rotationZ": -4.0,
-              "stretchX": 1.0,
-              "stretchY": 1.0,
-              "stretchZ": 1.0
-            },
-            "UpperTorso": {
-              "offsetX": 0.0,
-              "offsetY": -0.3,
-              "offsetZ": 0.0,
-              "rotationX": 2.0,
-              "rotationY": 0.0,
-              "rotationZ": 36.0,
-              "stretchX": 1.0,
-              "stretchY": 1.0,
-              "stretchZ": 1.0
-            },
-            "UpperArmR": {
-              "offsetX": 0.0,
-              "offsetY": 0.3,
-              "offsetZ": 0.0,
-              "rotationX": 10.0,
-              "rotationY": 39.0,
-              "rotationZ": 8.0,
-              "stretchX": 1.0,
-              "stretchY": 1.0,
-              "stretchZ": 1.0
-            },
-            "LowerArmR": {
-              "offsetX": 0.0,
-              "offsetY": 1.0,
-              "offsetZ": 0.0,
-              "rotationX": 14.0,
-              "rotationY": 3.0,
-              "rotationZ": -111.0,
-              "stretchX": 1.0,
-              "stretchY": 1.0,
-              "stretchZ": 1.0
-            },
-            "UpperArmL": {
-              "offsetX": 0.0,
-              "offsetY": 0.0,
-              "offsetZ": 0.0,
-              "rotationX": -28.0,
-              "rotationY": 14.0,
-              "rotationZ": -72.0,
-              "stretchX": 1.0,
-              "stretchY": 1.0,
-              "stretchZ": 1.0
-            },
-            "LowerArmL": {
-              "offsetX": 0.0,
-              "offsetY": 0.0,
-              "offsetZ": 0.0,
-              "rotationX": 0.0,
-              "rotationY": 0.0,
-              "rotationZ": -50.0,
-              "stretchX": 1.0,
-              "stretchY": 1.0,
-              "stretchZ": 1.0
-            },
-            "Neck": {
-              "offsetX": 0.0,
-              "offsetY": 0.0,
-              "offsetZ": 0.0,
-              "rotationX": 0.0,
-              "rotationY": 0.0,
-              "rotationZ": 0.0,
-              "stretchX": 1.0,
-              "stretchY": 1.0,
-              "stretchZ": 1.0
-            },
-            "Head": {
-              "offsetX": 0.0,
-              "offsetY": 0.0,
-              "offsetZ": 0.0,
-              "rotationX": 4.0,
-              "rotationY": 6.0,
-              "rotationZ": -6.0,
-              "stretchX": 1.0,
-              "stretchY": 1.0,
-              "stretchZ": 1.0
-            },
-            "UpperFootL": {
-              "offsetX": -0.3,
-              "offsetY": 0.0,
-              "offsetZ": 0.0,
-              "rotationX": 0.0,
-              "rotationY": 5.0,
-              "rotationZ": -33.0,
-              "stretchX": 1.0,
-              "stretchY": 1.0,
-              "stretchZ": 1.0
-            },
-            "LowerFootL": {
-              "offsetX": 0.0,
-              "offsetY": 1.0,
-              "offsetZ": 0.0,
-              "rotationX": 0.0,
-              "rotationY": 0.0,
-              "rotationZ": 122.0,
-              "stretchX": 1.0,
-              "stretchY": 1.0,
-              "stretchZ": 1.0
-            },
-            "UpperFootR": {
-              "offsetX": -0.3,
-              "offsetY": 0.0,
-              "offsetZ": 0.0,
-              "rotationX": 11.0,
-              "rotationY": -5.0,
-              "rotationZ": -40.0,
-              "stretchX": 1.0,
-              "stretchY": 1.0,
-              "stretchZ": 1.0
-            },
-            "LowerFootR": {
-              "offsetX": 0.0,
-              "offsetY": 1.0,
-              "offsetZ": 0.0,
-              "rotationX": 0.0,
-              "rotationY": 0.0,
-              "rotationZ": 130.0,
-              "stretchX": 1.0,
-              "stretchY": 1.0,
-              "stretchZ": 1.0
-            }
-          }
-        },
-        {
-          "frame": 70,
-          "elements": {
-            "LowerTorso": {
-              "offsetX": -2.5,
-              "offsetY": -8.0,
-              "offsetZ": -2.0,
-              "rotationX": -10.0,
-              "rotationY": -10.0,
-              "rotationZ": -4.0,
-              "stretchX": 1.0,
-              "stretchY": 1.0,
-              "stretchZ": 1.0
-            },
-            "UpperTorso": {
-              "offsetX": 0.0,
-              "offsetY": -0.3,
-              "offsetZ": 0.0,
-              "rotationX": 2.0,
-              "rotationY": 0.0,
-              "rotationZ": 34.0,
-              "stretchX": 1.0,
-              "stretchY": 1.0,
-              "stretchZ": 1.0
-            },
-            "UpperArmR": {
-              "offsetX": 0.0,
-              "offsetY": 0.3,
-              "offsetZ": 0.0,
-              "rotationX": 10.0,
-              "rotationY": 39.0,
-              "rotationZ": 8.0,
-              "stretchX": 1.0,
-              "stretchY": 1.0,
-              "stretchZ": 1.0
-            },
-            "LowerArmR": {
-              "offsetX": 0.0,
-              "offsetY": 1.0,
-              "offsetZ": 0.0,
-              "rotationX": 14.0,
-              "rotationY": 3.0,
-              "rotationZ": -111.0,
-              "stretchX": 1.0,
-              "stretchY": 1.0,
-              "stretchZ": 1.0
-            },
-            "UpperArmL": {
-              "offsetX": 0.0,
-              "offsetY": 0.0,
-              "offsetZ": 0.0,
-              "rotationX": -28.0,
-              "rotationY": 14.0,
-              "rotationZ": -73.0,
-              "stretchX": 1.0,
-              "stretchY": 1.0,
-              "stretchZ": 1.0
-            },
-            "LowerArmL": {
-              "offsetX": 0.0,
-              "offsetY": 0.0,
-              "offsetZ": 0.0,
-              "rotationX": 0.0,
-              "rotationY": 0.0,
-              "rotationZ": -50.0,
-              "stretchX": 1.0,
-              "stretchY": 1.0,
-              "stretchZ": 1.0
-            },
-            "Neck": {
-              "offsetX": 0.0,
-              "offsetY": 0.0,
-              "offsetZ": 0.0,
-              "rotationX": 0.0,
-              "rotationY": 0.0,
-              "rotationZ": 0.0,
-              "stretchX": 1.0,
-              "stretchY": 1.0,
-              "stretchZ": 1.0
-            },
-            "Head": {
-              "offsetX": 0.0,
-              "offsetY": 0.0,
-              "offsetZ": 0.0,
-              "rotationX": 4.0,
-              "rotationY": 6.0,
-              "rotationZ": -7.0,
-              "stretchX": 1.0,
-              "stretchY": 1.0,
-              "stretchZ": 1.0
-            },
-            "UpperFootL": {
-              "offsetX": -0.3,
-              "offsetY": 0.0,
-              "offsetZ": 0.0,
-              "rotationX": 0.0,
-              "rotationY": 5.0,
-              "rotationZ": -33.0,
-              "stretchX": 1.0,
-              "stretchY": 1.0,
-              "stretchZ": 1.0
-            },
-            "LowerFootL": {
-              "offsetX": 0.0,
-              "offsetY": 1.0,
-              "offsetZ": 0.0,
-              "rotationX": 0.0,
-              "rotationY": 0.0,
-              "rotationZ": 122.0,
-              "stretchX": 1.0,
-              "stretchY": 1.0,
-              "stretchZ": 1.0
-            },
-            "UpperFootR": {
-              "offsetX": -0.3,
-              "offsetY": 0.0,
-              "offsetZ": 0.0,
-              "rotationX": 11.0,
-              "rotationY": -5.0,
-              "rotationZ": -40.0,
-              "stretchX": 1.0,
-              "stretchY": 1.0,
-              "stretchZ": 1.0
-            },
-            "LowerFootR": {
-              "offsetX": 0.0,
-              "offsetY": 1.0,
-              "offsetZ": 0.0,
-              "rotationX": 0.0,
-              "rotationY": 0.0,
-              "rotationZ": 130.0,
-              "stretchX": 1.0,
-              "stretchY": 1.0,
-              "stretchZ": 1.0
-            }
-          }
-        },
-        {
-          "frame": 85,
-          "elements": {
-            "LowerTorso": {
-              "offsetX": -4.0,
-              "offsetY": -4.0,
-              "offsetZ": -6.0,
-              "rotationX": 0.0,
-              "rotationY": 0.0,
-              "rotationZ": 0.0,
-              "stretchX": 1.0,
-              "stretchY": 1.0,
-              "stretchZ": 1.0
-            }
-          }
-        },
-        {
-          "frame": 105,
-          "elements": {
-            "LowerTorso": {
-              "offsetX": -5.5,
-              "offsetY": 5.5,
-              "offsetZ": -8.5,
-              "rotationX": -86.0,
-              "rotationY": -17.0,
-              "rotationZ": 14.0,
-              "stretchX": 1.0,
-              "stretchY": 1.0,
-              "stretchZ": 1.0
-            },
-            "UpperTorso": {
-              "offsetX": 0.0,
-              "offsetY": -0.8,
-              "offsetZ": 0.0,
-              "rotationX": -3.0,
-              "rotationY": -11.0,
-              "rotationZ": 53.0,
-              "stretchX": 1.0,
-              "stretchY": 1.0,
-              "stretchZ": 1.0
-            },
-            "UpperArmR": {
-              "offsetX": 0.0,
-              "offsetY": 0.3,
-              "offsetZ": 0.0,
-              "rotationX": 10.0,
-              "rotationY": 11.0,
-              "rotationZ": -11.0,
-              "stretchX": 1.0,
-              "stretchY": 1.0,
-              "stretchZ": 1.0
-            },
-            "LowerArmR": {
-              "offsetX": 0.0,
-              "offsetY": 1.0,
-              "offsetZ": 0.0,
-              "rotationX": 14.0,
-              "rotationY": 3.0,
-              "rotationZ": -111.0,
-              "stretchX": 1.0,
-              "stretchY": 1.0,
-              "stretchZ": 1.0
-            },
-            "UpperArmL": {
-              "offsetX": 0.0,
-              "offsetY": 0.0,
-              "offsetZ": 0.0,
-              "rotationX": 16.0,
-              "rotationY": -25.0,
-              "rotationZ": -94.0,
-              "stretchX": 1.0,
-              "stretchY": 1.0,
-              "stretchZ": 1.0
-            },
-            "LowerArmL": {
-              "offsetX": 0.0,
-              "offsetY": 0.0,
-              "offsetZ": 0.0,
-              "rotationX": 0.0,
-              "rotationY": 8.0,
-              "rotationZ": -86.0,
-              "stretchX": 1.0,
-              "stretchY": 1.0,
-              "stretchZ": 1.0
-            },
-            "Neck": {
-              "offsetX": 0.0,
-              "offsetY": 0.0,
-              "offsetZ": 0.0,
-              "rotationX": 0.0,
-              "rotationY": 0.0,
-              "rotationZ": -11.0,
-              "stretchX": 1.0,
-              "stretchY": 1.0,
-              "stretchZ": 1.0
-            },
-            "Head": {
-              "offsetX": 0.0,
-              "offsetY": 0.0,
-              "offsetZ": 0.0,
-              "rotationX": 10.0,
-              "rotationY": 7.0,
-              "rotationZ": -19.0,
-              "stretchX": 1.0,
-              "stretchY": 1.0,
-              "stretchZ": 1.0
-            },
-            "UpperFootL": {
-              "offsetX": -0.3,
-              "offsetY": 0.0,
-              "offsetZ": 0.0,
-              "rotationX": 17.0,
-              "rotationY": 30.0,
-              "rotationZ": -30.0,
-              "stretchX": 1.0,
-              "stretchY": 1.0,
-              "stretchZ": 1.0
-            },
-            "LowerFootL": {
-              "offsetX": 0.0,
-              "offsetY": 1.0,
-              "offsetZ": 0.0,
-              "rotationX": 0.0,
-              "rotationY": 14.0,
-              "rotationZ": 75.0,
-              "stretchX": 1.0,
-              "stretchY": 1.0,
-              "stretchZ": 1.0
-            },
-            "UpperFootR": {
-              "offsetX": -0.3,
-              "offsetY": 0.0,
-              "offsetZ": 0.0,
-              "rotationX": 14.0,
-              "rotationY": 17.0,
-              "rotationZ": -44.0,
-              "stretchX": 1.0,
-              "stretchY": 1.0,
-              "stretchZ": 1.0
-            },
-            "LowerFootR": {
-              "offsetX": 0.0,
-              "offsetY": 1.0,
-              "offsetZ": 0.0,
-              "rotationX": 0.0,
-              "rotationY": 0.0,
-              "rotationZ": 130.0,
-              "stretchX": 1.0,
-              "stretchY": 1.0,
-              "stretchZ": 1.0
-            }
-          }
-        },
-        {
-          "frame": 119,
-          "elements": {
-            "LowerTorso": {
-              "offsetX": -5.5,
-              "offsetY": 5.5,
-              "offsetZ": -8.5,
-              "rotationX": -86.0,
-              "rotationY": -17.0,
-              "rotationZ": 14.0,
-              "stretchX": 1.0,
-              "stretchY": 1.0,
-              "stretchZ": 1.0
-            },
-            "UpperTorso": {
-              "offsetX": 0.0,
-              "offsetY": -0.8,
-              "offsetZ": 0.0,
-              "rotationX": -3.0,
-              "rotationY": -11.0,
-              "rotationZ": 53.0,
-              "stretchX": 1.0,
-              "stretchY": 1.0,
-              "stretchZ": 1.0
-            },
-            "UpperArmR": {
-              "offsetX": 0.0,
-              "offsetY": 0.3,
-              "offsetZ": 0.0,
-              "rotationX": 10.0,
-              "rotationY": 11.0,
-              "rotationZ": -11.0,
-              "stretchX": 1.0,
-              "stretchY": 1.0,
-              "stretchZ": 1.0
-            },
-            "LowerArmR": {
-              "offsetX": 0.0,
-              "offsetY": 1.0,
-              "offsetZ": 0.0,
-              "rotationX": 14.0,
-              "rotationY": 3.0,
-              "rotationZ": -111.0,
-              "stretchX": 1.0,
-              "stretchY": 1.0,
-              "stretchZ": 1.0
-            },
-            "UpperArmL": {
-              "offsetX": 0.0,
-              "offsetY": 0.0,
-              "offsetZ": 0.0,
-              "rotationX": 16.0,
-              "rotationY": -25.0,
-              "rotationZ": -94.0,
-              "stretchX": 1.0,
-              "stretchY": 1.0,
-              "stretchZ": 1.0
-            },
-            "LowerArmL": {
-              "offsetX": 0.0,
-              "offsetY": 0.0,
-              "offsetZ": 0.0,
-              "rotationX": 0.0,
-              "rotationY": 8.0,
-              "rotationZ": -86.0,
-              "stretchX": 1.0,
-              "stretchY": 1.0,
-              "stretchZ": 1.0
-            },
-            "Neck": {
-              "offsetX": 0.0,
-              "offsetY": 0.0,
-              "offsetZ": 0.0,
-              "rotationX": 0.0,
-              "rotationY": 0.0,
-              "rotationZ": -11.0,
-              "stretchX": 1.0,
-              "stretchY": 1.0,
-              "stretchZ": 1.0
-            },
-            "Head": {
-              "offsetX": 0.0,
-              "offsetY": 0.0,
-              "offsetZ": 0.0,
-              "rotationX": 10.0,
-              "rotationY": 7.0,
-              "rotationZ": -19.0,
-              "stretchX": 1.0,
-              "stretchY": 1.0,
-              "stretchZ": 1.0
-            },
-            "UpperFootL": {
-              "offsetX": -0.3,
-              "offsetY": 0.0,
-              "offsetZ": 0.0,
-              "rotationX": 17.0,
-              "rotationY": 30.0,
-              "rotationZ": -30.0,
-              "stretchX": 1.0,
-              "stretchY": 1.0,
-              "stretchZ": 1.0
-            },
-            "LowerFootL": {
-              "offsetX": 0.0,
-              "offsetY": 1.0,
-              "offsetZ": 0.0,
-              "rotationX": 0.0,
-              "rotationY": 14.0,
-              "rotationZ": 75.0,
-              "stretchX": 1.0,
-              "stretchY": 1.0,
-              "stretchZ": 1.0
-            },
-            "UpperFootR": {
-              "offsetX": -0.3,
-              "offsetY": 0.0,
-              "offsetZ": 0.0,
-              "rotationX": 14.0,
-              "rotationY": 17.0,
-              "rotationZ": -44.0,
-              "stretchX": 1.0,
-              "stretchY": 1.0,
-              "stretchZ": 1.0
-            },
-            "LowerFootR": {
-              "offsetX": 0.0,
-              "offsetY": 1.0,
-              "offsetZ": 0.0,
-              "rotationX": 0.0,
-              "rotationY": 0.0,
-              "rotationZ": 130.0,
-              "stretchX": 1.0,
-              "stretchY": 1.0,
-              "stretchZ": 1.0
+              "rotationZ": 4.0
+            },
+            "LeftUpperArm": {
+              "rotationX": -24.666,
+              "rotationY": -4.209,
+              "rotationZ": -58.921
+            },
+            "RightUpperArm": {
+              "rotationX": 21.319,
+              "rotationY": 5.564,
+              "rotationZ": -62.048
+            },
+            "LeftUpperLeg": {
+              "rotationX": -4.973,
+              "rotationY": 0.522,
+              "rotationZ": -5.977
+            },
+            "RightUpperLeg": {
+              "rotationX": 4.988,
+              "rotationY": 0.348,
+              "rotationZ": 3.985
             }
           }
         }

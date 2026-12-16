@@ -1,7 +1,7 @@
-# Playtest 1: everything changed in 2.0.10, 2.1, 2.2 and 2.2.1
+# Playtest 1: everything changed in 2.0.10, 2.1, 2.2, 2.2.1 and 2.2.2
 
-Use this with `thelastwatchzombies_2.2.1.zip` (built from
-`fix/2.2.1-release-blockers`). Each test says what to set up, what to do,
+Use this with `thelastwatchzombies_2.2.2.zip` (built from
+`feature/2.2.2-zombie-model`). Each test says what to set up, what to do,
 and what you should see. Tick the box when it passes; write down anything that
 doesn't, along with what `/lastwatch` or `/zombieinfection` said and any
 `seventhnightzombies` lines in the server log.
@@ -363,7 +363,7 @@ Use a throwaway copy of a world for 4A.1 and 4A.2.
 - [ ] `/zombiespawn grabber`, `/zombiespawn screamer` and `/zombiespawn hive`,
       then walk through a 1-wide, 2-high doorway and a 2-high tunnel.
       **Expect:** each follows you through instead of getting stuck. They should
-      look the same as before.
+      use the new 2.2.2 model (see 4B).
 
 ### 4A.5 Pit bonfire drops
 - [ ] Break an unlit, empty pit bonfire. **Expect:** you get the pit bonfire back.
@@ -392,6 +392,43 @@ Use a throwaway copy of a world for 4A.1 and 4A.2.
 - [ ] Wear the eye bandage and take light hits or poison. **Expect:** no hurt sound.
 - [ ] Get killed by a zombie, an Alpha, a special zombie and Hive bees.
       **Expect:** the death message names the zombie type, not "a wild animal".
+
+## 4B. 2.2.2 new zombie model and siege sound
+
+The new model has only been checked by tests and a headless server, never seen
+in a game client. If anything here looks wrong, a screenshot helps most.
+
+### 4B.1 Each type looks right
+- [ ] `/zombiespawn` each type (`normal`, `alpha`, `grabber`, `hive`, `screamer`,
+      `bloater`) and look at them in daylight. **Expect:** the same ragged
+      shirt-and-apron zombie with a beard and red-and-white checked cap, open
+      mouth and sunken eyes. Colours: normal grey-green, Grabber cool green,
+      Hive straw yellow, Screamer mauve, Bloater olive, Alpha near-black with
+      glowing red eyes. No purple/black "missing texture" squares.
+- [ ] The creative-inventory spawn eggs (creature items) show the matching colour.
+
+### 4B.2 Facing and animations
+- [ ] Let a zombie chase you, then step sideways so it turns. **Expect:** its
+      face, chest and outstretched arms always point the way it walks. It never
+      walks sideways or backwards.
+- [ ] Watch it stand still, walk and hit you. **Expect:** idle sway, a walking
+      leg swing, and an arm swing in front of it when it attacks.
+- [ ] Kill one. **Expect:** it falls and lies flat on the ground, not floating
+      above it or sunk into it. The corpse can still be harvested.
+- [ ] Look at a zombie in the dark: the Alpha's red eyes stand out.
+
+### 4B.3 Targeting box
+- [ ] Hit each type in the head and the legs. **Expect:** your crosshair
+      selects it over its whole body, and Grabber, Hive and Screamer are no
+      harder or easier to hit than a normal zombie.
+
+### 4B.4 Siege sound on reinforced blocks
+- [ ] Reinforce a wall with a plumb and square, then let zombies hit it
+      (`/zombiehordestart` makes them strike far more often). **Expect:** each
+      strike that wears reinforcement plays the block's breaking sound (wood
+      cracks, stone crunches) while the block stays up.
+- [ ] Let them hit an unreinforced block until it breaks. **Expect:** the normal
+      break sound once, when it breaks, and the block drops as usual.
 
 ---
 

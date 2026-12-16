@@ -66,7 +66,7 @@ li{margin-bottom:.35em}
     <h1>The Last Watch Zombies</h1>
     <p class="lead">A zombie survival overhaul for Vintage Story where the dead don't vanish. Zombies you walk away from are stored, drift between regions every sunset, gather where people live, and come back when you return.</p>
     <p>This guide covers how the mod works and every feature in it: the living population, migration, hordes, infection and the cure, sieges, defences, stealth, zombie types, commands and settings.</p>
-    <p class="meta">Version 2.2.1 · Vintage Story 1.22.7 · mod ID <code>seventhnightzombies</code> · numbers are the default settings</p>
+    <p class="meta">Version 2.2.2 · Vintage Story 1.22.7 · mod ID <code>seventhnightzombies</code> · numbers are the default settings</p>
   </div>
   <svg viewBox="0 0 640 470" role="img" aria-label="Top-down map of zones: stored zombies in outer zones drift one zone closer to a fortified settlement at sunset, while a bonfire lures others away">
     <defs>
@@ -254,11 +254,11 @@ li{margin-bottom:.35em}
     <thead><tr><th>Type</th><th>Health</th><th>Speed</th><th>Chance</th><th>What it does</th></tr></thead>
     <tbody>
       <tr><td>Zombie</td><td>20</td><td>normal</td><td>the rest</td><td>2 damage per hit. 4 bites within 60 s infect you.</td></tr>
-      <tr><td>Alpha</td><td>44</td><td>1.65×</td><td>never random</td><td>25% more damage, sees 32 blocks further, infects in 2 bites, other zombies follow it, leads migration packs. 1 in 10 drop a funeral mask.</td></tr>
-      <tr><td>Grabber</td><td>24</td><td>1.15×</td><td>4%</td><td>Long arms, green tint. Leaps at prey 2–7 blocks away, every 8 s.</td></tr>
-      <tr><td>Bloater</td><td>40</td><td>0.7×</td><td>3%</td><td>When killed: bursts with poison (4 damage, then 0.5 per second for 10 s) within 4 blocks, drops 32 rot, and strips 30 reinforcement from blocks within 3. It never breaks blocks itself.</td></tr>
-      <tr><td>Hive Zombie</td><td>28</td><td>0.9×</td><td>2%</td><td>Releases a swarm of hostile bees every 30 s when it can see you.</td></tr>
-      <tr><td>Screamer</td><td>18</td><td>normal</td><td>1%</td><td>On first seeing you within 16 blocks it winds up for <b>2 s</b>, then screams and summons 10 zombies over the next minute. Kill it during the wind-up and nothing comes.</td></tr>
+      <tr><td>Alpha</td><td>44</td><td>1.65×</td><td>never random</td><td>Near-black skin, red eyes. 25% more damage, sees 32 blocks further, infects in 2 bites, other zombies follow it, leads migration packs. 1 in 10 drop a funeral mask.</td></tr>
+      <tr><td>Grabber</td><td>24</td><td>1.15×</td><td>4%</td><td>Green skin. Leaps at prey 2–7 blocks away, every 8 s.</td></tr>
+      <tr><td>Bloater</td><td>40</td><td>0.7×</td><td>3%</td><td>Olive skin, wider body. When killed: bursts with poison (4 damage, then 0.5 per second for 10 s) within 4 blocks, drops 32 rot, and strips 30 reinforcement from blocks within 3. It never breaks blocks itself.</td></tr>
+      <tr><td>Hive Zombie</td><td>28</td><td>0.9×</td><td>2%</td><td>Straw-yellow skin. Releases a swarm of hostile bees every 30 s when it can see you.</td></tr>
+      <tr><td>Screamer</td><td>18</td><td>normal</td><td>1%</td><td>Mauve skin. On first seeing you within 16 blocks it winds up for <b>2 s</b>, then screams and summons 10 zombies over the next minute. Kill it during the wind-up and nothing comes.</td></tr>
     </tbody>
   </table></div>
 </div></section>
@@ -449,8 +449,8 @@ li{margin-bottom:.35em}
 </div></section>
 
 <section class="band" id="issues"><div class="in">
-  <h2>Known issues in 2.2.1</h2>
-  <p>2.2.1 fixed the release blockers from the December 2026 review: lost data on a clean stop, broken config files deleting zombies, the 24-Rot recipe, the everlasting bonfire light, broken gates and trunks, tall zombies stuck in doorways, locked doors opening, <code>/zombieween</code> filling storage, and unstable ground doing almost nothing. What's still open:</p>
+  <h2>Known issues in 2.2.2</h2>
+  <p>2.2.1 fixed the release blockers from the December 2026 review: lost data on a clean stop, broken config files deleting zombies, the 24-Rot recipe, the everlasting bonfire light, broken gates and trunks, tall zombies stuck in doorways, locked doors opening, <code>/zombieween</code> filling storage, and unstable ground doing almost nothing. 2.2.2 gave every zombie a new model with a colour per type and made siege hits on reinforced blocks audible; the new model hasn't been checked in a game client yet. What's still open:</p>
   <div class="note warn"><b>Back up your world before upgrading.</b> Saves upgraded by 2.1 or later can't be opened by 2.0.x.</div>
   <ul>
     <li>A horde in progress ends if the server restarts.</li>

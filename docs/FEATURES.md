@@ -12,11 +12,16 @@ mission description; deviations from it are called out.
 |---|---|---|---|---|---|
 | Zombie | `seventhnightzombies:zombie` | 20 | 1.0 | infects after 4 hits / 60 s | Implemented |
 | Alpha Zombie | `alphazombie` | 44 | 1.65 | 1.25× damage, +32 detection, 2 hits infect, followed by normals, spawns after player deaths, 1/10 funeral-mask drop | Implemented |
-| Grabber | `grabber` | 24 | 1.15 | leap (physics impulse) at prey 2–7 blocks away, 8 s cooldown; green tint; looks 2.25 tall, collides at 1.85 (fits 2-high doors, 2.2.1) | Implemented (untested in game) |
+| Grabber | `grabber` | 24 | 1.15 | leap (physics impulse) at prey 2–7 blocks away, 8 s cooldown; green-tinted texture; same model and 1.85 height as the others (2.2.2) | Implemented (untested in game) |
 | Hive Zombie | `hivezombie` | 28 | 0.9 | releases a hostile vanilla-bee swarm (20 s life, ≤3 per 16 blocks) every 30 s with clear line | Implemented (untested in game) |
 | Screamer | `screamer` | 18 | 1.0 | one scream on first clear sight, 2 s wind-up (killing it cancels everything, 2.1) → summons 10 normals over up to 60 s (respect pause/claims/cap; no chains) | Implemented (untested in game) |
 | Bloater | `bloater` | 40 | 0.7 | on real death: +32 rot, 4 poison damage + 0.5 HP/s for 10 s to Survival players within 4 blocks with clear line; never on expiry; strips 30 reinforcement within 3 blocks (owners kept, never breaks blocks, 2.1) | Implemented (untested in game) |
 
+* **Look (2.2.2):** all six types share one model (`shapes/entity/zombie.json`,
+  converted from `traderzombie_bundle.zip` by `scripts/build-zombie-model.py`) and
+  differ only by texture: normal grey-green, Grabber cool green, Hive straw yellow,
+  Screamer mauve, Bloater sickly olive, Alpha near-black with red eyes. There is no
+  runtime tint.
 * Variant roll for every non-Alpha natural spawn (ambient, horde, dormant
   reactivation, `/snspawn`): Grabber 4%, Hive 2%, Screamer 1%, Bloater 3%,
   otherwise normal. Alphas are never rolled; they come from player deaths or

@@ -4,6 +4,54 @@ All notable changes to The Last Watch Zombies. Gameplay versions follow
 `modinfo.json`. Repository-only changes (docs, tooling, CI) are listed under
 the version they were made against and do not change the packaged gameplay.
 
+## [2.2.2] — unreleased (branch `feature/2.2.2-zombie-model`)
+
+New zombie model and a siege sound. Save format, entity codes and config
+unchanged; existing zombies in a world simply render with the new model.
+
+Visuals
+- **New shared zombie model** for all six types (and the legacy
+  `seventhnight:` types), converted from the author-supplied
+  `traderzombie_bundle.zip` by the new `scripts/build-zombie-model.py`.
+  The source shape could not be used as-is; the script fixes it:
+  - faced −Z (vanilla entities face +X), so it would have walked sideways;
+    now re-oriented so the face, chest and arms point the way it walks;
+  - not centred on the entity position; now centred at (8, 0, 8);
+  - keyframes were absolute angles (the engine adds them to the rest pose,
+    which roughly doubled the arm swing); now relative;
+  - the death pose's drop was applied after rotation, so corpses floated about
+    0.7 block; now the corpse lies on the ground;
+  - no texture and overlapping UVs; now a 64×64 non-overlapping atlas;
+  - no "trader" in any element name or path (the mod treats shapes containing
+    "trader" as prey).
+- **Per-type textures** (256×256, painted by the same script): normal
+  grey-green, Grabber cool green, Hive straw yellow, Screamer mauve, Bloater
+  sickly olive, Alpha near-black with glowing red eyes. The old client-side
+  `RenderColor` tint is removed.
+- Removed the old per-type shapes (`alphazombie`, `grabber`, `hivezombie`,
+  `screamer`, `bloater`) and textures (`afflicted*`, `skin`, `shirt`, `pants`,
+  `face`, `alpha*`), which nothing else used.
+- Grabber, Hive and Screamer selection box 1.25×2.4 and eye height 1.65, like
+  the others. Spawn headroom is 1.85 for every type
+  (`ZombieVariantRules.Height`), so special types no longer need a taller gap
+  to spawn. The Bloater keeps its wider body.
+
+Sound
+- **Siege strikes on reinforced blocks** now play the block's normal break
+  sound (new `SiegeSounds`). Blocks zombies fully break already played it
+  through vanilla `BreakBlock`; strikes that only wore reinforcement were
+  silent.
+
+Verification
+- Build 0 warnings; 2,231 regression assertions (new `ZombieModelRegression`:
+  shape loads in the engine's `Shape` loader without warnings, the engine's
+  `ServerAnimator` poses every animation, face/arms/beard point +X while
+  walking, feet on the ground, corpse lies down, UVs in range, all entities
+  reference existing textures/animations, siege sound rules).
+- Headless 1.22.7 dedicated server with the mod ZIP: every type spawned with
+  `/entity spawnat`, clean save and shutdown, 0 exceptions. Client rendering
+  not yet seen in game.
+
 ## [2.2.1] — unreleased (branch `fix/2.2.1-release-blockers`)
 
 Release blockers from `docs/REVIEW_2026-12.md` §9. Save format unchanged
