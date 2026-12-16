@@ -1,6 +1,6 @@
 # 2.2.2 — new zombie look (unreleased)
 
-- **New zombie model.** Every zombie now uses a new, more detailed model: ragged shirt and apron, beard, checked cap, open mouth and sunken eyes. Each type has its own colour: Grabbers are green, Hive zombies straw-yellow, Screamers mauve, Bloaters olive, and Alphas are near-black with glowing red eyes.
+- **New zombie model.** Every zombie now uses a new, more detailed model: a pale, staring corpse with a long grey beard, a checked cap band, striped sleeves, leather shoulder pads, a dirty apron and torn dark trousers. Each type has its own colour: Grabbers are green, Hive zombies straw-yellow, Screamers mauve, Bloaters olive, and Alphas are near-black with glowing red eyes.
 - **You can hear sieges.** When a zombie strikes a reinforced block, you now hear the block's breaking sound even if the block holds.
 
 ---

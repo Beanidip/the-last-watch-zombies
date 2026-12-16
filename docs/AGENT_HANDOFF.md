@@ -118,6 +118,12 @@ python3 scripts/gen-config-doc.py config-dump > docs/CONFIGURATION.md
   `Shape` loader and `ServerAnimator` to check pose/facing per animation).
   Headless dedicated-server smoke test passed (see State). Client rendering
   is unverified; software previews only.
+- Owner feedback "doesn't match concept art" (specials stay colour-only):
+  repainted the textures against `traderzombie_bundle/preview/traderzombie_example.png`
+  — paler skin, big pale staring eyes, smaller mouth with yellow teeth,
+  mustache + lighter long beard, three rows of small checks on the hat band,
+  pale hands, darker torn trousers, pale shoes, gore cut back. Geometry
+  unchanged.
 
 ### 2026-12-16 — 2.2.1 release blockers (Claude Code, cloud)
 

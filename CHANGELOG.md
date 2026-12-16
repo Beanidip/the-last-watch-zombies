@@ -24,7 +24,10 @@ Visuals
   - no texture and overlapping UVs; now a 64×64 non-overlapping atlas;
   - no "trader" in any element name or path (the mod treats shapes containing
     "trader" as prey).
-- **Per-type textures** (256×256, painted by the same script): normal
+- **Per-type textures** (256×256, painted by the same script, repainted after
+  owner feedback to follow the bundle's concept art: big pale staring eyes,
+  yellowed teeth, long grey beard, small-check hat band, off-white apron,
+  dark torn trousers, pale shoes, far less blood): normal
   grey-green, Grabber cool green, Hive straw yellow, Screamer mauve, Bloater
   sickly olive, Alpha near-black with glowing red eyes. The old client-side
   `RenderColor` tint is removed.
