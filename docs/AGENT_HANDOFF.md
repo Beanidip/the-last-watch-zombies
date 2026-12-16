@@ -159,6 +159,8 @@ python3 scripts/gen-config-doc.py config-dump > docs/CONFIGURATION.md
   (`LeftUpperArm`/`RightUpperArm` y 0.7..7.2, origin y 6.5, z ±4.7 from the
   centre). New test: each arm's shoulder lies between chest and torso top and
   on the torso's side; it fails on the previous shape. Tests 2256 → 2260.
+- Owner chose to keep the apron as is (thin panel that reads as a strip from
+  the side); don't change it unless asked.
 
 ### 2026-12-16 — 2.2.1 release blockers (Claude Code, cloud)
 
