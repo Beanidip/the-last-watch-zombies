@@ -18,7 +18,7 @@
 | Tag `v2.0.9` | **Not on GitHub yet.** The cloud agent session's proxy blocks tag pushes. Owner: run the command below once |
 | Last completed task | 2.2.2: new shared zombie model converted from the owner's `traderzombie_bundle.zip` (`scripts/build-zombie-model.py`: re-faced to +X, centred, relative keyframes, corpse on the ground, new UV atlas, painted per-type textures, black Alpha), old per-type shapes/textures and runtime tint removed, siege strikes on reinforced blocks play the block's break sound |
 | Build status | ✅ Release build 0 warnings / 0 errors (local Linux + GitHub Actions) |
-| Test status | ✅ 2231/2231 regression assertions locally on 2.2.2 (CI: see the branch's latest Actions run). ✅ Headless 1.22.7 dedicated server with the 2.2.2 ZIP: mod loads, every zombie type spawns via `/entity spawnat`, clean save/stop, 0 exceptions (kill/corpse path not exercised there). ❌ 2.1/2.2/2.2.1/2.2.2 features not yet tested in a game client (new model never seen rendered) |
+| Test status | ✅ 2259/2259 regression assertions locally on 2.2.2 (CI: see the branch's latest Actions run). ✅ Headless 1.22.7 dedicated server with the 2.2.2 ZIP: mod loads, every zombie type spawns via `/entity spawnat`, clean save/stop, 0 exceptions (kill/corpse path not exercised there). ❌ 2.1/2.2/2.2.1/2.2.2 features not yet tested in a game client (new model never seen rendered) |
 | Open known issues | `docs/KNOWN_ISSUES.md`: #17–#26 fixed in 2.2.1; open: #1 smoke test, #2/#8 zombieween cure loss, #11 horde restart, #12-scale growth, #13 late-join horde, #27 remaining review findings (sneak flicker, attack LOS at open doors, knockback key, hard-coded item IDs, bonfire unload, worldgen stakes, pathfinding bursts, …) |
 | Immediate next steps | Owner playtest of 2.2.1/2.2.2 (`docs/PLAYTEST_1_NEW_CHANGES.md` §4A, §4B — the model needs eyes in a client); owner hasn't confirmed Rot Concentrate 1/slot; zone pins (2.3) waiting on 4 owner answers (Safe scope, Safe storage, two-step migration, feed timing; recommended A for all) — branch from `feature/2.2.2-zombie-model`; remaining review items (#27); merge order `fix/2.0.10-stability` → `main` → 2.1 → 2.2 → 2.2.1 → 2.2.2 (**on hold** until the owner says so) |
 | Issue backlog | #1 build smoke test · #2 population tests · #3 migration tests + vacuous check · #4 spawning verification · #5 AI perf · #6 infection/cure feasibility · #7 siege/ghost strongholds · #8 zombieween cure loss/growth · #9 stress tests · #10 docs/config review · #11 horde restart · #12 unreachable bait · #13 late-join horde (design) |
@@ -109,7 +109,7 @@ python3 scripts/gen-config-doc.py config-dump > docs/CONFIGURATION.md
   are prey (`IsHumanoidPrey`), so nothing may be named that.
 - `scripts/build-zombie-model.py SOURCE.json` converts the bundle shape
   (−Z→+X, centred, relative keyframes, offsets un-rotated, corpse override
-  −6.3 so it lies on the ground, beard/hat nudged off the face, shelf-packed
+  −6.3 so it lies on the ground, beard nudged off the face, shelf-packed
   64×64 UVs) and always repaints the six 256×256 textures. Rerun without a
   source to repaint only. The source bundle itself is not in the repo.
 - Vanilla `BreakBlock` already plays the break sound on full breaks; added
@@ -122,8 +122,19 @@ python3 scripts/gen-config-doc.py config-dump > docs/CONFIGURATION.md
   repainted the textures against `traderzombie_bundle/preview/traderzombie_example.png`
   — paler skin, big pale staring eyes, smaller mouth with yellow teeth,
   mustache + lighter long beard, three rows of small checks on the hat band,
-  pale hands, darker torn trousers, pale shoes, gore cut back. Geometry
-  unchanged.
+  pale hands, darker torn trousers, pale shoes, gore cut back.
+- Owner: "looks way worse, give the model itself more detail" then "get rid of
+  the hat". `DETAILS` in the build script adds ~40 child boxes (brow, nose,
+  ears, hair wisps, beard strands, collar, apron straps/pocket/hem flaps, belt,
+  sleeve cuffs, hands + fingers + thumbs, shoes + toes); `DROP` leaves out the
+  source's `TraderHat`. Then "more definition to the skull peeking out ... and
+  the legs, using the reference": bone-painted 3D brow ridge, cheekbones,
+  jawbone, upper teeth, skull patches; knee caps, shin bones, trouser flaps and
+  cuffs, boot wraps. 72 parts, atlas still 64×64. New tests: parts present,
+  no hat, nothing sinks below ground standing or dead. Tests 2231 → 2259.
+  Server smoke test re-run on the 72-part ZIP: loads, spawns all types, 0
+  exceptions (`/entity cmd e[type=..] kill` gave no output with no players
+  online, so corpses are still unexercised on the server).
 
 ### 2026-12-16 — 2.2.1 release blockers (Claude Code, cloud)
 

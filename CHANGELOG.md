@@ -24,9 +24,21 @@ Visuals
   - no texture and overlapping UVs; now a 64×64 non-overlapping atlas;
   - no "trader" in any element name or path (the mod treats shapes containing
     "trader" as prey).
+- **More detailed geometry** (owner feedback): ~60 extra child boxes on top
+  of the source's plain boxes: nose, ears, wisps of hair, beard strands,
+  collar, apron straps, pocket and ragged hem, belt, ragged sleeve cuffs,
+  chunky hands with clawed fingers and thumbs, shoes with toes and wraps.
+  **Skull showing through the skin** in 3D: bony brow ridge, cheekbones,
+  jawbone, a row of upper teeth and bare bone on the temple, crown and
+  cheek, with bone rims around the eye sockets. **Legs**: exposed knee caps
+  and shin bones in torn trousers, ragged trouser flaps and rolled cuffs,
+  boot wraps. They are children of the animated parts, so no new keyframes.
+  72 parts total; the UV atlas is still 64×64.
+- **No hat** (owner request): the source's cap is left out; the head has a
+  balding, scabbed scalp with stringy hair instead.
 - **Per-type textures** (256×256, painted by the same script, repainted after
   owner feedback to follow the bundle's concept art: big pale staring eyes,
-  yellowed teeth, long grey beard, small-check hat band, off-white apron,
+  yellowed teeth, long grey beard, off-white apron,
   dark torn trousers, pale shoes, far less blood): normal
   grey-green, Grabber cool green, Hive straw yellow, Screamer mauve, Bloater
   sickly olive, Alpha near-black with glowing red eyes. The old client-side
@@ -46,7 +58,7 @@ Sound
   silent.
 
 Verification
-- Build 0 warnings; 2,231 regression assertions (new `ZombieModelRegression`:
+- Build 0 warnings; 2,259 regression assertions (new `ZombieModelRegression`:
   shape loads in the engine's `Shape` loader without warnings, the engine's
   `ServerAnimator` poses every animation, face/arms/beard point +X while
   walking, feet on the ground, corpse lies down, UVs in range, all entities

@@ -402,8 +402,9 @@ in a game client. If anything here looks wrong, a screenshot helps most.
 - [ ] `/zombiespawn` each type (`normal`, `alpha`, `grabber`, `hive`, `screamer`,
       `bloater`) and look at them in daylight. **Expect:** the same ragged
       pale zombie as the concept art in the bundle: big staring eyes, open mouth
-      with yellow teeth, long grey beard, white cap with a red-and-white checked
-      band, striped sleeves, leather shoulder pads, dirty apron, torn dark
+      with yellow teeth, skull bone showing at the brow, cheeks, jaw and
+      temple, balding scalp with stringy hair, long grey beard, clawed hands,
+      no hat, bare knees and shin bones through torn trousers, striped sleeves, leather shoulder pads, dirty apron, torn dark
       trousers, pale shoes. Colours: normal grey-green, Grabber cool green,
       Hive straw yellow, Screamer mauve, Bloater olive, Alpha near-black with
       glowing red eyes. No purple/black "missing texture" squares.

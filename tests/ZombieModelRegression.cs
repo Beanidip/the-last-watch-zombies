@@ -60,6 +60,18 @@ public static class ZombieModelRegression
                 foreach (var el in kf.Elements.Keys)
                     check(names.Contains(el), $"zombie model: {a.Code} keyframe element {el} exists");
 
+        // ---- 2.2.2 detail pass: extra geometry, and no hat (owner request)
+        check(!names.Any(n => n.Contains("Hat", StringComparison.Ordinal)), "zombie model: no hat");
+        foreach (var part in new[] { "BrowRidge", "Nose", "LeftEar", "RightEar", "HairTuft1", "BeardStrand1", "LeftCollar",
+                                     "ApronPocket", "ApronFlap1", "Belt", "LeftSleeveCuff", "LeftHand", "RightFinger2",
+                                     "LeftThumb", "LeftShoe", "RightShoeToe", "LeftCheekbone", "Jawbone",
+                                     "UpperTeeth", "SkullPatch1", "LeftKneeCap", "RightShinBone", "LeftTrouserCuff", "RightBootWrap" })
+            check(names.Contains(part), $"zombie model: detail part {part} present");
+        var allEls = new List<ShapeElement>();
+        void All(ShapeElement[] els) { foreach (var e in els ?? Array.Empty<ShapeElement>()) { allEls.Add(e); All(e.Children); } }
+        All(shape.Elements);
+        check(allEls.Count >= 45, $"zombie model: detailed model has {allEls.Count} parts (>= 45)");
+
         // ---- UVs inside the atlas, every face uses the one texture key
         var raw = JObject.Parse(json);
         int tw = (int)raw["textureWidth"], th = (int)raw["textureHeight"];
@@ -147,6 +159,21 @@ public static class ZombieModelRegression
         }
         var foot = At(animator.GetPosebyName("LeftLowerLeg"), 1.35 / 16, 0, 1.15 / 16);
         check(Math.Abs(foot.Y) < 0.05, "feet stand on the ground (y = 0)");
+        double LowestCorner()
+        {
+            double low = double.MaxValue;
+            foreach (var e in allEls)
+            {
+                var pose = animator.GetPosebyName(e.Name);
+                if (pose?.AnimModelMatrix == null) continue;
+                double sx = (e.To[0] - e.From[0]) / 16, sy = (e.To[1] - e.From[1]) / 16, sz = (e.To[2] - e.From[2]) / 16;
+                foreach (var cx in new[] { 0, sx }) foreach (var cy in new[] { 0, sy }) foreach (var cz in new[] { 0, sz })
+                    low = Math.Min(low, At(pose, cx, cy, cz).Y);
+            }
+            return low;
+        }
+        var idleLow = LowestCorner();
+        check(idleLow > -0.03 && idleLow < 0.03, $"standing: shoes rest on the ground, nothing sinks in (lowest point {idleLow:0.000})");
 
         Frames("idle", "walk");
         Frames("idle", "walk", "attack");
@@ -155,6 +182,8 @@ public static class ZombieModelRegression
         Frames("die");
         var lying = At(animator.GetPosebyName("Head"), 2.5 / 16, 2.75 / 16, 2.5 / 16);
         check(lying.Y < 0.6, $"die animation lays the body down (head at y {lying.Y:0.00})");
+        var deadLow = LowestCorner();
+        check(deadLow > -0.12, $"die animation: the corpse lies on the ground, not sunk into it (lowest point {deadLow:0.000})");
         check(animError == null, "zombie model: idle/walk/attack/die run in the engine animator (" + animError?.Message + ")");
         check(finite, "zombie model: every animated pose matrix is finite");
 
