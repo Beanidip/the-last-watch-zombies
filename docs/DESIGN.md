@@ -214,11 +214,21 @@ Special variants must fit their body (§4.3 `CanFitVariant`: 1.85 high for every
 type since 2.2.2; the Bloater is wider) or the spawn fails (the slot/count is
 not consumed).
 
-**Model (2.2.2):** all six types share the original 2.0.9 zombie shape,
+**Model (2.3):** the Grabber, Hive Zombie, Screamer and Bloater are back on
+their own 2.0.9 shapes and animations (`shapes/entity/<type>.json`: the
+Grabber's long body and arms, the Hive Zombie's beehive head, which uses the
+vanilla skep textures and replaces its head, the Screamer's long neck, the
+Bloater's wide torso). `scripts/build-variant-models.py` gives every part
+they share with the zombie model that model's faces, so the same face and
+clothes land on them (stretched on longer or wider parts), and lifts the
+Bloater's final death pose so its corpse no longer sinks into the ground
+(it did in 2.0.9). Collision boxes stay 1.85 high (2.2.1), so the taller
+bodies still pass 2-high doors. Normal and Alpha zombies share the original
+2.0.9 zombie shape,
 `shapes/entity/zombie.json` (texture code `zombie`, 32×77 UV atlas, 12 visible
 parts, hidden knife/saw/shovel props, animations `idle`, `walk`, `attack`,
-`die` unchanged from 2.0.9, facing −X like every vanilla creature), and differ
-only by texture `textures/entity/zombie-<type>.png` (96×231, 3 px per shape
+`die` unchanged from 2.0.9, facing −X like every vanilla creature), and every type
+has its own colour texture `textures/entity/zombie-<type>.png` (96×231, 3 px per shape
 unit). `scripts/build-zombie-model.py` paints the textures procedurally (face,
 apron and shirt front on each part's −X "west" side; vanilla creatures face
 −X: the 1.22.7 wolf's neck is at lower X than its tail) and, with
@@ -1498,7 +1508,7 @@ Transform (GUI/hand/ground) entries omitted.
 
 **`seventhnightzombies/itemtypes/creature.json`**
 ```json
-{"code": "creature", "class": "ItemCreature", "maxstacksize": 64, "variantgroups": [{"code": "type", "states": ["zombie", "alphazombie", "grabber", "hivezombie", "screamer", "bloater"]}], "shapeByType": {"*-zombie": {"base": "seventhnightzombies:entity/zombie"}, "*-alphazombie": {"base": "seventhnightzombies:entity/zombie"}, "*-grabber": {"base": "seventhnightzombies:entity/zombie"}, "*-hivezombie": {"base": "seventhnightzombies:entity/zombie"}, "*-screamer": {"base": "seventhnightzombies:entity/zombie"}, "*-bloater": {"base": "seventhnightzombies:entity/zombie"}}, "texturesByType": {"*-zombie": {"zombie": {"base": "seventhnightzombies:entity/zombie-normal"}}, "*-alphazombie": {"zombie": {"base": "seventhnightzombies:entity/zombie-alpha"}}, "*-grabber": {"zombie": {"base": "seventhnightzombies:entity/zombie-grabber"}}, "*-hivezombie": {"zombie": {"base": "seventhnightzombies:entity/zombie-hive"}}, "*-screamer": {"zombie": {"base": "seventhnightzombies:entity/zombie-screamer"}}, "*-bloater": {"zombie": {"base": "seventhnightzombies:entity/zombie-bloater"}}}, "creativeinventory": {"general": ["*"], "creatures": ["*"]}, "materialDensity": 600}
+{"code": "creature", "class": "ItemCreature", "maxstacksize": 64, "variantgroups": [{"code": "type", "states": ["zombie", "alphazombie", "grabber", "hivezombie", "screamer", "bloater", "horde"]}], "shapeByType": {"*-zombie": {"base": "seventhnightzombies:entity/zombie"}, "*-alphazombie": {"base": "seventhnightzombies:entity/zombie"}, "*-grabber": {"base": "seventhnightzombies:entity/grabber"}, "*-hivezombie": {"base": "seventhnightzombies:entity/hivezombie"}, "*-screamer": {"base": "seventhnightzombies:entity/screamer"}, "*-bloater": {"base": "seventhnightzombies:entity/bloater"}, "*-horde": {"base": "seventhnightzombies:entity/zombie"}}, "texturesByType": {"*-zombie": {"zombie": {"base": "seventhnightzombies:entity/zombie-normal"}}, "*-alphazombie": {"zombie": {"base": "seventhnightzombies:entity/zombie-alpha"}}, "*-grabber": {"zombie": {"base": "seventhnightzombies:entity/zombie-grabber"}}, "*-hivezombie": {"zombie": {"base": "seventhnightzombies:entity/zombie-hive"}, "skep-floor": {"base": "game:block/reed/beehive/floor"}, "skep-hive": {"base": "game:block/reed/beehive/hive-reed"}, "skep-wild": {"base": "game:block/reed/beehive/wild"}}, "*-screamer": {"zombie": {"base": "seventhnightzombies:entity/zombie-screamer"}}, "*-bloater": {"zombie": {"base": "seventhnightzombies:entity/zombie-bloater"}}, "*-horde": {"zombie": {"base": "seventhnightzombies:entity/zombie-normal"}}}, "creativeinventory": {"general": ["*"], "creatures": ["*"]}, "materialDensity": 600}
 ```
 
 **`seventhnightzombies/itemtypes/mycobiotic.json`**
@@ -1530,15 +1540,15 @@ Transform (GUI/hand/ground) entries omitted.
 
 - `alphazombie`: same as zombie except {"weight": 85, "attributes": {"knockbackResistance": 0.5, "isMechanical": true, "deathByMultiplier": 1.0}, "maxhealth": 44, "shape": "seventhnightzombies:entity/zombie", "textures": {"zombie": "seventhnightzombies:entity/zombie-alpha"}}
 
-- `bloater`: same as zombie except {"weight": 130, "collisionBoxSize": {"x": 0.95, "y": 1.85}, "selectionBoxSize": {"x": 1.5, "y": 2.4}, "maxhealth": 40, "shape": "seventhnightzombies:entity/zombie", "textures": {"zombie": "seventhnightzombies:entity/zombie-bloater"}}
+- `bloater`: same as zombie except {"weight": 130, "collisionBoxSize": {"x": 0.95, "y": 1.85}, "selectionBoxSize": {"x": 1.5, "y": 2.4}, "maxhealth": 40, "shape": "seventhnightzombies:entity/bloater", "textures": {"zombie": "seventhnightzombies:entity/zombie-bloater"}}
 
-- `grabber`: same as zombie except {"maxhealth": 24, "shape": "seventhnightzombies:entity/zombie", "textures": {"zombie": "seventhnightzombies:entity/zombie-grabber"}}
+- `grabber`: same as zombie except {"maxhealth": 24, "shape": "seventhnightzombies:entity/grabber", "textures": {"zombie": "seventhnightzombies:entity/zombie-grabber"}}
 
-- `hivezombie`: same as zombie except {"maxhealth": 28, "shape": "seventhnightzombies:entity/zombie", "textures": {"zombie": "seventhnightzombies:entity/zombie-hive"}}
+- `hivezombie`: same as zombie except {"maxhealth": 28, "shape": "seventhnightzombies:entity/hivezombie", "textures": {"zombie": "seventhnightzombies:entity/zombie-hive", "skep-floor": "game:block/reed/beehive/floor", "skep-hive": "game:block/reed/beehive/hive-reed", "skep-wild": "game:block/reed/beehive/wild"}}
 
 - `horde`: same as zombie except {"weight": 700, "collisionBoxSize": {"x": 1.2, "y": 1.85}, "selectionBoxSize": {"x": 2.8, "y": 2.4}, "attributes": {"knockbackResistance": 0.9, "isMechanical": true, "deathByMultiplier": 1.0}, "maxhealth": 200, "shape": "seventhnightzombies:entity/horde"}
 
-- `screamer`: same as zombie except {"maxhealth": 18, "shape": "seventhnightzombies:entity/zombie", "textures": {"zombie": "seventhnightzombies:entity/zombie-screamer"}}
+- `screamer`: same as zombie except {"maxhealth": 18, "shape": "seventhnightzombies:entity/screamer", "textures": {"zombie": "seventhnightzombies:entity/zombie-screamer"}}
 
 **`seventhnightzombies/entities/zombiebees.json`**
 ```json

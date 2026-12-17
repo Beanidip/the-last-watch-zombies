@@ -20,7 +20,7 @@
   "client": {
     "renderer": "Shape",
     "shape": {
-      "base": "seventhnightzombies:entity/zombie"
+      "base": "seventhnightzombies:entity/screamer"
     },
     "textures": {
       "zombie": {

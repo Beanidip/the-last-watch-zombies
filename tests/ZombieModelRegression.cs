@@ -177,7 +177,9 @@ public static class ZombieModelRegression
         check(texOk, "zombie model: every visible face uses texture #zombie");
 
         // ---- every zombie entity and spawn item uses the model and an existing texture
-        var codes = new[] { "zombie", "alphazombie", "grabber", "hivezombie", "screamer", "bloater" };
+        // 2.3: the special zombies are back on their own 2.0.9 bodies
+        // (checked in VariantModelRegression); normal and Alpha share this one.
+        var codes = new[] { "zombie", "alphazombie" };
         foreach (var (domain, list) in new[] { ("seventhnightzombies", codes), ("seventhnight", new[] { "zombie", "alphazombie" }) })
             foreach (var code in list)
             {

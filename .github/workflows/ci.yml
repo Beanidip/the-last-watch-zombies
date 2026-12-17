@@ -30,6 +30,8 @@ jobs:
         run: python3 scripts/validate-assets.py
       - name: Horde model is generated from the zombie model
         run: python3 scripts/build-horde-model.py --check
+      - name: Special zombie models carry the zombie texture
+        run: python3 scripts/build-variant-models.py --check
 
   build-test:
     name: Build + regression tests (VS 1.22.7)

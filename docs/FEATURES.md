@@ -17,9 +17,12 @@ mission description; deviations from it are called out.
 | Screamer | `screamer` | 18 | 1.0 | one scream on first clear sight, 2 s wind-up (killing it cancels everything, 2.1) → summons 10 normals over up to 60 s (respect pause/claims/cap; no chains) | Implemented (untested in game) |
 | Bloater | `bloater` | 40 | 0.7 | on real death: +32 rot, 4 poison damage + 0.5 HP/s for 10 s to Survival players within 4 blocks with clear line; never on expiry; strips 30 reinforcement within 3 blocks (owners kept, never breaks blocks, 2.1) | Implemented (untested in game) |
 
-* **Look (2.2.2):** all six types share the original 2.0.9 zombie shape and
-  animations (`shapes/entity/zombie.json`) with a new face and clothes texture
-  painted by `scripts/build-zombie-model.py`; they differ only by colour:
+* **Look (2.3):** Grabber, Hive Zombie, Screamer and Bloater have their own
+  2.0.9 bodies and animations again (long body and arms, beehive head, long
+  neck, wide torso); normal and Alpha share the 2.0.9 zombie body. All wear
+  the new face and clothes texture painted by `scripts/build-zombie-model.py`
+  (mapped onto the special bodies by `scripts/build-variant-models.py`), each
+  in its own colour:
   normal grey-green, Grabber cool green, Hive straw yellow, Screamer mauve,
   Bloater sickly olive, Alpha near-black with red eyes. There is no runtime tint.
 * Variant roll for every non-Alpha natural spawn (ambient, horde, dormant

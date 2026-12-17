@@ -11,7 +11,8 @@
         "grabber",
         "hivezombie",
         "screamer",
-        "bloater"
+        "bloater",
+        "horde"
       ]
     }
   ],
@@ -23,15 +24,18 @@
       "base": "seventhnightzombies:entity/zombie"
     },
     "*-grabber": {
-      "base": "seventhnightzombies:entity/zombie"
+      "base": "seventhnightzombies:entity/grabber"
     },
     "*-hivezombie": {
-      "base": "seventhnightzombies:entity/zombie"
+      "base": "seventhnightzombies:entity/hivezombie"
     },
     "*-screamer": {
-      "base": "seventhnightzombies:entity/zombie"
+      "base": "seventhnightzombies:entity/screamer"
     },
     "*-bloater": {
+      "base": "seventhnightzombies:entity/bloater"
+    },
+    "*-horde": {
       "base": "seventhnightzombies:entity/zombie"
     }
   },
@@ -54,6 +58,15 @@
     "*-hivezombie": {
       "zombie": {
         "base": "seventhnightzombies:entity/zombie-hive"
+      },
+      "skep-floor": {
+        "base": "game:block/reed/beehive/floor"
+      },
+      "skep-hive": {
+        "base": "game:block/reed/beehive/hive-reed"
+      },
+      "skep-wild": {
+        "base": "game:block/reed/beehive/wild"
       }
     },
     "*-screamer": {
@@ -64,6 +77,11 @@
     "*-bloater": {
       "zombie": {
         "base": "seventhnightzombies:entity/zombie-bloater"
+      }
+    },
+    "*-horde": {
+      "zombie": {
+        "base": "seventhnightzombies:entity/zombie-normal"
       }
     }
   },

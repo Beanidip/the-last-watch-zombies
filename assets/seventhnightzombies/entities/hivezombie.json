@@ -20,11 +20,20 @@
   "client": {
     "renderer": "Shape",
     "shape": {
-      "base": "seventhnightzombies:entity/zombie"
+      "base": "seventhnightzombies:entity/hivezombie"
     },
     "textures": {
       "zombie": {
         "base": "seventhnightzombies:entity/zombie-hive"
+      },
+      "skep-floor": {
+        "base": "game:block/reed/beehive/floor"
+      },
+      "skep-hive": {
+        "base": "game:block/reed/beehive/hive-reed"
+      },
+      "skep-wild": {
+        "base": "game:block/reed/beehive/wild"
       }
     },
     "behaviors": [

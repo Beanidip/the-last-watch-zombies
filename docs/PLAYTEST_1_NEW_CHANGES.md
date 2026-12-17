@@ -447,7 +447,26 @@ One creature drawn as a crowd of ten zombies, 200 health. Nothing here has
 been seen in a game client yet; the model passed the engine's own loader and
 animator in tests, and the creature spawned on a real 1.22.7 server.
 
+### 4C.0 Special zombies have their own bodies again
+- [ ] `/zombiespawn grabber`, `hive`, `screamer` and `bloater` (or use the
+      spawn items in the creative menu). **Expect:** the original 2.0.9
+      shapes: the Grabber tall with a long body and long arms, the Hive
+      Zombie with a beehive for a head, the Screamer with a long neck, the
+      Bloater with a wide torso. Each wears the new face (except the Hive
+      Zombie, whose head is the beehive) and clothes in its own colour:
+      Grabber green, Hive straw yellow, Screamer mauve, Bloater olive. No
+      purple/black squares; the beehive shows the game's reed skep texture.
+- [ ] Watch each walk and attack. **Expect:** face and apron point the way
+      they walk; the Grabber uses its own longer stride.
+- [ ] Kill a Bloater. **Expect:** its corpse lies on the ground, not half
+      sunk into it.
+- [ ] Lead a Grabber or Screamer through a 2-high door. **Expect:** it gets
+      through (its head may clip the top of the doorway; that's only visual).
+
 ### 4C.1 Spawn and look
+- [ ] Open the creative menu's creatures tab. **Expect:** a "Spawn Zombie
+      Horde" item next to the other zombie spawn items; using it spawns a
+      horde at full health.
 - [ ] `/zombiespawn horde` at night. **Expect:** a crowd of ten grey-green
       zombies 5–11 blocks away, all facing the way they walk, stepping out of
       time with each other and jostling a little. No purple/black squares.

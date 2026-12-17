@@ -171,6 +171,7 @@ WeatherRegression.Run(Check);
 ReleaseBlockerRegression.Run(Check);
 ZombieModelRegression.Run(Check);
 HordeModelRegression.Run(Check);
+VariantModelRegression.Run(Check);
 Console.WriteLine($"PASS: {passed} regression assertions");
 
 public class Fake : DispatchProxy

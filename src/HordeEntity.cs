@@ -117,7 +117,12 @@ public sealed class HordeZombie : Zombie
     public override void Initialize(EntityProperties properties, ICoreAPI api, long chunkIndex)
     {
         base.Initialize(properties, api, chunkIndex);
-        if (api.Side == EnumAppSide.Server) ApplySelectionBox();
+        if (api.Side != EnumAppSide.Server) return;
+        // Spawned without SpawnHorde (creative spawn item, /entity spawnat):
+        // take the size and health from the settings. Saved hordes already
+        // carry their members and are left alone.
+        if (!WatchedAttributes.HasAttribute(MembersKey)) PrepareMembers(C.HordeEntityMembers, C.HordeEntityHealth);
+        ApplySelectionBox();
     }
 
     void ApplySelectionBox()
