@@ -72,7 +72,7 @@ public sealed class RotBaitSystem : ModSystem
     {
         // Cheap safety sweep over INDEXED piles only (e.g. concentrate that
         // perished into rot without an inventory event).
-        api.Event.RegisterGameTickListener(_ => Prune(api.World), 10000);
+        api.Event.RegisterGameTickListener(SafeCall.Tick(api.Logger, "bait.prune", _ => Prune(api.World)), 10000);
     }
     void Prune(IWorldAccessor world)
     {

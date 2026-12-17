@@ -4,6 +4,32 @@ All notable changes to The Last Watch Zombies. Gameplay versions follow
 `modinfo.json`. Repository-only changes (docs, tooling, CI) are listed under
 the version they were made against and do not change the packaged gameplay.
 
+## [2.4.0] — unreleased (branch `feature/2.4-performance`)
+Server stability and performance. No gameplay changes; save format unchanged.
+### Fixed
+- **Crash-proofing:** an error in any mod timer, delayed callback or server event
+  (block placed/broken, entity spawned/loaded, chunk loaded, player death,
+  disconnect, respawn, ready) is now caught, logged once with its stack trace and
+  then summarised every 200 repeats, instead of propagating into the server's
+  main loop. 1.22.7 does not guard these itself. (`src/SafeCall.cs`)
+- **Log flooding:** a failure in a zombie's AI is reported the same rate-limited
+  way and that zombie stops its route, instead of the engine logging a full
+  stack trace on every tick for every affected zombie.
+### Performance
+- **No pathfinding bursts:** the shared AI budgets (route requests, prey scans,
+  special-spawn and stake scans) are now token buckets. A whole second's budget
+  can no longer be spent in a single server tick; at most a tenth is available
+  at once. Long-run rates are unchanged.
+- **No main-thread pathfinding:** the engine runs its shared path queue on the
+  main thread whenever more than one search is waiting. Zombies now wait instead
+  of queueing a search while that queue is backed up (new advanced setting
+  `AiMaxQueuedPathSearches`, default 1).
+### Tests
+- `tests/SafetyRegression.cs`: guard behaviour, log rate limiting, a source scan
+  that fails if any tick listener, callback or server event is registered
+  without the guard, and path-queue deferral. Budget tests updated for smooth
+  refill.
+
 ## [2.3.0] — unreleased (branch `feature/2.3-horde-entity`)
 
 The horde creature: one creature drawn as a shambling crowd of ten zombies.

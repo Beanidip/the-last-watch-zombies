@@ -132,14 +132,14 @@ public sealed class LastWatchZones : ModSystem, IZombieWorldDirector
         reinforce = api.ModLoader.GetModSystem<ModSystemBlockReinforcement>();
         api.Event.SaveGameLoaded += Load;
         api.Event.GameWorldSave += Save;
-        api.Event.DidPlaceBlock += Placed;
-        api.Event.DidBreakBlock += Broken;
-        api.Event.OnEntitySpawn += OnPotentialTrader;
-        api.Event.OnEntityLoaded += OnPotentialTrader;
-        api.Event.PlayerDeath += Died;
+        api.Event.DidPlaceBlock += (p, o, s, i) => SafeCall.Run(api.Logger, "zones.placed", () => Placed(p, o, s, i));
+        api.Event.DidBreakBlock += (p, o, s) => SafeCall.Run(api.Logger, "zones.broken", () => Broken(p, o, s));
+        api.Event.OnEntitySpawn += e => SafeCall.Run(api.Logger, "zones.entitySpawn", () => OnPotentialTrader(e));
+        api.Event.OnEntityLoaded += e => SafeCall.Run(api.Logger, "zones.entityLoaded", () => OnPotentialTrader(e));
+        api.Event.PlayerDeath += (p, d) => SafeCall.Run(api.Logger, "zones.playerDeath", () => Died(p, d));
         api.Event.BreakBlock += PlayerBreak;
-        api.Event.ChunkColumnLoaded += RememberLoadedColumn;
-        ticker = api.Event.RegisterGameTickListener(Tick, 5000);
+        api.Event.ChunkColumnLoaded += (c, ch) => SafeCall.Run(api.Logger, "zones.columnLoaded", () => RememberLoadedColumn(c, ch));
+        ticker = api.Event.RegisterGameTickListener(SafeCall.Tick(api.Logger, "zones.tick", Tick), 5000);
         api.ChatCommands.Create("zombiecycle").WithDescription("Admin: run migration now without resetting daily spawn allowances")
             .RequiresPrivilege("controlserver").HandleWith(_ =>
             {
@@ -741,6 +741,11 @@ public sealed class LastWatchZones : ModSystem, IZombieWorldDirector
     }
     void PlayerBreak(IServerPlayer p, BlockSelection sel, ref float dropMultiplier, ref EnumHandling handling)
     {
+        try { PlayerBreakUnsafe(p, sel); }
+        catch (Exception e) { SafeCall.Report(sapi?.Logger, "zones.playerBreak", e); }
+    }
+    void PlayerBreakUnsafe(IServerPlayer p, BlockSelection sel)
+    {
         if (!core.Settings.LastWatchEnabled || p?.Entity == null || sel?.Position == null || reinforce == null) return;
         var pos = sel.Position;
         if (!zones.TryGetValue(WatchZone.FromBlock(pos.X, pos.Z, pos.dimension), out var state)) return;
@@ -1293,7 +1298,7 @@ public sealed class LastWatchZones : ModSystem, IZombieWorldDirector
         var tone=new AssetLocation("seventhnightzombies:sounds/watchbell");
         for(int i=0;i<rings;i++)
         {
-            sapi.Event.RegisterCallback(_=>
+            sapi.Event.RegisterCallback(SafeCall.Tick(sapi.Logger,"zones.bellSound",_=>
             {
                 foreach(var listener in listeners)
                     if (listener.Entity!=null &&
@@ -1301,7 +1306,7 @@ public sealed class LastWatchZones : ModSystem, IZombieWorldDirector
                         (int)Math.Floor(listener.Entity.Pos.Z),listener.Entity.Pos.Dimension)
                             .Distance(zone)<=core.Settings.ZoneBellRangeZones)
                         sapi.World.PlaySoundFor(tone,listener,false,32,1f);
-            },i*1100);
+            }),i*1100);
         }
         foreach(var p in listeners)
             p.SendMessage(0, $"[The Last Watch] The bell rings {rings} " +

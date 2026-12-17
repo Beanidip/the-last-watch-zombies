@@ -26,6 +26,10 @@ public class Config
     public bool PerformanceDiagnostics = false;
     public int AiPreyScansPerSecond = 160;
     public int AiRouteRequestsPerSecond = 60;
+    // Zombies wait instead of queueing a path search while the engine's shared
+    // path queue already holds this many (the engine runs a backed-up queue on
+    // the main thread, which is server lag).
+    public int AiMaxQueuedPathSearches = 1;
     public double AiPreyScanIntervalSeconds = 0.85;
     // Moving prey is steered toward directly in nearby open space; this does
     // not queue an expensive A* request on every movement update.
@@ -425,6 +429,7 @@ public class Config
 
         AiPreyScansPerSecond = Math.Clamp(AiPreyScansPerSecond, 10, 2000);
         AiRouteRequestsPerSecond = Math.Clamp(AiRouteRequestsPerSecond, 5, 1000);
+        AiMaxQueuedPathSearches = Math.Clamp(AiMaxQueuedPathSearches, 1, 200);
         AiPreyScanIntervalSeconds = Finite(AiPreyScanIntervalSeconds, .85, .5, 10);
         PursuitSteerIntervalSeconds = Finite(PursuitSteerIntervalSeconds, .55, .25, 3);
         PursuitDirectWalkRangeBlocks = Finite(PursuitDirectWalkRangeBlocks, 10, 3, 20);

@@ -1,3 +1,11 @@
+# 2.4.0 — server stability and performance (unreleased)
+- **Crash-proofing:** if anything in the mod goes wrong, it is logged and skipped
+  instead of stopping the server. Repeated errors are summarised, not spammed.
+- **Smoother AI work:** zombie path searches and scans are spread evenly across
+  each second, and zombies wait instead of piling up path searches when the
+  game's pathfinding queue is busy. Large hordes should cause fewer lag spikes.
+- No gameplay or save changes.
+
 # 2.3.0 — the horde creature (unreleased)
 
 - **Hordes that look like hordes.** Where 15 or more zombies have gathered unseen, ten of them can now rise together at night as one shambling crowd. It has 200 health: every 20 damage one zombie in the crowd collapses, until the last one falls and leaves a corpse. A full crowd hits twice as hard as one zombie, breaks through walls and 1-wide doors, and each hit counts as a bite. If you walk away, the survivors melt back into the area's hidden population.

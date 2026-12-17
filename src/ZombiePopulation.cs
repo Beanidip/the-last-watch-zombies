@@ -319,10 +319,10 @@ public sealed class ZombiePopulation : IZombiePopulation
             // Serialized remnant of a pooled entity; it must not add another count.
             corpses.Remove(z.EntityId);
             z.IsDormant = true;
-            system.Server.Event.RegisterCallback(_ =>
+            system.Server.Event.RegisterCallback(SafeCall.Tick(system.Server.Logger, "population.remove", _ =>
             {
                 Remove(z);
-            }, 0);
+            }), 0);
         }
         else if (!z.Alive) corpses[z.EntityId] = z;
     }

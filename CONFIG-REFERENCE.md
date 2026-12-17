@@ -135,6 +135,7 @@ The mod writes two JSON files under `VintagestoryData/ModConfig/`. Defaults belo
 | `PerformanceDiagnostics` | `false` |
 | `AiPreyScansPerSecond` | `160` |
 | `AiRouteRequestsPerSecond` | `60` |
+| `AiMaxQueuedPathSearches` | `1` |
 | `AiPreyScanIntervalSeconds` | `0.85` |
 | `PursuitSteerIntervalSeconds` | `0.55` |
 | `PursuitDirectWalkRangeBlocks` | `10.0` |

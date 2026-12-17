@@ -58,6 +58,9 @@ public partial class SeventhNightSystem : ModSystem
     public Config Settings = new();
     public readonly WorkProfiler Profiler = new();
     public readonly WorkBudget AiBudget = new();
+    // Number of path searches waiting in the engine's shared async queue.
+    // 0 when the engine system is missing (tests, unusual servers).
+    internal Func<int> PathQueueDepth = () => 0;
     readonly ZombieMaskService masks = new();
     readonly RotCoveredTunicService tunics = new();
     public ICoreServerAPI Server;
@@ -299,6 +302,8 @@ public partial class SeventhNightSystem : ModSystem
     public override void StartServerSide(ICoreServerAPI api)
     {
         Server = api;
+        var pathfinder = api.ModLoader.GetModSystem<Vintagestory.Essentials.PathfindingAsync>();
+        if (pathfinder != null) PathQueueDepth = () => pathfinder.PathfinderTasks.Count;
         SharpenedStakeBlockIds.Clear();
         foreach (var block in api.World.Blocks)
             if (PalisadeTrapRules.Matches(block?.Code)) SharpenedStakeBlockIds.Add(block.Id);
@@ -330,14 +335,14 @@ public partial class SeventhNightSystem : ModSystem
         api.Logger.Notification($"The Last Watch Zombies: unified zone spawning ready (new ambient limit {Settings.ZombiePopDailyAddLimit}/zone/cycle; dormant {Settings.DormantPopulationCap} seeded globally).");
         api.Event.SaveGameLoaded += LoadPopulation;
         api.Event.GameWorldSave += SavePopulation;
-        api.Event.OnEntityLoaded += TrackZombie;
-        api.Event.OnEntitySpawn += OnNewZombie;
-        tickId = api.Event.RegisterGameTickListener(Tick, 1000);
-        api.Event.PlayerDeath += OnDeath;
-        api.Event.PlayerDisconnect += OnDisconnect;
-        api.Event.PlayerRespawn += OnRespawn;
+        api.Event.OnEntityLoaded += e => SafeCall.Run(api.Logger, "core.entityLoaded", () => TrackZombie(e));
+        api.Event.OnEntitySpawn += e => SafeCall.Run(api.Logger, "core.entitySpawn", () => OnNewZombie(e));
+        tickId = api.Event.RegisterGameTickListener(SafeCall.Tick(api.Logger, "core.tick", Tick), 1000);
+        api.Event.PlayerDeath += (p, d) => SafeCall.Run(api.Logger, "core.playerDeath", () => OnDeath(p, d));
+        api.Event.PlayerDisconnect += p => SafeCall.Run(api.Logger, "core.playerDisconnect", () => OnDisconnect(p));
+        api.Event.PlayerRespawn += p => SafeCall.Run(api.Logger, "core.playerRespawn", () => OnRespawn(p));
         // PlayerReady runs after the client has finished loading and selected its character.
-        api.Event.PlayerReady += OnPlayerReady;
+        api.Event.PlayerReady += p => SafeCall.Run(api.Logger, "core.playerReady", () => OnPlayerReady(p));
         // Diagnostic spawn exercises the same terrain, light, claims and
         // zone ambient quota checks as normal spawning.
         // It is not a force-spawn command; success increments the daily count.
@@ -1345,13 +1350,13 @@ public partial class SeventhNightSystem : ModSystem
             {
                 int moanIndex = 1 + Server.World.Rand.Next(3);
                 int delay = 400 + i * 550;
-                Server.Event.RegisterCallback(_ =>
+                Server.Event.RegisterCallback(SafeCall.Tick(Server.Logger, "core.hordeMoan", _ =>
                 {
                     var recipient = Server.World.PlayerByUid(recipientId);
                     if (recipient is IServerPlayer living && living.Entity != null && IsTarget(living.Entity) && living.Entity.Pos.Dimension == 0)
                         Server.World.PlaySoundFor(new AssetLocation($"seventhnightzombies:sounds/moan{moanIndex}"), living,
                             false, Settings.ManualHordeSoundRange, 0.75f);
-                }, delay);
+                }), delay);
             }
         }
     }

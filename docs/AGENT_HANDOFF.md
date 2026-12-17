@@ -9,17 +9,17 @@
 
 | Field | Value |
 |---|---|
-| Project version | **2.3.0** (unreleased) on `feature/2.3-horde-entity` (chain: `fix/2.0.10-stability` → `feature/2.1-counterplay-ecology` → `feature/2.2-weather-instability` → `fix/2.2.1-release-blockers` → `feature/2.2.2-zombie-model` → this); `main` = 2.0.9 gameplay + docs/tooling |
+| Project version | **2.4.0** (unreleased) on `feature/2.4-performance` (chain: `fix/2.0.10-stability` → `feature/2.1-counterplay-ecology` → `feature/2.2-weather-instability` → `fix/2.2.1-release-blockers` → `feature/2.2.2-zombie-model` → `feature/2.3-horde-entity` → this); `main` = 2.0.9 gameplay + docs/tooling |
 | Game target | Vintage Story 1.22.7, .NET 10 |
 | Repository | https://github.com/Beanidip/the-last-watch-zombies (visibility: **public** — owner confirmed public is fine) |
 | Primary branch | `main` |
-| Current development branch | `feature/2.3-horde-entity`. Use `feature/<topic>` or `fix/<issue#>-<slug>` branches for code changes |
+| Current development branch | `feature/2.4-performance`. Use `feature/<topic>` or `fix/<issue#>-<slug>` branches for code changes |
 | Pristine baseline | commit `b1f4675` on branch **`baseline/v2.0.9`** (never move/rebase it). Tree is byte-identical to `TheLastWatchZombies_Source_v2.0.9_Stable.zip` (SHA-256 `8c43186eb50a11f65ef7620f56a744259054bef74c7e51f985b5facc5b6ad062`). Parent `11b5b30` is the owner's GitHub "Initial commit" (LICENSE only) |
 | Tag `v2.0.9` | **Not on GitHub yet.** The cloud agent session's proxy blocks tag pushes. Owner: run the command below once |
-| Last completed task | 2.3: special zombies back on their own 2.0.9 bodies with the new face-and-clothes texture in their own colours (`scripts/build-variant-models.py`; Bloater corpse no longer sinks); horde creature spawn item in the creative menu (owner confirmed the horde works in game). Before that, the horde creature (`docs/HORDE_ENTITY_DESIGN.md`): `HordeZombie : Zombie` in `src/HordeEntity.cs`, one creature drawn as 10 bodies (`shapes/entity/horde.json` from `scripts/build-horde-model.py`), 200 health, a body falls every 20 damage (client hides it via `lastwatchhordebodies`), forms from 10 stored normals in a zone with 15+ stored, weighted active cap, `/zombiespawn horde`, 7 new settings. Earlier: 2.2.2 original body with the new face-and-clothes texture (owner: "looks perfect") |
+| Last completed task | 2.4 server stability and performance: `src/SafeCall.cs` guards every tick listener, delayed callback and server event (1.22.7 rethrows/does not catch these) with rate-limited logging; zombie AI failures rate-limited too; `WorkBudget` is now a token bucket (max a tenth of the per-second limit at once); `Zombie.RequestRoute` waits while the engine `PathfindingAsync.PathfinderTasks` queue holds `AiMaxQueuedPathSearches` (default 1), because the engine drains a backed-up queue on the main thread. Before that: 2.3 horde creature and restored special models |
 | Build status | ✅ Release build 0 warnings / 0 errors (local Linux + GitHub Actions) |
-| Test status | ✅ 2606/2606 regression assertions locally on 2.3.0 (special models in the engine loader/animator, creative spawn items; horde rules, waking, caps, settling; horde model loaded, animated and cut to 9/5/1 bodies in the engine animator with no engine warnings) (CI: see the branch's latest Actions run). ✅ Headless 1.22.7 dedicated server with the 2.3.0 ZIP: every zombie type and 2 hordes spawn via `/entity spawnat`, clean save/stop, 0 exceptions, 0 warnings (kill/damage path not exercised there: selectors need a player). ✅ Owner: the horde creature works in game. ❌ 2.1–2.2.1 features and the restored special models not yet tested in a game client; the owner confirmed only 2.2.2 facing on the retired model |
-| Open known issues | `docs/KNOWN_ISSUES.md`: #17–#26 fixed in 2.2.1; open: #1 smoke test, #2/#8 zombieween cure loss, #11 horde restart, #12-scale growth, #13 late-join horde, #27 remaining review findings (sneak flicker, attack LOS at open doors, knockback key, hard-coded item IDs, bonfire unload, worldgen stakes, pathfinding bursts, …) |
+| Test status | ✅ 2586/2586 regression assertions locally on 2.4.0 (count dropped from 2606 only because the stake budget test now checks the 6-slot burst instead of 64 slots; +SafetyRegression; mutation-checked: removing a guard or the queue check fails the suite). Headless server: see dev log. ✅ Owner: the horde creature works in game. ❌ 2.1–2.2.1 features and the restored special models not yet tested in a game client |
+| Open known issues | `docs/KNOWN_ISSUES.md`: #17–#26 fixed in 2.2.1; open: #1 smoke test, #2/#8 zombieween cure loss, #11 horde restart, #12-scale growth, #13 late-join horde, #27 remaining review findings (sneak flicker, attack LOS at open doors, knockback key, hard-coded item IDs, bonfire unload, worldgen stakes, …; pathfinding bursts fixed in 2.4) |
 | Immediate next steps | Owner playtest of the horde creature (`docs/PLAYTEST_1_NEW_CHANGES.md` §4C) and the 2.2.2 body (§4B); owner hasn't confirmed Rot Concentrate 1/slot; zone pins waiting on 4 owner answers (Safe scope, Safe storage, two-step migration, feed timing; recommended A for all) — branch from `feature/2.3-horde-entity`; horde colours: owner declined mixed special-type bodies for now; remaining review items (#27); merge order `fix/2.0.10-stability` → `main` → 2.1 → 2.2 → 2.2.1 → 2.2.2 → 2.3 (**on hold** until the owner says so) |
 | Issue backlog | #1 build smoke test · #2 population tests · #3 migration tests + vacuous check · #4 spawning verification · #5 AI perf · #6 infection/cure feasibility · #7 siege/ghost strongholds · #8 zombieween cure loss/growth · #9 stress tests · #10 docs/config review · #11 horde restart · #12 unreachable bait · #13 late-join horde (design) |
 
@@ -94,6 +94,12 @@ python3 scripts/gen-config-doc.py config-dump > docs/CONFIGURATION.md
 ```
 
 ## Dev log (newest first)
+
+### 2026-12-17 — 2.4 performance and crash-proofing (`feature/2.4-performance`)
+- Owner asked to focus on "make sure this mod isnt going to crash the server and to optimize performance".
+- Findings (1.22.7 decompiled): `GameTickListener` rethrows without an error handler; `RegisterCallback` and `ServerEventManager` triggers have no try/catch; entity ticks are caught but logged in full every tick; `PathfindingAsync` runs up to 1000 queued searches on the main thread every 20 ms when >1 are queued; the old `WorkBudget` gave the whole second's budget out in one tick.
+- Changes: `SafeCall` guard on every registration (source-scan test enforces it); Zombie AI tick guarded; token-bucket budgets; queue-aware `RequestRoute`; new advanced setting `AiMaxQueuedPathSearches` (1, clamp 1–200). No save or gameplay changes.
+- Not done: per-zombie search depths unchanged (800–1500); no stress test with hundreds of zombies yet.
 
 ### 2026-12-17 — 2.3 special bodies + horde spawn item (Claude Code, cloud)
 - Owner: the horde works in game; asked for a creative-menu spawn item for

@@ -1387,7 +1387,8 @@ clamps (expressions refer to other keys).
 | `RoamRouteRefreshSeconds` | advanced | `4.0` | 1 – 30 | Roam re-route interval. |
 | `RoamSpeedMultiplier` | advanced | `0.55` | .05 – 2 | Roam speed multiplier. |
 | `AiPreyScansPerSecond` | advanced | `160` | 10 – 2000 | Server-wide budget of prey/Alpha scans per second. |
-| `AiRouteRequestsPerSecond` | advanced | `60` | 5 – 1000 | Server-wide budget of async path requests per second. |
+| `AiRouteRequestsPerSecond` | advanced | `60` | 5 – 1000 | Server-wide budget of async path requests per second, released smoothly (at most a tenth per server tick). |
+| `AiMaxQueuedPathSearches` | advanced | `1` | 1 – 200 | Zombies wait instead of queueing a path search while the engine's shared path queue already holds this many. |
 | `AiPreyScanIntervalSeconds` | advanced | `0.85` | .5 – 10 | Per-zombie interval between prey scans (+0–0.25 s jitter). |
 | `PursuitSteerIntervalSeconds` | advanced | `0.55` | .25 – 3 | Interval between direct-steer updates in open terrain. |
 | `PursuitDirectWalkRangeBlocks` | advanced | `10.0` | 3 – 20 | Max distance for direct steering instead of A*. |
@@ -1696,7 +1697,7 @@ Ground-storage patch:
     "Beani"
   ],
   "description": "Unified zombie survival with zone spawning, dormant populations, migration, settlements, infection, and seventh-night hordes.",
-  "version": "2.3.0",
+  "version": "2.4.0",
   "side": "Universal",
   "requiredOnClient": true,
   "requiredOnServer": true,

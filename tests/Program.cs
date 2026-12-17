@@ -41,8 +41,13 @@ Check(zoneState.AmbientPopulationAddedToday==0 && zoneState.DormantReactivatedTo
 Check(zoneState.TraderPopulationSeeded && zoneState.PermanentSettlement && zoneState.StonePaths==25 && zoneState.Strongholds.Count==1,"reset preserves settlement and trader state");
 Check(zoneState.BonfireDailyRecords.Count==1 && zoneState.BonfireDailyRecords[0].Day==4,"future bonfire record preserved");
 var budget = new WorkBudget();
-Check(budget.TakeRoute(0,2) && budget.TakeRoute(0,2) && !budget.TakeRoute(999,2) && budget.TakeRoute(1000,2),"route budget window");
+Check(budget.TakeRoute(0,2) && !budget.TakeRoute(0,2) && !budget.TakeRoute(400,2) && budget.TakeRoute(500,2),"route budget refills smoothly");
 Check(budget.TakeScan(0,1) && !budget.TakeScan(1,1),"independent scan budget");
+{ var b60=new WorkBudget(); int first=0; for(int i=0;i<100;i++) if(b60.TakeRoute(5000,60)) first++;
+  Check(first==6,"60/s route budget gives at most 6 in one tick (no 1-second burst)");
+  int total=0; for(long t=5000;t<15000;t+=50) for(int i=0;i<100;i++) if(b60.TakeRoute(t,60)) total++;
+  Check(total<=606 && total>=590,"60/s route budget holds its long-run rate over 10s: "+total);
+  var b0=new WorkBudget(); Check(!b0.TakeScan(0,0),"zero limit grants nothing"); }
 c = new Config { InfectionTickSeconds=60, TreatedInfectionTickSeconds=double.NaN, MoanMinSeconds=500, MoanMaxSeconds=float.NaN };
 c.Validate();
 Check(c.TreatedInfectionTickSeconds >= c.InfectionTickSeconds && c.MoanMaxSeconds >= c.MoanMinSeconds,"nonfinite dependent bounds");
@@ -172,6 +177,7 @@ ReleaseBlockerRegression.Run(Check);
 ZombieModelRegression.Run(Check);
 HordeModelRegression.Run(Check);
 VariantModelRegression.Run(Check);
+SafetyRegression.Run(Check);
 Console.WriteLine($"PASS: {passed} regression assertions");
 
 public class Fake : DispatchProxy

@@ -54,8 +54,8 @@ public partial class SeventhNightSystem
         if (SpawnsPaused && entity is Zombie z)
         {
             z.IsDormant = true;
-            Server.Event.RegisterCallback(_ => Server.World.DespawnEntity(z,
-                new EntityDespawnData { Reason = EnumDespawnReason.Removed }), 0);
+            Server.Event.RegisterCallback(SafeCall.Tick(Server.Logger, "variants.despawn", _ => Server.World.DespawnEntity(z,
+                new EntityDespawnData { Reason = EnumDespawnReason.Removed })), 0);
             return;
         }
         TrackZombie(entity);

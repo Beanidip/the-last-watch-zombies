@@ -208,7 +208,8 @@ bash scripts/refresh-config-files.sh vs-server
 | `RoamRouteRefreshSeconds` | advanced | `4.0` | A | Roam re-route interval. |
 | `RoamSpeedMultiplier` | advanced | `0.55` | A | Roam speed multiplier. |
 | `AiPreyScansPerSecond` | advanced | `160` | A | Server-wide budget of prey/Alpha scans per second. |
-| `AiRouteRequestsPerSecond` | advanced | `60` | A | Server-wide budget of async path requests per second. |
+| `AiRouteRequestsPerSecond` | advanced | `60` | A | Server-wide budget of async path requests per second, released smoothly (at most a tenth per server tick). |
+| `AiMaxQueuedPathSearches` | advanced | `1` | A | Zombies wait instead of queueing a path search while the engine's shared path queue already holds this many. |
 | `AiPreyScanIntervalSeconds` | advanced | `0.85` | A | Per-zombie interval between prey scans (+0–0.25 s jitter). |
 | `PursuitSteerIntervalSeconds` | advanced | `0.55` | A | Interval between direct-steer updates in open terrain. |
 | `PursuitDirectWalkRangeBlocks` | advanced | `10.0` | A | Max distance for direct steering instead of A*. |

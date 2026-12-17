@@ -95,9 +95,9 @@ public sealed class BlockEntityPitBonfire : BlockEntity
     {
         base.Initialize(api);
         if (api.Side == EnumAppSide.Server)
-            tickId = RegisterGameTickListener(_ => ServerTick(), 2000);
+            tickId = RegisterGameTickListener(SafeCall.Tick(Api.Logger, "bonfire.serverTick", _ => ServerTick()), 2000);
         else
-            tickId = RegisterGameTickListener(_ => ClientEmbers(), 550);
+            tickId = RegisterGameTickListener(SafeCall.Tick(Api.Logger, "bonfire.embers", _ => ClientEmbers()), 550);
     }
 
     void ClientEmbers()

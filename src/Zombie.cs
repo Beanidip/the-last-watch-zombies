@@ -53,6 +53,11 @@ public partial class Zombie : EntityAgent
         long now = World.ElapsedMilliseconds;
         if (routePending && now - pendingRouteSince > 5000) StopNavigation();
         if (routePending) return false;
+        // The engine's shared path queue runs searches on the MAIN thread when
+        // more than one is waiting at its 20 ms check ("ai-pathfinding-overflow"),
+        // so never add to a queue that is already backed up.
+        if (system.PathQueueDepth() >= C.AiMaxQueuedPathSearches)
+        { system.Profiler.Count("ai.routes.queueFull"); return false; }
         if (!system.AiBudget.TakeRoute(now, C.AiRouteRequestsPerSecond))
         { system.Profiler.Count("ai.routes.deferred"); return false; }
         long request = ++routeEpoch;
@@ -336,6 +341,13 @@ public partial class Zombie : EntityAgent
         }
         base.OnGameTick(dt);
         if (Api?.Side != EnumAppSide.Server || path == null) return;
+        // The engine already catches entity tick exceptions, but it logs a full
+        // stack trace on every tick; one broken zombie would flood the log.
+        try { TickBrain(dt); }
+        catch (Exception e) { SafeCall.Report(Api.Logger, "zombie.ai", e); StopNavigation(); }
+    }
+    void TickBrain(float dt)
+    {
         using var tickTiming = system.Profiler.Measure("ai.entityTick");
         if (!Alive || IsDormant) { StopNavigation(); return; }
         if (TickVariant(dt)) return;
