@@ -401,8 +401,8 @@ Use a throwaway copy of a world for 4A.1 and 4A.2.
 
 ## 4B. 2.2.2 new zombie model and siege sound
 
-The new model has only been checked by tests and a headless server, never seen
-in a game client. If anything here looks wrong, a screenshot helps most.
+The owner has confirmed in game that the zombie walks face-first; the rest of
+this section is still unchecked in a game client. If anything here looks wrong, a screenshot helps most.
 
 ### 4B.1 Each type looks right
 - [ ] `/zombiespawn` each type (`normal`, `alpha`, `grabber`, `hive`, `screamer`,

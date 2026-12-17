@@ -177,6 +177,9 @@ python3 scripts/gen-config-doc.py config-dump > docs/CONFIGURATION.md
   `StabilizerMinIntervalHours` (24, advanced), attributes
   `seventhnight-stabilizer-uses`/`-last-day`; old `-used` bool = one use.
   Tests 2260 → 2272. Rendered previews must add 180° to yaw now.
+- Owner confirmed in game (2026-12-17): the zombie now walks face-first.
+  Not yet reported: other types' colours, attack and death poses, the siege
+  sound, and the 3-use Bitter Poultice.
 
 ### 2026-12-16 — 2.2.1 release blockers (Claude Code, cloud)
 
