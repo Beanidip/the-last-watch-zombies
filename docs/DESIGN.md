@@ -216,14 +216,18 @@ not consumed).
 
 **Model (2.2.2):** all six types share one model,
 `shapes/entity/zombie.json` (texture code `zombie`, 64×64 UV atlas, animations
-`idle`, `walk`, `attack`, `die`, facing +X like every vanilla entity), and differ
+`idle`, `walk`, `attack`, `die`, facing −X like every vanilla creature), and differ
 only by texture `textures/entity/zombie-<type>.png` (128×128). Both are produced
 by `scripts/build-zombie-model.py`, which converts the source shape from
 `traderzombie_bundle.zip` (re-facing −Z → +X, centring, relative keyframes),
 rebuilds every part's size and rest pose from its `GEOMETRY` table (hunched,
 big tilted head, uneven arms, legs apart; the `die` frame cancels that pose so
-the corpse lies flat), adds a few chunky child boxes (hands, shoes, beard
-strands, apron hem) and paints the textures procedurally. There is no runtime tint any more.
+the corpse lies flat), leaves out the source's hat and beard, adds a few chunky
+child boxes (hands, shoes, apron hem), turns the finished model 180° so it
+faces −X (vanilla creatures do: the 1.22.7 wolf's neck is at lower X than its
+tail; a +X build walked backwards in game) and paints the textures
+procedurally, with the face on each part's −X ("west") side. There is no
+runtime tint any more.
 
 **Abilities** (checked every 0.5 s, only with a valid target in the same dimension):
 
@@ -578,17 +582,22 @@ Cure has worked…"). Optional psychedelic visuals (`CurePsychedelicEnabled`):
 watched float `psychedelic` stepping through 0.4, 0.6, 0.8, 1.0, 1.4, 2.0 over
 the course (mapped proportionally for other dose counts).
 
-**Bitter Poultice (2.2 emergency stabilizer):** shapeless grid recipe
-horsetail poultice (`game:poultice-*-horsetail`) + `game:rot` + `game:charcoal`
-or `game:powder-sulfur`. Right-click (server decides): not infected → refused;
-past the fatal deadline → turns; treatment already begun (doses > 0) → refused;
-already used on this infection (server-only bool `seventhnight-stabilizer-used`)
-→ refused. Otherwise: consumes one, moves the infection day forward by
-`StabilizerExtensionDays` (1.5; extends both the start window and the fatal
-deadline), sets the used flag, adds `StabilizerIntoxicationAmount` (0.9) to the
+**Bitter Poultice (2.2 emergency stabilizer; reusable since 2.2.2):** shapeless
+grid recipe horsetail poultice (`game:poultice-*-horsetail`) + `game:rot` +
+`game:charcoal` or `game:powder-sulfur`. Right-click (server decides): not
+infected → refused; past the fatal deadline → turns; treatment already begun
+(doses > 0) → refused; `StabilizerMaxUses` (3) already used on this infection
+(server-only int `seventhnight-stabilizer-uses`; a 2.2–2.2.1 bool
+`seventhnight-stabilizer-used` counts as one) → refused; less than
+`StabilizerMinIntervalHours` (24) in-game hours since the last use (server-only
+double `seventhnight-stabilizer-last-day`; none recorded → no wait) → refused
+with the hours left. Otherwise: consumes one, moves the infection day forward
+by `StabilizerExtensionDays` (1.5 per use, so 4.5 for three; extends both the
+start window and the fatal deadline), records the use count and day, adds `StabilizerIntoxicationAmount` (0.9) to the
 vanilla watched float `intoxication` (clamped to 1.0; vanilla clamps drinks at
 1.1 and decays it in `EntityBehaviorHunger`), republishes the Traits deadlines
-and confirms in chat. The flag is cleared on cure, respawn and new infection.
+and confirms in chat with the uses so far. The count and day are cleared on
+cure, respawn and new infection.
 
 **Crafting chain:** rot in all four cooking-pot slots, the same amount in each (recipe `minQuantity` 4, `portionSizeLitres` 1: vanilla Rot is a pot liquid at 1 item per litre, so 1 Rot per slot = 1 concentrate, up to 6) → **Rot Concentrate**; concentrate + one
 poisonous mushroom (bitterbolete, deathcap, devilbolete, devilstooth, earthball,
@@ -888,7 +897,9 @@ worth saving. Strongholds saved without strength load as copper (50).
 | `seventhnight-last-cure-dose-day` | watched | double | last dose day |
 | `seventhnight-first-cure-dose-day` | watched | double | first dose day (estimated for old saves from last dose − (doses−1)·interval) |
 | `seventhnight-infection-fatal-day`, `-cure-start-by-day`, `-cure-next-dose-day`, `-cure-doses-required` | watched | double/int | Traits-tab display (−1 = n/a) |
-| `seventhnight-stabilizer-used` | player server-only | bool | a Bitter Poultice was used on the current infection |
+| `seventhnight-stabilizer-uses` | player server-only | int | Bitter Poultices used on the current infection (2.2.2) |
+| `seventhnight-stabilizer-last-day` | player server-only | double | calendar day of the last Bitter Poultice (2.2.2) |
+| `seventhnight-stabilizer-used` | player server-only | bool | 2.2–2.2.1 one-use flag; read as one use, dropped on the next use or when the infection ends |
 | `intoxication` | player watched (vanilla) | float | vanilla drunkenness channel used by the Bitter Poultice |
 | `seventhnight-infection-last-seen-day` | player server-only | double | last calendar day the infected player was online (offline grace) |
 | `seventhnight-quiet-bandage` | watched | bool | mute pain sounds |
@@ -1281,7 +1292,9 @@ clamps (expressions refer to other keys).
 | `CureDoseIntervalDays` | main | `1.0` | 0.05 – 30 | Minimum in-game days between doses. |
 | `CureStartWindowDays` | main | `2.0` | 0.05 – InfectionFatalDays | In-game days after infection within which the FIRST dose must be taken (later first doses are refused; ignored when InfectionFatalEnabled is false). A course started in time can always finish: while treated, the fatal deadline is max(infection + InfectionFatalDays, first dose + CureDosesRequired × CureDoseIntervalDays). 0.05–InfectionFatalDays. |
 | `InfectionPauseWhileOffline` | main | `true` | on/off | Infection deadlines pause while the player is offline: on login the infection, first-dose and last-dose days shift forward by the in-game time spent away (tracked in the server-only attribute seventhnight-infection-last-seen-day). |
-| `StabilizerExtensionDays` | main | `1.5` | 0.25 – 7 | Bitter Poultice: in-game days it pushes the infection day forward (extends the cure start window and the fatal deadline). Once per infection, only before the cure is started. |
+| `StabilizerExtensionDays` | main | `1.5` | 0.25 – 7 | Bitter Poultice: in-game days each use pushes the infection day forward (extends the cure start window and the fatal deadline). Only before the cure is started; up to StabilizerMaxUses uses per infection. |
+| `StabilizerMaxUses` | main | `3` | 1 – 10 | Bitter Poultice: uses allowed per infection (each needs StabilizerMinIntervalHours since the last). 1–10. |
+| `StabilizerMinIntervalHours` | advanced | `24.0` | 0 – 168 | Bitter Poultice: in-game hours required between uses on the same infection. 0–168. |
 | `StabilizerIntoxicationAmount` | advanced | `0.9` | 0 – 1 | Bitter Poultice: vanilla intoxication added (sway, blur, slurred chat), clamped to 1.0; vanilla decays it. |
 | `TreatedInfectionTickSeconds` | main | `20.0` | InfectionTickSeconds – 180 | Poison tick interval after the first dose (≥ InfectionTickSeconds). |
 | `CurePsychedelicEnabled` | main | `true` | on/off | Visual 'psychedelic' strength 0.4→2.0 across the course of doses. |
@@ -1393,7 +1406,7 @@ clamps (expressions refer to other keys).
 
 ## Appendix B — `/zombieconfig` short names
 
-`grabberchance`→`GrabberSpawnChance`, `hivechance`→`HiveSpawnChance`, `screamerchance`→`ScreamerSpawnChance`, `bloaterchance`→`BloaterSpawnChance`, `leapcooldown`→`GrabberLeapCooldownSeconds`, `beecooldown`→`HiveBeeCooldownSeconds`, `diagnostics`→`PerformanceDiagnostics`, `ambientlimit`→`ZombiePopDailyAddLimit`, `dormantpopulationcap`→`DormantPopulationCap`, `despawndelay`→`ZombieIdleDespawnSeconds`, `npcinterest`→`NpcTraderInterestSeconds`, `nightonly`→`AmbientSpawnRequiresNight`, `strictnightonly`→`ZombieSpawnNightOnly`, `hordeonly`→`ZombieSpawnHordeNightOnly`, `activecap`→`MaxActiveZombies`, `blockbreaking`→`BlockBreakingEnabled`, `blockbreakinterval`→`BlockBreakIntervalSeconds`, `blockbreakchance`→`BlockBreakChance`, `nonhordereinforcementdamage`→`NonHordeBlockReinforcementDamage`, `hordereinforcementdamage`→`HordeBlockReinforcementDamage`, `protectreinforced`→`ProtectReinforcedBlocks`, `spawnchance`→`AmbientSpawnChancePerSecond`, `spawnlight`→`SpawnMaxLightLevel`, `spawnmindistance`→`SpawnMinDistance`, `spawnmaxdistance`→`SpawnMaxDistance`, `hordedays`→`HordeEveryDays`, `hordeduration`→`HordeDurationSeconds`, `hordewaveinterval`→`HordeWaveIntervalSeconds`, `hordewavemin`→`HordeWaveMinZombiesPerPlayer`, `hordewavemax`→`HordeWaveMaxZombiesPerPlayer`, `routebudget`→`AiRouteRequestsPerSecond`, `scanbudget`→`AiPreyScansPerSecond`, `scaninterval`→`AiPreyScanIntervalSeconds`, `lastseen`→`ZombieLostTargetPursuitSeconds`, `keepaliverange`→`ZombieKeepActiveRadiusBlocks`, `stayactive`→`ZombieStayActiveNearPlayers`, `wakebatch`→`DormantWakeBatchSize`, `wakeinterval`→`DormantWakeIntervalSeconds`, `wakeglobalbatch`→`DormantMaxTotalWakesPerPass`, `dormantreactivation`→`DormantReactivationPerZonePerDay`, `migrationhour`→`ZoneMigrationHour`, `migrationchance`→`ZoneBaseDailyMigrationChance`, `migrationmaxchance`→`ZoneMaxDailyMigrationChance`, `strongholdbonus`→`ZoneStrongholdBonus`, `playerbonus`→`ZonePlayerPresenceBonus`, `bonfirebonus`→`ZoneBonfireAttractionBonus`, `migrationannounce`→`ZoneMigrationChatAnnouncement`, `fatality`→`InfectionFatalEnabled`, `fataldays`→`InfectionFatalDays`, `curestartwindow`→`CureStartWindowDays`, `rustygears`→`CorpseRustyGears`, `protectclaims`→`ProtectClaims`, `normalhits`→`NormalHitsToInfect`, `alphahits`→`AlphaHitsToInfect`, `curedoses`→`CureDosesRequired`, `doseinterval`→`CureDoseIntervalDays`, `attackdamage`→`AttackDamage`, `detectionrange`→`DetectionRange`, `hordeblockbreakchance`→`HordeBlockBreakChance`, `deathalpha`→`SpawnAlphaOnPlayerDeath`, `infectionpauseoffline`→`InfectionPauseWhileOffline`, `hordeignoresunlight`→`HordeSpawnIgnoreSunLight`, `dormantfirst`→`DormantWakeBeforeAmbient`, `bloaterreinforcementdamage`→`BloaterReinforcementDamage`, `stabilizerdays`→`StabilizerExtensionDays`, `raindetection`→`RainDetectionRangeMultiplier`, `stormdetection`→`TemporalStormDetectionBonus`, `stormwakesdormant`→`TemporalStormWakesDormantAnytime`, `unstablevariantmult`→`UnstableZoneMaxVariantMultiplier`, `riftleak`→`UnstableZoneRiftLeakEnabled`
+`grabberchance`→`GrabberSpawnChance`, `hivechance`→`HiveSpawnChance`, `screamerchance`→`ScreamerSpawnChance`, `bloaterchance`→`BloaterSpawnChance`, `leapcooldown`→`GrabberLeapCooldownSeconds`, `beecooldown`→`HiveBeeCooldownSeconds`, `diagnostics`→`PerformanceDiagnostics`, `ambientlimit`→`ZombiePopDailyAddLimit`, `dormantpopulationcap`→`DormantPopulationCap`, `despawndelay`→`ZombieIdleDespawnSeconds`, `npcinterest`→`NpcTraderInterestSeconds`, `nightonly`→`AmbientSpawnRequiresNight`, `strictnightonly`→`ZombieSpawnNightOnly`, `hordeonly`→`ZombieSpawnHordeNightOnly`, `activecap`→`MaxActiveZombies`, `blockbreaking`→`BlockBreakingEnabled`, `blockbreakinterval`→`BlockBreakIntervalSeconds`, `blockbreakchance`→`BlockBreakChance`, `nonhordereinforcementdamage`→`NonHordeBlockReinforcementDamage`, `hordereinforcementdamage`→`HordeBlockReinforcementDamage`, `protectreinforced`→`ProtectReinforcedBlocks`, `spawnchance`→`AmbientSpawnChancePerSecond`, `spawnlight`→`SpawnMaxLightLevel`, `spawnmindistance`→`SpawnMinDistance`, `spawnmaxdistance`→`SpawnMaxDistance`, `hordedays`→`HordeEveryDays`, `hordeduration`→`HordeDurationSeconds`, `hordewaveinterval`→`HordeWaveIntervalSeconds`, `hordewavemin`→`HordeWaveMinZombiesPerPlayer`, `hordewavemax`→`HordeWaveMaxZombiesPerPlayer`, `routebudget`→`AiRouteRequestsPerSecond`, `scanbudget`→`AiPreyScansPerSecond`, `scaninterval`→`AiPreyScanIntervalSeconds`, `lastseen`→`ZombieLostTargetPursuitSeconds`, `keepaliverange`→`ZombieKeepActiveRadiusBlocks`, `stayactive`→`ZombieStayActiveNearPlayers`, `wakebatch`→`DormantWakeBatchSize`, `wakeinterval`→`DormantWakeIntervalSeconds`, `wakeglobalbatch`→`DormantMaxTotalWakesPerPass`, `dormantreactivation`→`DormantReactivationPerZonePerDay`, `migrationhour`→`ZoneMigrationHour`, `migrationchance`→`ZoneBaseDailyMigrationChance`, `migrationmaxchance`→`ZoneMaxDailyMigrationChance`, `strongholdbonus`→`ZoneStrongholdBonus`, `playerbonus`→`ZonePlayerPresenceBonus`, `bonfirebonus`→`ZoneBonfireAttractionBonus`, `migrationannounce`→`ZoneMigrationChatAnnouncement`, `fatality`→`InfectionFatalEnabled`, `fataldays`→`InfectionFatalDays`, `curestartwindow`→`CureStartWindowDays`, `rustygears`→`CorpseRustyGears`, `protectclaims`→`ProtectClaims`, `normalhits`→`NormalHitsToInfect`, `alphahits`→`AlphaHitsToInfect`, `curedoses`→`CureDosesRequired`, `doseinterval`→`CureDoseIntervalDays`, `attackdamage`→`AttackDamage`, `detectionrange`→`DetectionRange`, `hordeblockbreakchance`→`HordeBlockBreakChance`, `deathalpha`→`SpawnAlphaOnPlayerDeath`, `infectionpauseoffline`→`InfectionPauseWhileOffline`, `hordeignoresunlight`→`HordeSpawnIgnoreSunLight`, `dormantfirst`→`DormantWakeBeforeAmbient`, `bloaterreinforcementdamage`→`BloaterReinforcementDamage`, `stabilizerdays`→`StabilizerExtensionDays`, `stabilizeruses`→`StabilizerMaxUses`, `raindetection`→`RainDetectionRangeMultiplier`, `stormdetection`→`TemporalStormDetectionBonus`, `stormwakesdormant`→`TemporalStormWakesDormantAnytime`, `unstablevariantmult`→`UnstableZoneMaxVariantMultiplier`, `riftleak`→`UnstableZoneRiftLeakEnabled`
 
 ## Appendix C — Block and item definitions
 
@@ -1598,7 +1611,7 @@ Transform (GUI/hand/ground) entries omitted.
  "infected-acquired": "You have acquired the trait: Zombie infection. See Character > Traits.",
  "blockdesc-watchtowerbell": "Rings when the dead migrate nearby. Right-click to read how restless the dead are in this area.",
  "item-bitterpoultice": "Bitter Poultice",
- "itemdesc-bitterpoultice": "An emergency stabilizer for zombie infection: a horsetail poultice soaked with rot and charcoal or sulfur powder. Right-click while infected and before starting the Mycobiotic Cure to buy extra time (1.5 in-game days by default) for both the cure window and the fatal deadline. It hits hard: you will be heavily intoxicated. Works only once per infection."
+ "itemdesc-bitterpoultice": "An emergency stabilizer for zombie infection: a horsetail poultice soaked with rot and charcoal or sulfur powder. Right-click while infected and before starting the Mycobiotic Cure to buy extra time (1.5 in-game days by default) for both the cure window and the fatal deadline. It hits hard: you will be heavily intoxicated. Up to 3 per infection, at least 24 in-game hours apart."
 }
 ```
 

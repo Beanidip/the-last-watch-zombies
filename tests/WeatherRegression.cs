@@ -149,6 +149,17 @@ public static class WeatherRegression
             ["stormwakesdormant"] = nameof(Config.TemporalStormWakesDormantAnytime), ["unstablevariantmult"] = nameof(Config.UnstableZoneMaxVariantMultiplier),
             ["riftleak"] = nameof(Config.UnstableZoneRiftLeakEnabled) };
         check(names.All(p => AdminConfiguration.Keys.TryGetValue(p.Key, out var f) && f == p.Value), "2.2 /zombieconfig names");
+        // 2.2.2: Bitter Poultice up to 3 uses, 24 in-game hours apart.
+        check(c.StabilizerMaxUses == 3 && c.StabilizerMinIntervalHours == 24, "2.2.2 stabilizer defaults: 3 uses, 24 h apart");
+        var shi = new Config { StabilizerMaxUses = 99, StabilizerMinIntervalHours = 9999 }; shi.Validate();
+        var slo = new Config { StabilizerMaxUses = 0, StabilizerMinIntervalHours = -5 }; slo.Validate();
+        var snan = new Config { StabilizerMinIntervalHours = double.NaN }; snan.Validate();
+        check(shi.StabilizerMaxUses == 10 && shi.StabilizerMinIntervalHours == 168 && slo.StabilizerMaxUses == 1 &&
+              slo.StabilizerMinIntervalHours == 0 && snan.StabilizerMinIntervalHours == 24, "2.2.2 stabilizer bounds");
+        check(StandaloneConfigStorage.FileFor(nameof(Config.StabilizerMaxUses)) == StandaloneConfigStorage.MainFile &&
+              StandaloneConfigStorage.FileFor(nameof(Config.StabilizerMinIntervalHours)) == StandaloneConfigStorage.AdvancedFile,
+              "stabilizer uses in the main config, interval in advanced");
+        check(AdminConfiguration.Keys.TryGetValue("stabilizeruses", out var su) && su == nameof(Config.StabilizerMaxUses), "/zombieconfig stabilizeruses");
         check(new NeutralEnvironment().Precipitation(0, 0, 0) == 0 && NeutralEnvironment.Instance.TemporalStability(0, 0, 0) == 1 &&
               !NeutralEnvironment.Instance.TemporalStormActive, "neutral environment fallback: dry, stable, no storm");
         check(new SeventhNightSystem().Environment is NeutralEnvironment, "no server: environment degrades to neutral");

@@ -134,10 +134,14 @@ public class Config
     // Infection deadlines pause while the player is offline: on login every
     // infection timestamp shifts forward by the in-game time spent away.
     public bool InfectionPauseWhileOffline = true;
-    // Bitter Poultice (emergency stabilizer): once per infection, before the
-    // cure is started, pushes the infection day forward (extending both the
-    // cure start window and the fatal deadline) and adds vanilla intoxication.
+    // Bitter Poultice (emergency stabilizer): up to StabilizerMaxUses times per
+    // infection, at least StabilizerMinIntervalHours in-game hours apart and
+    // before the cure is started. Each use pushes the infection day forward
+    // (extending both the cure start window and the fatal deadline) and adds
+    // vanilla intoxication.
     public double StabilizerExtensionDays = 1.5;
+    public int StabilizerMaxUses = 3;
+    public double StabilizerMinIntervalHours = 24;
     public double StabilizerIntoxicationAmount = 0.9;
     // Taking the first valid dose doubles the time between poison ticks.
     public double TreatedInfectionTickSeconds = 20;
@@ -460,6 +464,8 @@ public class Config
         CureStartWindowDays = Finite(CureStartWindowDays, 2, 0.05, InfectionFatalDays);
         StabilizerExtensionDays = Finite(StabilizerExtensionDays, 1.5, 0.25, 7);
         StabilizerIntoxicationAmount = Finite(StabilizerIntoxicationAmount, .9, 0, 1);
+        StabilizerMaxUses = Math.Clamp(StabilizerMaxUses, 1, 10);
+        StabilizerMinIntervalHours = Finite(StabilizerMinIntervalHours, 24, 0, 168);
         QuietEyeBandageItemIds ??= [3889, 3890];
         CorpseDelaySeconds = Finite(CorpseDelaySeconds, 30, 1, 3600);
         CorpseRot = Math.Clamp(CorpseRot, 0, 64);
@@ -582,6 +588,15 @@ public class Config
 
 public static class Rules
 {
+    // In-game days still to wait before another Bitter Poultice may be used.
+    // The first use never waits; a use with no recorded time (pre-2.2.2 save)
+    // does not hold the next one back.
+    public static double StabilizerWaitDays(int usesSoFar, double? lastUseDay, double now, Config c)
+    {
+        if (usesSoFar <= 0 || lastUseDay == null) return 0;
+        return Math.Max(0, lastUseDay.Value + c.StabilizerMinIntervalHours / 24.0 - now);
+    }
+
     // Target matching uses entity type IDs, NOT item IDs. A final * means
     // "starts with"; without * the pattern must match the complete code.
     // A pattern without a domain matches any domain's path (for convenience).

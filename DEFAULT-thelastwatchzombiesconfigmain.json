@@ -47,6 +47,7 @@
   "CureStartWindowDays": 2.0,
   "InfectionPauseWhileOffline": true,
   "StabilizerExtensionDays": 1.5,
+  "StabilizerMaxUses": 3,
   "TreatedInfectionTickSeconds": 20.0,
   "CurePsychedelicEnabled": true,
   "CorpseDelaySeconds": 30.0,

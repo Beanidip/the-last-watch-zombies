@@ -81,6 +81,7 @@ public static class AdminConfiguration
         ["dormantfirst"] = nameof(Config.DormantWakeBeforeAmbient),
         ["bloaterreinforcementdamage"] = nameof(Config.BloaterReinforcementDamage),
         ["stabilizerdays"] = nameof(Config.StabilizerExtensionDays),
+        ["stabilizeruses"] = nameof(Config.StabilizerMaxUses),
         ["raindetection"] = nameof(Config.RainDetectionRangeMultiplier),
         ["stormdetection"] = nameof(Config.TemporalStormDetectionBonus),
         ["stormwakesdormant"] = nameof(Config.TemporalStormWakesDormantAnytime),

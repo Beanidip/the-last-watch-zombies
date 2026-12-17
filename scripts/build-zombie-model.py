@@ -42,10 +42,10 @@ TEX_KEY = "zombie"
 ATLAS = 64          # UV units (shape textureWidth/Height)
 PX = 2              # painted pixels per UV unit (128x128 PNG): chunky, like the concept art
 RENAME = {}
-DROP = {"TraderHat"}   # owner asked for no hat: the source's cap is left out
+DROP = {"TraderHat", "Beard"}   # owner asked for no hat and no beard
 # The source drops the corpse 9.5 units, which sinks it ~0.2 block into the
-# ground once the drop is applied correctly; 7.6 rests the reshaped body on it.
-OFFSET_OVERRIDE = {("die", "LowerTorso", 20): [0.0, -7.6, 0.0]}
+# ground once the drop is applied correctly; 8.2 rests the reshaped body on it.
+OFFSET_OVERRIDE = {("die", "LowerTorso", 20): [0.0, -8.2, 0.0]}
 
 # ---------------------------------------------------------------- rotation maths
 def rot_xyz(ax, ay, az):
@@ -177,7 +177,6 @@ GEOMETRY = {
     "LowerTorso":      ([5.75, 11.5, 5.0], [10.25, 15.5, 11.0], [8.0, 11.5, 8.0], (0, 0, 0)),
     "UpperTorso":      ([-0.25, 4.0, -0.5], [4.75, 12.0, 6.5], [2.25, 4.0, 3.0], (0, 0, -16)),
     "Head":            ([-0.6, 7.6, 0.25], [5.9, 15.1, 6.75], [2.25, 7.8, 3.5], (9, 0, 9)),
-    "Beard":           ([6.1, -5.4, 0.75], [7.1, 1.0, 5.75], [6.6, 1.0, 3.25], (0, 0, 7)),
     "Apron":           ([4.9, -9.5, 0.4], [5.5, 5.5, 6.6], [5.2, 5.5, 3.5], (0, 0, 9)),
     "LeftUpperArm":    ([1.1, 0.7, 6.8], [3.9, 7.2, 9.6], [2.5, 6.5, 8.2], (0, -14, 90)),
     "LeftLowerArm":    ([0.0, -6.0, 0.0], [2.8, 0.0, 2.8], [1.4, 0.0, 1.4], (0, 0, 6)),
@@ -217,7 +216,6 @@ def reshape(shape):
 DEATH_POSE = {
     "UpperTorso":    (0, 0, 16),
     "Head":          (21, 0, -9),
-    "Beard":         (0, 0, -7),
     "Apron":         (0, 0, -9),
     "LeftUpperArm":  (-15, 14, -90),
     "LeftLowerArm":  (0, 0, -6),
@@ -247,12 +245,6 @@ def _box(name, f, t, rot=None, origin=None):
     return e
 
 DETAILS = {
-    "Beard": [
-        _box("BeardStrand1", [0.0, -1.6, 0.0], [0.9, 0.0, 1.3], rot=(0, 0, 5), origin=[0.45, 0.0, 0.65]),
-        _box("BeardStrand2", [0.1, -2.4, 1.4], [1.0, 0.0, 2.7]),
-        _box("BeardStrand3", [0.0, -1.2, 2.8], [0.9, 0.0, 4.0]),
-        _box("BeardStrand4", [0.1, -2.0, 4.1], [1.0, 0.0, 5.5], rot=(0, 0, -4), origin=[0.55, 0.0, 4.8]),
-    ],
     "Apron": [
         _box("ApronFlap1", [0.0, -1.8, 0.0], [0.6, 0.0, 2.6], rot=(-6, 0, 0), origin=[0.3, 0.0, 1.3]),
         _box("ApronFlap2", [0.0, -1.1, 3.4], [0.6, 0.0, 6.2], rot=(5, 0, 0), origin=[0.3, 0.0, 4.8]),
@@ -268,6 +260,39 @@ def add_details(shape):
         if parent not in by_name:
             raise SystemExit(f"detail parent {parent} missing from the source shape")
         by_name[parent].setdefault("children", []).extend(copy.deepcopy(kids))
+    return shape
+
+# ---------------------------------------------------------------- facing
+# Vintage Story creatures face -X: the vanilla wolf's head is at low X and its
+# tail at high X (checked in 1.22.7 assets; the 2.2.2 test suite checks it
+# too). Everything above is built facing +X, so the finished model is turned
+# 180 degrees about the vertical axis through the block centre. In each
+# element's parent frame (relative to the parent's "from", size W x D):
+# x -> W - x, z -> D - z, rotations (rx, ry, rz) -> (-rx, ry, -rz), keyframe
+# offsets (ox, oy, oz) -> (-ox, oy, -oz); faces swap east<->west and
+# north<->south, so the front is the "west" face.
+SWAP_FACE = {"east": "west", "west": "east", "north": "south", "south": "north", "up": "up", "down": "down"}
+
+def _turn(e, W, D):
+    f, t = e["from"], e["to"]
+    e["from"], e["to"] = [W - t[0], f[1], D - t[2]], [W - f[0], t[1], D - f[2]]
+    if "rotationOrigin" in e:
+        o = e["rotationOrigin"]
+        e["rotationOrigin"] = [W - o[0], o[1], D - o[2]]
+    for k in ("rotationX", "rotationZ"):
+        if e.get(k): e[k] = -e[k]
+    e["faces"] = {SWAP_FACE[k]: v for k, v in e["faces"].items()}
+    for c in e.get("children", []):
+        _turn(c, t[0] - f[0], t[2] - f[2])
+
+def turn_around(shape):
+    for e in shape["elements"]:
+        _turn(e, 16.0, 16.0)
+    for a in shape["animations"]:
+        for kf in a["keyframes"]:
+            for v in kf["elements"].values():
+                for k in ("rotationX", "rotationZ", "offsetX", "offsetZ"):
+                    if v.get(k): v[k] = -v[k]
     return shape
 
 # ---------------------------------------------------------------- UV layout
@@ -298,9 +323,9 @@ def layout_uvs(shape):
                 f[name]["uv"] = [u, v, u + fw, v + fh]
         put("up", x + dz, y, dx, dz)
         put("down", x + dz + dx, y, dx, dz)
-        put("east", x, y + dz, dz, dy)                 # front
+        put("west", x, y + dz, dz, dy)                 # front (the model faces -X)
         put("north", x + dz, y + dz, dx, dy)
-        put("west", x + dz + dx, y + dz, dz, dy)       # back
+        put("east", x + dz + dx, y + dz, dz, dy)       # back
         put("south", x + 2 * dz + dx, y + dz, dx, dy)
         x += w + pad
         shelf = max(shelf, h)
@@ -448,9 +473,9 @@ def grime(t, p, amount=0.35):
     t.a = t.a * (1 - g) + np.array(p["grime_dark"], float) * g
 
 def paint_face(t, p, el, face):
-    """Paint one element face. Front is 'east' (+X), back is 'west'."""
+    """Paint one element face. Front is "west" (-X), back is "east"."""
     n = el["name"]
-    front, back, side = face == "east", face == "west", face in ("north", "south")
+    front, back, side = face == "west", face == "east", face in ("north", "south")   # model faces -X
     W, H, R = t.w, t.h, t.rng
     if n == "Head":
         t.base(p["skin"], 0.05, 0.18)
@@ -589,7 +614,7 @@ def paint(shape, pal, seed):
 def main():
     if len(sys.argv) > 1:
         src = json.loads(Path(sys.argv[1]).read_text())
-        shape = layout_uvs(add_details(reshape(convert_shape(src))))
+        shape = layout_uvs(turn_around(add_details(reshape(convert_shape(src)))))
         SHAPE_OUT.write_text(json.dumps(shape, indent=2) + "\n")
         print(f"wrote {SHAPE_OUT.relative_to(ROOT)}")
     shape = json.loads(SHAPE_OUT.read_text())

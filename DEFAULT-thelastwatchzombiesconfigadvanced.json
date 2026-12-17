@@ -25,6 +25,7 @@
   "ZoneMaxNoiseScore": 0.35,
   "ZoneNoiseDecayMultiplier": 0.5,
   "AlphaMigrationPackSize": 5,
+  "StabilizerMinIntervalHours": 24.0,
   "StabilizerIntoxicationAmount": 0.9,
   "QuietEyeBandageItemIds": [
     3889,

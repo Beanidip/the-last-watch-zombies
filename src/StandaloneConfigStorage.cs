@@ -154,6 +154,7 @@ public static class StandaloneConfigStorage
         nameof(Config.CureStartWindowDays),
         nameof(Config.InfectionPauseWhileOffline),
         nameof(Config.StabilizerExtensionDays),
+        nameof(Config.StabilizerMaxUses),
         nameof(Config.RainDetectionRangeMultiplier),
         nameof(Config.TemporalStormDetectionBonus),
         nameof(Config.TemporalStormWakesDormantAnytime),

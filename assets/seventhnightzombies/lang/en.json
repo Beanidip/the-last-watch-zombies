@@ -50,5 +50,5 @@
   "infected-acquired": "You have acquired the trait: Zombie infection. See Character > Traits.",
   "blockdesc-watchtowerbell": "Rings when the dead migrate nearby. Right-click to read how restless the dead are in this area.",
   "item-bitterpoultice": "Bitter Poultice",
-  "itemdesc-bitterpoultice": "An emergency stabilizer for zombie infection: a horsetail poultice soaked with rot and charcoal or sulfur powder. Right-click while infected and before starting the Mycobiotic Cure to buy extra time (1.5 in-game days by default) for both the cure window and the fatal deadline. It hits hard: you will be heavily intoxicated. Works only once per infection."
+  "itemdesc-bitterpoultice": "An emergency stabilizer for zombie infection: a horsetail poultice soaked with rot and charcoal or sulfur powder. Right-click while infected and before starting the Mycobiotic Cure to buy extra time (1.5 in-game days by default) for both the cure window and the fatal deadline. It hits hard: you will be heavily intoxicated. Up to 3 per infection, at least 24 in-game hours apart."
 }

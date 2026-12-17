@@ -295,12 +295,46 @@ public static class VariantRegression
         check(f.Core.TryUseStabilizer(f.Player),"untreated infection: stabilizer accepted (consumed)");
         check(Math.Abs(w.GetDouble(keyDay)-1.5)<1e-9 && Math.Abs(w.GetDouble(InfectionTrait.FatalDayKey)-8.5)<1e-9 &&
             Math.Abs(w.GetDouble(InfectionTrait.CureStartByDayKey)-3.5)<1e-9,"deadlines extended by 1.5 days and republished");
-        check(Math.Abs(w.GetFloat("intoxication")-.9f)<1e-6 && f.Player.Attributes.GetBool(SeventhNightSystem.StabilizerUsedKey),
-            "vanilla intoxication applied; stabilizer marked used");
-        check(!f.Core.TryUseStabilizer(f.Player) && Math.Abs(w.GetDouble(keyDay)-1.5)<1e-9 && Math.Abs(w.GetFloat("intoxication")-.9f)<1e-6,
-            "second stabilizer on the same infection refused");
+        var attrs=f.Player.Attributes;
+        check(Math.Abs(w.GetFloat("intoxication")-.9f)<1e-6 && attrs.GetInt(SeventhNightSystem.StabilizerUsesKey)==1 &&
+            Math.Abs(attrs.GetDouble(SeventhNightSystem.StabilizerLastDayKey)-.5)<1e-9,
+            "vanilla intoxication applied; first stabilizer use and its time recorded");
+        // 2.2.2: up to 3 uses per infection, at least 24 in-game hours apart.
+        check(!f.Core.TryUseStabilizer(f.Player) && Math.Abs(w.GetDouble(keyDay)-1.5)<1e-9 && Math.Abs(w.GetFloat("intoxication")-.9f)<1e-6 &&
+            attrs.GetInt(SeventhNightSystem.StabilizerUsesKey)==1,"second stabilizer straight away refused (24 h apart)");
+        f.Day=1.49;
+        check(!f.Core.TryUseStabilizer(f.Player) && Math.Abs(w.GetDouble(keyDay)-1.5)<1e-9,"second stabilizer 23.8 h later still refused");
+        f.Day=1.5;
+        check(f.Core.TryUseStabilizer(f.Player) && Math.Abs(w.GetDouble(keyDay)-3)<1e-9 && attrs.GetInt(SeventhNightSystem.StabilizerUsesKey)==2,
+            "second stabilizer 24 h later accepted: another 1.5 days");
+        f.Day=2.5;
+        check(f.Core.TryUseStabilizer(f.Player) && Math.Abs(w.GetDouble(keyDay)-4.5)<1e-9 && attrs.GetInt(SeventhNightSystem.StabilizerUsesKey)==3 &&
+            Math.Abs(w.GetDouble(InfectionTrait.FatalDayKey)-11.5)<1e-9,"third stabilizer accepted: death delayed 4.5 days in all and republished");
+        f.Day=4;
+        check(!f.Core.TryUseStabilizer(f.Player) && Math.Abs(w.GetDouble(keyDay)-4.5)<1e-9 && attrs.GetInt(SeventhNightSystem.StabilizerUsesKey)==3,
+            "fourth stabilizer refused (3 per infection)");
         f.Core.Settings.CurePsychedelicEnabled=false;f.Core.Settings.CureDosesRequired=1;
-        check(f.Core.TryTakeCureDose(f.Player) && !f.Player.Attributes.HasAttribute(SeventhNightSystem.StabilizerUsedKey),"cure clears the stabilizer flag");
+        check(f.Core.TryTakeCureDose(f.Player) && !attrs.HasAttribute(SeventhNightSystem.StabilizerUsesKey) &&
+            !attrs.HasAttribute(SeventhNightSystem.StabilizerLastDayKey) && !attrs.HasAttribute(SeventhNightSystem.StabilizerUsedKey),
+            "cure clears the stabilizer count and time");
+        // A pre-2.2.2 save's one-use flag counts as one use with no recorded time.
+        f=new Fixture(true); w=f.Player.WatchedAttributes; attrs=f.Player.Attributes; f.Day=1;
+        w.SetDouble(SeventhNightSystem.InfectionKey,0);w.SetDouble(keyDay,0);attrs.SetBool(SeventhNightSystem.StabilizerUsedKey,true);
+        check(SeventhNightSystem.StabilizerUses(f.Player)==1,"old one-use flag counts as one use");
+        check(f.Core.TryUseStabilizer(f.Player) && attrs.GetInt(SeventhNightSystem.StabilizerUsesKey)==2 &&
+            !attrs.HasAttribute(SeventhNightSystem.StabilizerUsedKey),"old save: next stabilizer allowed, counted as the second, old flag dropped");
+        // Settings: fewer uses, no waiting.
+        f=new Fixture(true); w=f.Player.WatchedAttributes; f.Day=1; f.Core.Settings.StabilizerMaxUses=1;
+        w.SetDouble(SeventhNightSystem.InfectionKey,0);w.SetDouble(keyDay,0);
+        check(f.Core.TryUseStabilizer(f.Player),"StabilizerMaxUses=1: first use accepted");
+        f.Day=3;
+        check(!f.Core.TryUseStabilizer(f.Player),"StabilizerMaxUses=1: second use refused");
+        f=new Fixture(true); w=f.Player.WatchedAttributes; f.Day=1; f.Core.Settings.StabilizerMinIntervalHours=0;
+        w.SetDouble(SeventhNightSystem.InfectionKey,0);w.SetDouble(keyDay,0);
+        check(f.Core.TryUseStabilizer(f.Player) && f.Core.TryUseStabilizer(f.Player),"StabilizerMinIntervalHours=0: back-to-back uses allowed");
+        var rc=new Config{StabilizerMinIntervalHours=24};
+        check(Rules.StabilizerWaitDays(0,null,5,rc)==0 && Rules.StabilizerWaitDays(1,null,5,rc)==0 &&
+            Math.Abs(Rules.StabilizerWaitDays(1,4.5,5,rc)-.5)<1e-9 && Rules.StabilizerWaitDays(2,3,5,rc)==0,"stabilizer wait-time rule");
         f=new Fixture(true); w=f.Player.WatchedAttributes; f.Day=1;
         w.SetDouble(SeventhNightSystem.InfectionKey,0);w.SetDouble(keyDay,0);w.SetFloat("intoxication",.5f);
         check(f.Core.TryUseStabilizer(f.Player) && Math.Abs(w.GetFloat("intoxication")-1f)<1e-6,"intoxication clamped to 1.0");
@@ -311,14 +345,14 @@ public static class VariantRegression
             "treatment already begun: refused");
         f=new Fixture(true); w=f.Player.WatchedAttributes; f.Day=7.5;
         w.SetDouble(SeventhNightSystem.InfectionKey,0);w.SetDouble(keyDay,0);
-        check(!f.Core.TryUseStabilizer(f.Player) && f.Player.Damage>=1000 && !f.Player.Attributes.HasAttribute(SeventhNightSystem.StabilizerUsedKey),
+        check(!f.Core.TryUseStabilizer(f.Player) && f.Player.Damage>=1000 && !f.Player.Attributes.HasAttribute(SeventhNightSystem.StabilizerUsesKey),
             "past the fatal deadline: the player turns, poultice not consumed");
         f=new Fixture(true); w=f.Player.WatchedAttributes; f.Day=.5;
         w.SetDouble(SeventhNightSystem.InfectionKey,0);w.SetDouble(keyDay,0);
         f.Core.TryUseStabilizer(f.Player);
         Call(f.Core,"OnRespawn",f.Player.Player);
-        check(!f.Player.Attributes.HasAttribute(SeventhNightSystem.StabilizerUsedKey) && !w.HasAttribute(SeventhNightSystem.InfectionKey),
-            "death/respawn clears the stabilizer flag with the infection");
+        check(!f.Player.Attributes.HasAttribute(SeventhNightSystem.StabilizerUsesKey) && !f.Player.Attributes.HasAttribute(SeventhNightSystem.StabilizerLastDayKey) &&
+            !w.HasAttribute(SeventhNightSystem.InfectionKey),"death/respawn clears the stabilizer count and time with the infection");
 
         // --- Temporal storm: detection and daytime dormant wakes
         f=new Fixture(); var env=new FakeEnvironment(); f.Core.Environment=env;

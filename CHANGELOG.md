@@ -6,16 +6,22 @@ the version they were made against and do not change the packaged gameplay.
 
 ## [2.2.2] — unreleased (branch `feature/2.2.2-zombie-model`)
 
-New zombie model and a siege sound. Save format, entity codes and config
-unchanged; existing zombies in a world simply render with the new model.
+New zombie model, a siege sound and a reusable Bitter Poultice. Save format
+and entity codes unchanged; existing zombies in a world simply render with the
+new model. Two new settings (`StabilizerMaxUses`, `StabilizerMinIntervalHours`)
+are added with their defaults to existing config files.
 
 Visuals
 - **New shared zombie model** for all six types (and the legacy
   `seventhnight:` types), converted from the author-supplied
   `traderzombie_bundle.zip` by the new `scripts/build-zombie-model.py`.
   The source shape could not be used as-is; the script fixes it:
-  - faced −Z (vanilla entities face +X), so it would have walked sideways;
-    now re-oriented so the face, chest and arms point the way it walks;
+  - re-oriented so the face, chest and arms point the way it walks. The
+    first 2.2.2 builds turned it to face +X and it **walked backwards in game**
+    (owner report): vanilla creatures face −X (the 1.22.7 wolf's neck is at
+    lower X than its tail). The script now turns the finished model to −X,
+    and a test checks both the wolf convention and that the painted face is
+    on the head's −X side;
   - not centred on the entity position; now centred at (8, 0, 8);
   - keyframes were absolute angles (the engine adds them to the rest pose,
     which roughly doubled the arm swing); now relative;
@@ -30,18 +36,20 @@ Visuals
   rest pose is rebuilt by `scripts/build-zombie-model.py`: a big head tilted
   forward and to one side, a hunched torso, uneven arms (left reaching out,
   right bent across the belly), thick legs set apart, a long apron and a
-  wide, shaggy beard. Only a few chunky extras are added: big pale hands,
-  heavy shoes, beard strands and a ragged split apron hem (25 parts). The
+  wide, shaggy beard (later removed, see below). Only a few chunky extras are
+  added: big pale hands, heavy shoes and a ragged split apron hem. The
   skull and torn trousers are shown by shading, not by extra boxes. The
   death frame cancels the new hunch and raised arms so the corpse lies flat
   on the ground. The arms hinge at the shoulders, on the sides of the torso
   just below its top (owner feedback: they used to come out at head height).
 - **No hat** (owner request): the source's cap is left out; the head has a
   balding, scabbed scalp with stringy hair instead.
+- **No beard** (owner request): the source's beard and its strands are left
+  out, so the gaping mouth and chin show (20 parts).
 - **Per-type textures** (128×128, chunky pixels and a muddy palette like the
   concept art, painted by the same script: deep bruised eye sockets with
   cloudy, mismatched eyes, a rotted-out nose, a wide gaping mouth with gappy
-  yellow teeth, a long grey beard, a grimy off-white apron, dark trousers
+  yellow teeth, a grimy off-white apron, dark trousers
   with grey-skinned rips, pale shoes): normal
   grey-green, Grabber cool green, Hive straw yellow, Screamer mauve, Bloater
   sickly olive, Alpha near-black with glowing red eyes. The old client-side
@@ -60,10 +68,24 @@ Sound
   through vanilla `BreakBlock`; strikes that only wore reinforcement were
   silent.
 
+Gameplay
+- **Bitter Poultice can be used up to 3 times per infection**, at least 24
+  in-game hours apart (owner request; was once per infection). Each use still
+  pushes the infection day 1.5 days later, so three uses delay death (and the
+  cure start window) by 4.5 days. Too soon: *"Your body is still reeling from
+  the last stabilizer. Wait about N more in-game hour(s)."*; after the last:
+  the old "cannot take another" message. Still refused once the cure has
+  begun. New settings `StabilizerMaxUses` (3, 1–10, main config,
+  `/zombieconfig stabilizeruses`) and `StabilizerMinIntervalHours` (24, 0–168,
+  advanced). New server-only player attributes `seventhnight-stabilizer-uses`
+  (int) and `seventhnight-stabilizer-last-day` (double), cleared on cure,
+  respawn and new infection; the old `seventhnight-stabilizer-used` flag from
+  2.2–2.2.1 saves counts as one use with no wait and is dropped on the next use.
+
 Verification
-- Build 0 warnings; 2,259 regression assertions (new `ZombieModelRegression`:
+- Build 0 warnings; 2,272 regression assertions (new `ZombieModelRegression`:
   shape loads in the engine's `Shape` loader without warnings, the engine's
-  `ServerAnimator` poses every animation, face/arms/beard point +X while
+  `ServerAnimator` poses every animation, face/arms/apron point −X while
   walking, feet on the ground, corpse lies down, UVs in range, all entities
   reference existing textures/animations, siege sound rules).
 - Headless 1.22.7 dedicated server with the mod ZIP: every type spawned with

@@ -1,6 +1,7 @@
-# 2.2.2 — new zombie look (unreleased)
+# 2.2.2 — new zombie look, reusable Bitter Poultice (unreleased)
 
-- **New zombie model.** Every zombie now uses a new model: a hunched, lopsided corpse with a big tilted head, sunken staring eyes, a gaping mouth, a long shaggy grey beard, one arm reaching out and the other across its belly, big pale hands, striped sleeves, leather shoulder pads, a long dirty apron and torn dark trousers. Each type has its own colour: Grabbers are green, Hive zombies straw-yellow, Screamers mauve, Bloaters olive, and Alphas are near-black with glowing red eyes.
+- **New zombie model.** Every zombie now uses a new model: a hunched, lopsided corpse with a big tilted head, sunken staring eyes, a gaping mouth with crooked yellow teeth, one arm reaching out and the other across its belly, big pale hands, striped sleeves, leather shoulder pads, a long dirty apron and torn dark trousers. Each type has its own colour: Grabbers are green, Hive zombies straw-yellow, Screamers mauve, Bloaters olive, and Alphas are near-black with glowing red eyes.
+- **Bitter Poultice: up to 3 per infection.** You can now use up to three Bitter Poultices on one infection, at least 24 in-game hours apart. Each one still delays the infection (and the window to start the cure) by 1.5 days, so three buy 4.5 days. It still won't work once you've started the Mycobiotic Cure.
 - **You can hear sieges.** When a zombie strikes a reinforced block, you now hear the block's breaking sound even if the block holds.
 
 ---

@@ -92,7 +92,7 @@ Radius-based wake mode: **inert**.
 | Regular / Alpha hits to infect (within 60 s, damaging hits only; counted silently, one chat line on infection) | 4 / 2 | Implemented (unit-tested) |
 | Poison 0.2 HP every 10 real s; 20 s once treatment starts | — | Implemented |
 | First dose must be taken within 2 in-game days of infection (later first doses refused, not consumed; window ignored if fatality is off) | `CureStartWindowDays=2` | Implemented 2.0.10 (unit + fixture tested) |
-| Bitter Poultice: once per untreated infection, +1.5 days to the start window and fatal deadline, heavy vanilla intoxication | `StabilizerExtensionDays=1.5` | Implemented 2.2 (fixture-tested) |
+| Bitter Poultice: up to 3 per untreated infection, 24 in-game hours apart (2.2.2; was once), +1.5 days each to the start window and fatal deadline, heavy vanilla intoxication | `StabilizerExtensionDays=1.5`, `StabilizerMaxUses=3`, `StabilizerMinIntervalHours=24` | Implemented 2.2 (fixture-tested) |
 | Deadlines pause while offline (all infection timestamps shift on login) | `InfectionPauseWhileOffline=on` | Implemented 2.1 (fixture-tested) |
 | Fatal after 7 in-game days untreated; while treated, deadline extends to first dose + 6 days so a timely course always finishes | on | Implemented 2.0.10 (unit + fixture tested) |
 | 6 doses, ≥1 in-game day apart; early/invalid doses not consumed | — | Implemented (unit-tested spacing) |

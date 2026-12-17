@@ -160,7 +160,9 @@ bash scripts/refresh-config-files.sh vs-server
 | `CureDoseIntervalDays` | main | `1.0` | A | Minimum in-game days between doses. |
 | `CureStartWindowDays` | main | `2.0` | A | In-game days after infection within which the FIRST dose must be taken (later first doses are refused; ignored when InfectionFatalEnabled is false). A course started in time can always finish: while treated, the fatal deadline is max(infection + InfectionFatalDays, first dose + CureDosesRequired × CureDoseIntervalDays). 0.05–InfectionFatalDays. |
 | `InfectionPauseWhileOffline` | main | `true` | A | Infection deadlines pause while the player is offline: on login the infection, first-dose and last-dose days shift forward by the in-game time spent away (tracked in the server-only attribute seventhnight-infection-last-seen-day). |
-| `StabilizerExtensionDays` | main | `1.5` | A | Bitter Poultice: in-game days it pushes the infection day forward (extends the cure start window and the fatal deadline). Once per infection, only before the cure is started. |
+| `StabilizerExtensionDays` | main | `1.5` | A | Bitter Poultice: in-game days each use pushes the infection day forward (extends the cure start window and the fatal deadline). Only before the cure is started; up to StabilizerMaxUses uses per infection. |
+| `StabilizerMaxUses` | main | `3` | A | Bitter Poultice: uses allowed per infection (each needs StabilizerMinIntervalHours since the last). 1–10. |
+| `StabilizerMinIntervalHours` | advanced | `24.0` | A | Bitter Poultice: in-game hours required between uses on the same infection. 0–168. |
 | `StabilizerIntoxicationAmount` | advanced | `0.9` | A | Bitter Poultice: vanilla intoxication added (sway, blur, slurred chat), clamped to 1.0; vanilla decays it. |
 | `TreatedInfectionTickSeconds` | main | `20.0` | A | Poison tick interval after the first dose (≥ InfectionTickSeconds). |
 | `CurePsychedelicEnabled` | main | `true` | A | Visual 'psychedelic' strength 0.4→2.0 across the course of doses. |

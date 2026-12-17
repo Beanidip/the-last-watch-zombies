@@ -28,6 +28,77 @@ public static class ZombieModelRegression
                          m[2] * x + m[6] * y + m[10] * z + m[14]);
     }
 
+    // Minimal PNG reader (8-bit RGBA or RGB, non-interlaced): enough to look at
+    // the painted zombie textures without an image library.
+    static (int w, int h, byte[] rgba) ReadPng(string path)
+    {
+        var b = File.ReadAllBytes(path);
+        int pos = 8, w = 0, h = 0, colorType = 6;
+        var idat = new MemoryStream();
+        while (pos < b.Length)
+        {
+            int len = (b[pos] << 24) | (b[pos + 1] << 16) | (b[pos + 2] << 8) | b[pos + 3];
+            string type = System.Text.Encoding.ASCII.GetString(b, pos + 4, 4);
+            if (type == "IHDR")
+            {
+                w = (b[pos + 8] << 24) | (b[pos + 9] << 16) | (b[pos + 10] << 8) | b[pos + 11];
+                h = (b[pos + 12] << 24) | (b[pos + 13] << 16) | (b[pos + 14] << 8) | b[pos + 15];
+                colorType = b[pos + 17];
+            }
+            if (type == "IDAT") idat.Write(b, pos + 8, len);
+            pos += 12 + len;
+        }
+        int bpp = colorType == 2 ? 3 : 4, stride = w * bpp;
+        idat.Position = 0;
+        var raw = new MemoryStream();
+        using (var z = new System.IO.Compression.ZLibStream(idat, System.IO.Compression.CompressionMode.Decompress)) z.CopyTo(raw);
+        var d = raw.ToArray();
+        var img = new byte[w * h * 4];
+        var prev = new byte[stride]; var cur = new byte[stride];
+        for (int y = 0; y < h; y++)
+        {
+            int f = d[y * (stride + 1)];
+            for (int x = 0; x < stride; x++)
+            {
+                int a = x >= bpp ? cur[x - bpp] : 0, up = prev[x], c = x >= bpp ? prev[x - bpp] : 0;
+                int v = d[y * (stride + 1) + 1 + x];
+                int pr = f switch
+                {
+                    1 => a, 2 => up, 3 => (a + up) / 2,
+                    4 => PaethSlow(a, up, c),
+                    _ => 0,
+                };
+                cur[x] = (byte)(v + pr);
+            }
+            for (int x = 0; x < w; x++)
+                for (int k = 0; k < 4; k++)
+                    img[(y * w + x) * 4 + k] = k < bpp ? cur[x * bpp + k] : (byte)255;
+            (prev, cur) = (cur, prev);
+        }
+        return (w, h, img);
+    }
+
+    static int PaethSlow(int a, int b, int c)
+    {
+        int p = a + b - c, pa = Math.Abs(p - a), pb = Math.Abs(p - b), pc = Math.Abs(p - c);
+        return pa <= pb && pa <= pc ? a : pb <= pc ? b : c;
+    }
+
+    // Mean brightness of one face's UV rectangle (UV units -> texture pixels).
+    static double FaceBrightness((int w, int h, byte[] rgba) tex, ShapeElementFace face, double atlas)
+    {
+        double sc = tex.w / atlas, sum = 0; int n = 0;
+        int u0 = (int)Math.Round(face.Uv[0] * sc), v0 = (int)Math.Round(face.Uv[1] * sc);
+        int u1 = (int)Math.Round(face.Uv[2] * sc), v1 = (int)Math.Round(face.Uv[3] * sc);
+        for (int y = v0; y < v1; y++)
+            for (int x = u0; x < u1; x++)
+            {
+                int i = (y * tex.w + x) * 4;
+                sum += 0.299 * tex.rgba[i] + 0.587 * tex.rgba[i + 1] + 0.114 * tex.rgba[i + 2]; n++;
+            }
+        return n == 0 ? 0 : sum / n;
+    }
+
     public static void Run(Action<bool, string> check)
     {
         string root = Root();
@@ -60,11 +131,12 @@ public static class ZombieModelRegression
                 foreach (var el in kf.Elements.Keys)
                     check(names.Contains(el), $"zombie model: {a.Code} keyframe element {el} exists");
 
-        // ---- 2.2.2 rework toward the concept art: no hat (owner request), big
-        // hands and shoes, a shaggy beard and a ragged split apron hem
+        // ---- 2.2.2 rework toward the concept art: no hat and no beard (owner
+        // requests), big hands and shoes and a ragged split apron hem
         check(!names.Any(n => n.Contains("Hat", StringComparison.Ordinal)), "zombie model: no hat");
-        foreach (var part in new[] { "LeftHand", "RightHand", "LeftShoe", "RightShoe", "BeardStrand1", "BeardStrand4",
-                                     "ApronFlap1", "ApronFlap2" })
+        check(!names.Any(n => n.Contains("Beard", StringComparison.Ordinal)) && !json.Contains("Beard", StringComparison.Ordinal),
+            "zombie model: no beard");
+        foreach (var part in new[] { "LeftHand", "RightHand", "LeftShoe", "RightShoe", "ApronFlap1", "ApronFlap2" })
             check(names.Contains(part), $"zombie model: detail part {part} present");
         var allEls = new List<ShapeElement>();
         void All(ShapeElement[] els) { foreach (var e in els ?? Array.Empty<ShapeElement>()) { allEls.Add(e); All(e.Children); } }
@@ -144,28 +216,57 @@ public static class ZombieModelRegression
             catch (Exception e) { animError ??= e; }
         }
 
-        // Rest (idle) pose: the face, beard and apron are in front (+X, the way
+        // Which way do Vintage Story creatures face? Ask the game's own wolf: its
+        // neck sits at lower X than its tail, so forward is -X. (2.2.2 first
+        // shipped facing +X and walked backwards in game.)
+        string vsPath = typeof(ZombieModelRegression).Assembly.GetCustomAttributes(typeof(System.Reflection.AssemblyMetadataAttribute), false)
+            .Cast<System.Reflection.AssemblyMetadataAttribute>().FirstOrDefault(m => m.Key == "VintageStoryPath")?.Value ?? "";
+        string wolfPath = Path.Combine(vsPath, "assets/survival/shapes/entity/animal/mammal/wolf/eurasian-adult.json");
+        double? wolfNeckX = null, wolfTailX = null;
+        if (File.Exists(wolfPath))
+        {
+            var wolf = JsonUtil.FromString<Shape>(File.ReadAllText(wolfPath));
+            void Find(ShapeElement[] els, double ox)
+            {
+                foreach (var e in els ?? Array.Empty<ShapeElement>())
+                {
+                    double x = ox + e.From[0];
+                    if (e.Name == "Neck") wolfNeckX = x;
+                    if (e.Name == "Tail") wolfTailX = x;
+                    Find(e.Children, x);
+                }
+            }
+            Find(wolf.Elements, 0);
+        }
+        check(wolfNeckX < wolfTailX, $"vanilla convention: the 1.22.7 wolf faces -X (neck x {wolfNeckX}, tail x {wolfTailX}; {wolfPath})");
+
+        // Rest (idle) pose: the face and apron are in front (-X, the way
         // Vintage Story creatures walk) and the arms reach forward.
         Frames("idle");
         var head = animator.GetPosebyName("Head");
         var torso = animator.GetPosebyName("UpperTorso");
-        var hs = Sz("Head"); var bs = Sz("Beard"); var aps = Sz("Apron"); var ts = Sz("UpperTorso");
+        var hs = Sz("Head"); var aps = Sz("Apron"); var ts = Sz("UpperTorso");
         var headCentre = At(head, hs[0] / 2, hs[1] / 2, hs[2] / 2);
-        var beard = At(animator.GetPosebyName("Beard"), bs[0], bs[1] / 2, bs[2] / 2);
-        var apron = At(animator.GetPosebyName("Apron"), aps[0], aps[1] * 0.75, aps[2] / 2);
+        var apron = At(animator.GetPosebyName("Apron"), 0, aps[1] * 0.75, aps[2] / 2);
         var chest = At(torso, ts[0] / 2, ts[1] / 2, ts[2] / 2);
-        var face = At(head, hs[0], hs[1] / 2, hs[2] / 2);             // centre of the painted face (east side)
-        var backOfHead = At(head, 0, hs[1] / 2, hs[2] / 2);
-        check(face.X > backOfHead.X + 0.25, $"facing: the face points forward (+X) ({face.X:0.00} > {backOfHead.X:0.00})");
-        check(beard.X > backOfHead.X + 0.15 && beard.X > chest.X + 0.1, $"facing: the beard hangs in front of the head and chest (+X) (beard {beard.X:0.00}, back of head {backOfHead.X:0.00}, chest {chest.X:0.00})");
-        check(apron.X > chest.X + 0.1, "facing: the apron is on the front of the torso (+X)");
+        var face = At(head, 0, hs[1] / 2, hs[2] / 2);                 // centre of the painted face (west side)
+        var backOfHead = At(head, hs[0], hs[1] / 2, hs[2] / 2);
+        check(face.X < backOfHead.X - 0.25, $"facing: the face points forward (-X) ({face.X:0.00} < {backOfHead.X:0.00})");
+        check(apron.X < chest.X - 0.1, "facing: the apron is on the front of the torso (-X)");
+        // The painted face (dark sockets and gaping mouth) must be on the head's
+        // -X ("west") side, not the back of the head.
+        var headEl = allEls.First(x => x.Name == "Head");
+        var normalTex = ReadPng(Path.Combine(assets, "seventhnightzombies/textures/entity/zombie-normal.png"));
+        double faceSide = FaceBrightness(normalTex, headEl.FacesResolved[BlockFacing.WEST.Index], shape.TextureWidth);
+        double backSide = FaceBrightness(normalTex, headEl.FacesResolved[BlockFacing.EAST.Index], shape.TextureWidth);
+        check(faceSide < backSide - 8, $"facing: the painted face is on the -X side of the head (brightness front {faceSide:0} vs back {backSide:0})");
         check(Math.Abs(headCentre.Z - 0.5) < 0.1 && Math.Abs(chest.Z - 0.5) < 0.12, "model is centred on the hitbox (z = 0.5 block)");
         foreach (var arm in new[] { "Left", "Right" })
         {
             var us = Sz(arm + "UpperArm"); var ls = Sz(arm + "LowerArm");
             var shoulder = At(animator.GetPosebyName(arm + "UpperArm"), us[0] / 2, us[1], us[2] / 2);
             var hand = At(animator.GetPosebyName(arm + "LowerArm"), ls[0] / 2, 0, ls[2] / 2);
-            check(hand.X > shoulder.X + 0.2, $"facing: the {arm.ToLower()} arm reaches forward (+X)");
+            check(hand.X < shoulder.X - 0.2, $"facing: the {arm.ToLower()} arm reaches forward (-X)");
             // Owner: "the arms need to be coming out of the shoulder area" (they
             // used to hinge at head height, above the torso).
             var torsoTop = At(torso, ts[0] / 2, ts[1], ts[2] / 2);
@@ -197,7 +298,7 @@ public static class ZombieModelRegression
         Frames("idle", "walk");
         Frames("idle", "walk", "attack");
         var hit = At(animator.GetPosebyName("LeftLowerArm"), Sz("LeftLowerArm")[0] / 2, 0, Sz("LeftLowerArm")[2] / 2);
-        check(hit.X > 0.6, "attack swings the arms in front of the zombie");
+        check(hit.X < 0.4, "attack swings the arms in front of the zombie (-X)");
         Frames("die");
         var lying = At(animator.GetPosebyName("Head"), hs[0] / 2, hs[1] / 2, hs[2] / 2);
         check(lying.Y < 0.6, $"die animation lays the body down (head at y {lying.Y:0.00})");

@@ -16,9 +16,9 @@
 | Current development branch | `feature/2.2.2-zombie-model`. Use `feature/<topic>` or `fix/<issue#>-<slug>` branches for code changes |
 | Pristine baseline | commit `b1f4675` on branch **`baseline/v2.0.9`** (never move/rebase it). Tree is byte-identical to `TheLastWatchZombies_Source_v2.0.9_Stable.zip` (SHA-256 `8c43186eb50a11f65ef7620f56a744259054bef74c7e51f985b5facc5b6ad062`). Parent `11b5b30` is the owner's GitHub "Initial commit" (LICENSE only) |
 | Tag `v2.0.9` | **Not on GitHub yet.** The cloud agent session's proxy blocks tag pushes. Owner: run the command below once |
-| Last completed task | 2.2.2: new shared zombie model converted from the owner's `traderzombie_bundle.zip` (`scripts/build-zombie-model.py`: re-faced to +X, centred, relative keyframes, reshaped after owner feedback to match the concept art: hunched, big tilted head, uneven arms, legs apart, chunky 128×128 muddy textures; corpse on the ground, new UV atlas, black Alpha), old per-type shapes/textures and runtime tint removed, siege strikes on reinforced blocks play the block's break sound |
+| Last completed task | 2.2.2: new shared zombie model converted from the owner's `traderzombie_bundle.zip` (`scripts/build-zombie-model.py`: turned to face −X like vanilla creatures, no hat or beard, centred, relative keyframes, reshaped after owner feedback to match the concept art: hunched, big tilted head, uneven arms, legs apart, chunky 128×128 muddy textures; corpse on the ground, new UV atlas, black Alpha), old per-type shapes/textures and runtime tint removed, siege strikes on reinforced blocks play the block's break sound |
 | Build status | ✅ Release build 0 warnings / 0 errors (local Linux + GitHub Actions) |
-| Test status | ✅ 2260/2260 regression assertions locally on 2.2.2 (reworked model, arms at the shoulders) (CI: see the branch's latest Actions run). ✅ Headless 1.22.7 dedicated server with the 2.2.2 ZIP: mod loads, every zombie type spawns via `/entity spawnat`, clean save/stop, 0 exceptions (kill/corpse path not exercised there). ❌ 2.1/2.2/2.2.1/2.2.2 features not yet tested in a game client (new model never seen rendered) |
+| Test status | ✅ 2272/2272 regression assertions locally on 2.2.2 (model faces −X, no beard; poultice 3 uses) (CI: see the branch's latest Actions run). ✅ Headless 1.22.7 dedicated server with the 2.2.2 ZIP: mod loads, every zombie type spawns via `/entity spawnat`, clean save/stop, 0 exceptions (kill/corpse path not exercised there). ❌ 2.1/2.2/2.2.1/2.2.2 features not yet tested in a game client (new model never seen rendered) |
 | Open known issues | `docs/KNOWN_ISSUES.md`: #17–#26 fixed in 2.2.1; open: #1 smoke test, #2/#8 zombieween cure loss, #11 horde restart, #12-scale growth, #13 late-join horde, #27 remaining review findings (sneak flicker, attack LOS at open doors, knockback key, hard-coded item IDs, bonfire unload, worldgen stakes, pathfinding bursts, …) |
 | Immediate next steps | Owner playtest of 2.2.1/2.2.2 (`docs/PLAYTEST_1_NEW_CHANGES.md` §4A, §4B — the model needs eyes in a client); owner hasn't confirmed Rot Concentrate 1/slot; zone pins (2.3) waiting on 4 owner answers (Safe scope, Safe storage, two-step migration, feed timing; recommended A for all) — branch from `feature/2.2.2-zombie-model`; remaining review items (#27); merge order `fix/2.0.10-stability` → `main` → 2.1 → 2.2 → 2.2.1 → 2.2.2 (**on hold** until the owner says so) |
 | Issue backlog | #1 build smoke test · #2 population tests · #3 migration tests + vacuous check · #4 spawning verification · #5 AI perf · #6 infection/cure feasibility · #7 siege/ghost strongholds · #8 zombieween cure loss/growth · #9 stress tests · #10 docs/config review · #11 horde restart · #12 unreachable bait · #13 late-join horde (design) |
@@ -102,7 +102,7 @@ python3 scripts/gen-config-doc.py config-dump > docs/CONFIGURATION.md
   `traderzombie_bundle.zip` (not called "trader"), recolour the specials
   slightly, make the Alpha very dark, keep the face pointing where it walks,
   and add the block break sound to siege damage.
-- Engine facts checked in decompiled 1.22.7: entities face +X (renderer adds
+- WRONG, corrected below: "entities face +X". Vanilla creatures face −X. Engine facts checked in decompiled 1.22.7: (renderer adds
   90° to yaw); anim v0 keyframes are added to the rest rotation and offsets are
   applied inside the rotated frame; the head controller only exists for
   players, so no Neck element is needed; shapes whose path contains "trader"
@@ -161,6 +161,22 @@ python3 scripts/gen-config-doc.py config-dump > docs/CONFIGURATION.md
   on the torso's side; it fails on the previous shape. Tests 2256 → 2260.
 - Owner chose to keep the apron as is (thin panel that reads as a strip from
   the side); don't change it unless asked.
+- Owner tested in game: "the zombie is walking backwards ... turn the model
+  around", "get rid of the beard", and "use the bitter poultice up to 3 times
+  24 hours apart". My +X facing assumption was wrong: the vanilla 1.22.7 wolf
+  has its neck at lower X than its tail, so creatures face −X.
+  `turn_around()` in the build script turns the finished model 180° (per
+  element in its parent frame: x→W−x, z→D−z, rotX/rotZ and keyframe
+  offsetX/offsetZ negated, faces east↔west and north↔south); the UV layout
+  and painter now treat "west" as the front. `DROP` also leaves out `Beard`
+  (20 parts); corpse drop −8.2. Tests: the wolf convention (reads the wolf
+  shape from the VS install; the test assembly carries `VintageStoryPath` as
+  assembly metadata), all facing checks now −X, and a PNG check that the head's
+  painted face (darker) is on its −X side; a +X copy and a face-swapped copy
+  both fail. Poultice: `StabilizerMaxUses` (3, main, `stabilizeruses`),
+  `StabilizerMinIntervalHours` (24, advanced), attributes
+  `seventhnight-stabilizer-uses`/`-last-day`; old `-used` bool = one use.
+  Tests 2260 → 2272. Rendered previews must add 180° to yaw now.
 
 ### 2026-12-16 — 2.2.1 release blockers (Claude Code, cloud)
 

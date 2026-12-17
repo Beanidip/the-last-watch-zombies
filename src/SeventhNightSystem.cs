@@ -30,7 +30,10 @@ public partial class SeventhNightSystem : ModSystem
     // online. Used to pause infection deadlines while offline (2.1).
     public const string InfectionLastSeenDayKey = "seventhnight-infection-last-seen-day";
     // Server-only bool: a Bitter Poultice was used on the current infection.
+    // Pre-2.2.2 saves: one-use flag. Still read (counts as one use) and cleared.
     public const string StabilizerUsedKey = "seventhnight-stabilizer-used";
+    public const string StabilizerUsesKey = "seventhnight-stabilizer-uses";
+    public const string StabilizerLastDayKey = "seventhnight-stabilizer-last-day";
     // Weather / temporal-stability lookups (vanilla on a live server, neutral
     // otherwise); tests substitute a fake.
     IEnvironmentProbe environment;
@@ -522,7 +525,7 @@ public partial class SeventhNightSystem : ModSystem
             p.WatchedAttributes.RemoveAttribute(CureFirstDoseDayKey);
             p.WatchedAttributes.RemoveAttribute(LegacyPoulticeKey);
             p.Attributes.SetDouble(InfectionLastSeenDayKey, Server.World.Calendar.TotalDays);
-            p.Attributes.RemoveAttribute(StabilizerUsedKey);
+            ClearStabilizer(p);
             infectionClockResumed.Add(uid);
             ClearHits(uid);
             SyncInfectionDisplay(p);
@@ -579,7 +582,7 @@ public partial class SeventhNightSystem : ModSystem
             player.WatchedAttributes.RemoveAttribute(CureLastDoseDayKey);
             player.WatchedAttributes.RemoveAttribute(CureFirstDoseDayKey);
             player.Attributes.RemoveAttribute(InfectionLastSeenDayKey);
-            player.Attributes.RemoveAttribute(StabilizerUsedKey);
+            ClearStabilizer(player);
             ClearInfectionDisplay(player);
             ClearHits(player.Player.PlayerUID);
             Tell(player, "The Mycobiotic Cure has worked. The infection has been eliminated!");
@@ -681,23 +684,48 @@ public partial class SeventhNightSystem : ModSystem
             Tell(player, "Treatment has already begun; a stabilizer will not help now.");
             return false;
         }
-        if (player.Attributes.GetBool(StabilizerUsedKey))
+        int uses = StabilizerUses(player);
+        if (uses >= Settings.StabilizerMaxUses)
         {
             Tell(player, "Your body cannot take another stabilizer for this infection.");
+            return false;
+        }
+        double waitDays = Rules.StabilizerWaitDays(uses, player.Attributes.HasAttribute(StabilizerLastDayKey)
+            ? player.Attributes.GetDouble(StabilizerLastDayKey) : (double?)null, now, Settings);
+        if (waitDays > 0)
+        {
+            Tell(player, $"Your body is still reeling from the last stabilizer. Wait about {Math.Max(1, Math.Ceiling(waitDays * 24)):0} more in-game hour(s).");
             return false;
         }
         // Pushing the infection day forward extends both the cure start window
         // and the untreated fatal deadline by the same amount.
         w.SetDouble(InfectionStartDayKey, infectedAt + Settings.StabilizerExtensionDays);
-        player.Attributes.SetBool(StabilizerUsedKey, true);
+        uses++;
+        player.Attributes.SetInt(StabilizerUsesKey, uses);
+        player.Attributes.SetDouble(StabilizerLastDayKey, now);
+        player.Attributes.RemoveAttribute(StabilizerUsedKey);
         // Vanilla intoxication channel (sway, blur, slurred chat); vanilla
         // decays it over time in EntityBehaviorHunger.
         float intoxication = w.GetFloat("intoxication");
         w.SetFloat("intoxication", Math.Min(1f, intoxication + (float)Settings.StabilizerIntoxicationAmount));
         w.MarkPathDirty("intoxication");
         SyncInfectionDisplay(player);
-        Tell(player, $"The bitter poultice burns its way in. The infection is held back by {Settings.StabilizerExtensionDays:0.##} in-game day(s); start the Mycobiotic Cure while you can. (Only one stabilizer works per infection.)");
+        Tell(player, $"The bitter poultice burns its way in. The infection is held back by {Settings.StabilizerExtensionDays:0.##} in-game day(s); start the Mycobiotic Cure while you can. (Stabilizers used: {uses}/{Settings.StabilizerMaxUses}.)");
         return true;
+    }
+
+    // Uses so far on this infection; a pre-2.2.2 one-use flag counts as one.
+    internal static int StabilizerUses(EntityPlayer player)
+    {
+        int uses = Math.Max(0, player.Attributes.GetInt(StabilizerUsesKey));
+        return player.Attributes.GetBool(StabilizerUsedKey) ? Math.Max(uses, 1) : uses;
+    }
+
+    static void ClearStabilizer(Entity player)
+    {
+        player.Attributes.RemoveAttribute(StabilizerUsedKey);
+        player.Attributes.RemoveAttribute(StabilizerUsesKey);
+        player.Attributes.RemoveAttribute(StabilizerLastDayKey);
     }
 
     // Offline grace: once per session (login), shift every infection timestamp
@@ -1442,7 +1470,7 @@ public partial class SeventhNightSystem : ModSystem
         p.Entity.WatchedAttributes.RemoveAttribute(CureLastDoseDayKey);
         p.Entity.WatchedAttributes.RemoveAttribute(CureFirstDoseDayKey);
         p.Entity.Attributes.RemoveAttribute(InfectionLastSeenDayKey);
-        p.Entity.Attributes.RemoveAttribute(StabilizerUsedKey);
+        ClearStabilizer(p.Entity);
         ClearInfectionDisplay(p.Entity);
         p.Entity.WatchedAttributes.RemoveAttribute(QuietBandageKey);
 

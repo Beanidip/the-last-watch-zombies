@@ -56,6 +56,7 @@ The mod writes two JSON files under `VintagestoryData/ModConfig/`. Defaults belo
 | `CureStartWindowDays` | `2.0` |
 | `InfectionPauseWhileOffline` | `true` |
 | `StabilizerExtensionDays` | `1.5` |
+| `StabilizerMaxUses` | `3` |
 | `TreatedInfectionTickSeconds` | `20.0` |
 | `CurePsychedelicEnabled` | `true` |
 | `CorpseDelaySeconds` | `30.0` |
@@ -150,6 +151,7 @@ The mod writes two JSON files under `VintagestoryData/ModConfig/`. Defaults belo
 | `ZoneMaxNoiseScore` | `0.35` |
 | `ZoneNoiseDecayMultiplier` | `0.5` |
 | `AlphaMigrationPackSize` | `5` |
+| `StabilizerMinIntervalHours` | `24.0` |
 | `StabilizerIntoxicationAmount` | `0.9` |
 | `QuietEyeBandageItemIds` | `[3889, 3890]` |
 | `MaskDrainSeconds` | `1.0` |

@@ -67,7 +67,8 @@
 | `InfectionFatalDays` | `fataldays` | 7 | In-game days until untreated infection kills |
 | `CureStartWindowDays` | `curestartwindow` | 2 | In-game days to take the first cure dose |
 | `InfectionPauseWhileOffline` | `infectionpauseoffline` | on | Infection deadlines pause while the player is offline |
-| `StabilizerExtensionDays` | `stabilizerdays` | 1.5 | Extra in-game days one Bitter Poultice buys an untreated infection |
+| `StabilizerExtensionDays` | `stabilizerdays` | 1.5 | Extra in-game days each Bitter Poultice buys an untreated infection |
+| `StabilizerMaxUses` | `stabilizeruses` | 3 | Bitter Poultices allowed per infection (24 in-game hours apart) |
 | `NormalHitsToInfect` | `normalhits` | 4 | Bites from regular zombies (within 60 s) that infect |
 | `AlphaHitsToInfect` | `alphahits` | 2 | Bites from Alpha zombies that infect |
 | `CureDosesRequired` | `curedoses` | 6 | Mycobiotic Cure doses for a full cure |

@@ -276,8 +276,14 @@ Hard to see directly; this is a "feels right" check.
 - [ ] Infected, untreated: note Traits, then right-click it.
       **Expect:** both deadlines (start the cure, fatal) move 1.5 days later, a
       confirmation message, and heavy drunk effects (sway, blur, slurred chat).
-- [ ] Use a second one on the same infection. **Expect:** *"Your body cannot take
-      another stabilizer for this infection."*, kept.
+- [ ] (2.2.2) Right away, use a second one. **Expect:** *"Your body is still
+      reeling from the last stabilizer. Wait about 24 more in-game hour(s)."*,
+      kept. `/time add 1 days`, then use it. **Expect:** accepted, deadlines
+      another 1.5 days later, chat says "Stabilizers used: 2/3".
+- [ ] (2.2.2) `/time add 1 days`, use a third. **Expect:** accepted (3/3),
+      deadlines 4.5 days later than with no poultice. `/time add 1 days`, try a
+      fourth. **Expect:** *"Your body cannot take another stabilizer for this
+      infection."*, kept.
 - [ ] New infection, take one cure dose first, then try the poultice.
       **Expect:** *"Treatment has already begun; a stabilizer will not help now."*, kept.
 - [ ] Past the 2-day window but before death: the poultice can reopen the
@@ -403,7 +409,7 @@ in a game client. If anything here looks wrong, a screenshot helps most.
       `bloater`) and look at them in daylight. **Expect:** the same ragged
       zombie as the concept art in the bundle: hunched, with a big head tilted
       forward and to one side, deep dark eye sockets with cloudy eyes, a wide
-      gaping mouth with gappy yellow teeth, a long shaggy grey beard, the left
+      gaping mouth with gappy yellow teeth, no beard, the left
       arm reaching out and the right bent across the belly, big pale hands,
       no hat, striped sleeves, leather shoulder pads, a long dirty apron with
       a ragged split hem, dark trousers with grey rips, legs set apart, pale
