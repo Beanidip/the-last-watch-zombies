@@ -516,6 +516,23 @@ has ≈10% chance per sunset to step toward the player. A fortified settlement
 a zone 5 rings out sends roughly a third of its dormant zombies one step closer
 each night.
 
+### 4.5a Admin zone pins (2.5)
+`/zombiepin` places named pins (max 100, save v10 `Pins`) on a square of zones
+(Chebyshev radius 0–10). `ZonePins.Evaluate` combines every pin covering a
+zone: any **Safe** pin wins (spawn multiplier 0, no Alpha, specials 1×,
+blocks migration if any covering Safe pin has `BlockMigration`); otherwise the
+maximum of each Threat/Epicenter value. Epicenter values fall off linearly,
+`falloff = 1 − d/(radius+1)`. Effects: ambient quota `round(limit × spawns)`
+(halves up; Safe 0), wake batch `round(batch × spawns)` clamped 1…per-pass
+total, natural Alpha promotion `rand < alphaChance` then special odds ×
+`specials` (stacked with temporal instability, normalised above 100%) for
+rolled spawns only. Safe blocks ambient spawns, wakes (including horde
+creatures) and horde-night wave placement; death Alphas and Screamer summons
+are unaffected. Migration is clipped step by step at blocking Safe zones. The
+rift leak skips Safe zones; Epicenters feed `EpicenterSunsetFeed` stored
+normals at their centre chunk at the real daily sunset only, within
+`DormantPopulationCap` and not under a Safe pin.
+
 ### 4.6 Seventh-night hordes
 
 **Calendar:** `OutbreakDays = TotalDays − dayOrigin`, where `dayOrigin =
@@ -644,7 +661,7 @@ vanilla watched float `intoxication` (clamped to 1.0; vanilla clamps drinks at
 and confirms in chat with the uses so far. The count and day are cleared on
 cure, respawn and new infection.
 
-**Crafting chain:** rot in all four cooking-pot slots, the same amount in each (recipe `minQuantity` 4, `portionSizeLitres` 1: vanilla Rot is a pot liquid at 1 item per litre, so 1 Rot per slot = 1 concentrate, up to 6) → **Rot Concentrate**; concentrate + one
+**Crafting chain:** six rot in each of the four cooking-pot slots, 24 in total (recipe `minQuantity` 4, `portionSizeLitres` 6: vanilla Rot is a pot liquid at 1 item per litre) → **Rot Concentrate**; concentrate + one
 poisonous mushroom (bitterbolete, deathcap, devilbolete, devilstooth, earthball,
 elfinsaddle, flyagaric, funeralbell, golddropmilkcap, jackolantern, pinkbonnet)
 (cooking pot) → **Mycobiotic**; Mycobiotic + **clean bandage or horsetail
@@ -1565,7 +1582,7 @@ Transform (GUI/hand/ground) entries omitted.
 
 **`seventhnightzombies/recipes/cooking/rotconcentrate.json`**
 ```json
-{"perishableProps": {"freshHours": {"avg": 720}, "transitionHours": {"avg": 720}, "transitionRatio": 1, "transitionedStack": {"type": "item", "code": "game:rot"}}, "shape": {"base": "game:block/food/meal/liquid"}, "isFood": true, "code": "rotconcentrate", "ingredients": [{"code": "rot", "validStacks": [{"type": "item", "code": "game:rot", "stackSize": 1}], "minQuantity": 4, "maxQuantity": 4, "portionSizeLitres": 1}], "cooksInto": {"type": "item", "code": "seventhnightzombies:rotconcentrate", "quantity": 1}}
+{"perishableProps": {"freshHours": {"avg": 720}, "transitionHours": {"avg": 720}, "transitionRatio": 1, "transitionedStack": {"type": "item", "code": "game:rot"}}, "shape": {"base": "game:block/food/meal/liquid"}, "isFood": true, "code": "rotconcentrate", "ingredients": [{"code": "rot", "validStacks": [{"type": "item", "code": "game:rot", "stackSize": 1}], "minQuantity": 4, "maxQuantity": 4, "portionSizeLitres": 6}], "cooksInto": {"type": "item", "code": "seventhnightzombies:rotconcentrate", "quantity": 1}}
 ```
 
 **`seventhnightzombies/recipes/grid/bitterpoultice.json`**
@@ -1626,7 +1643,7 @@ Transform (GUI/hand/ground) entries omitted.
  "item-rotconcentrate": "Rot Concentrate",
  "item-mycobiotic": "Mycobiotic",
  "item-mycobioticcure": "Mycobiotic Cure",
- "itemdesc-rotconcentrate": "Cook Rot in a cooking pot with all four ingredient slots filled with the same amount of Rot: each Rot per slot (4 Rot in total) brews one concentrate, so 6 Rot in each slot (24 total) brews 6. Sneak + right-click the top of a solid floor to place a pile. Attracts zombies within 32 blocks; they eat one concentrate from the pile every two seconds until it is empty, and give up on a pile they cannot reach.",
+ "itemdesc-rotconcentrate": "Cook six Rot in each of the four cooking-pot ingredient slots (24 Rot in total) to brew one concentrate. Sneak + right-click the top of a solid floor to place a pile. Attracts zombies within 32 blocks; they eat one concentrate from the pile every two seconds until it is empty, and give up on a pile they cannot reach.",
  "itemdesc-mycobiotic": "Rot concentrate brewed with a poisonous mushroom.",
  "itemdesc-mycobioticcure": "Craft from Mycobiotic plus a clean bandage or a horsetail poultice. Take the first dose within two in-game days of infection, then one dose at least one in-game day apart until six doses cure the infection.",
  "item-rotcoveredtunic": "Rot Covered Tunic",
@@ -1697,7 +1714,7 @@ Ground-storage patch:
     "Beani"
   ],
   "description": "Unified zombie survival with zone spawning, dormant populations, migration, settlements, infection, and seventh-night hordes.",
-  "version": "2.4.0",
+  "version": "2.5.0",
   "side": "Universal",
   "requiredOnClient": true,
   "requiredOnServer": true,

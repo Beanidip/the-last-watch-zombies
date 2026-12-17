@@ -509,6 +509,22 @@ animator in tests, and the creature spawned on a real 1.22.7 server.
 
 ---
 
+## 4D. 2.5 zone pins and Rot Concentrate
+
+Back up the world first: once 2.5 saves, older versions refuse it.
+
+- [ ] **Rot Concentrate:** 6 Rot in each of the 4 cooking-pot slots makes one; 1 Rot per slot no longer works.
+- [ ] `/zombiepin add home safe` at your base. `/lastwatch` shows `Pin: Safe (home)`; the spawn status says Safe.
+- [ ] At night inside the Safe area: no new zombies appear, and stored zombies don't wake (`/snseed` next door, then walk in: they stay stored).
+- [ ] `/zombiehordestart` while standing inside: horde zombies appear only outside the Safe area and walk in.
+- [ ] Die inside the Safe area: the death Alpha can still appear (by design).
+- [ ] `/zombiepin add hot threat 0` in another zone: `/lastwatch` shows spawns 1.5×; up to 8 new zombies per sunset there instead of 5.
+- [ ] `/zombiepin add nest epicenter 2`: after the next real sunset `/lastwatch` at the centre shows 2 more stored zombies. `/zombiecycle` does **not** add any.
+- [ ] `/zombiepin set nest strength 9` replies with 5 (clamped). `/zombiepin set home strength 2` is refused.
+- [ ] `/zombiemap`, then open M: green border on Safe zones, orange on Threat, red on Epicenter with a thick outline on its centre; hover shows the pin line.
+- [ ] Restart the server: `/zombiepin list` still shows every pin.
+- [ ] `/zombiepin remove home`: stored zombies there start waking again at night.
+
 ## 5. Save and upgrade checks
 
 - [ ] Copy a 2.0.9 or 2.0.10 world, note `/lastwatch` in a couple of zones and

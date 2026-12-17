@@ -21,6 +21,30 @@ public sealed class LastWatchMapRegistrar : ModSystem
 public sealed class LastWatchMapLayer : MapLayer
 {
     readonly Dictionary<WatchZone, LastWatchZones.ZoneView> cells = new();
+    readonly List<ZonePinRecord> pinList = new();
+    // 2.5 snapshot payload: zone cells plus the admin pin list (drawn client-side).
+    public sealed class MapSnapshot
+    {
+        public LastWatchZones.ZoneView[] Zones = Array.Empty<LastWatchZones.ZoneView>();
+        public ZonePinRecord[] Pins = Array.Empty<ZonePinRecord>();
+    }
+    // Pin tint for one zone: Safe wins (green), else Epicenter (red), else Threat (orange).
+    // `center` is true when an Epicenter pin's own centre zone is this zone.
+    public static (int Color, bool Center)? PinTint(WatchZone zone, IReadOnlyList<ZonePinRecord> pins)
+    {
+        bool safe = false, epi = false, threat = false, center = false;
+        foreach (var pin in pins)
+        {
+            if (pin == null || !ZonePins.Covers(pin, zone)) continue;
+            if (pin.Type == ZonePinType.Safe) safe = true;
+            else if (pin.Type == ZonePinType.Epicenter) { epi = true; center |= pin.Center == zone; }
+            else threat = true;
+        }
+        if (safe) return (unchecked((int)0xFF3CC85A), false);
+        if (epi) return (unchecked((int)0xFFE0202A), center);
+        if (threat) return (unchecked((int)0xFFFF8C1A), false);
+        return null;
+    }
     // Server-side opt-in; no zone information is sent until an admin toggles /zombiemap.
     static readonly HashSet<string> optedInAdmins = new();
     public static bool ToggleFor(string uid)
@@ -64,16 +88,21 @@ public sealed class LastWatchMapLayer : MapLayer
         using var timing = sapi.ModLoader.GetModSystem<SeventhNightSystem>().Profiler.Measure("map.snapshot");
         var snapshot=zones.SnapshotAll().Where(z=>z.ActiveZombies>0||z.Dormant>0||
             z.Paths>0||z.Deaths>0||z.Bells>0||z.Strongholds>0||z.BurningBonfires>0||z.AmbientAdded>0||z.Settlement).Take(10000).ToArray();
-        mapSink.SendMapDataToClient(this,player,Encoding.UTF8.GetBytes(JsonConvert.SerializeObject(snapshot)));
+        var payload=new MapSnapshot{Zones=snapshot,Pins=zones.Pins.ToArray()};
+        mapSink.SendMapDataToClient(this,player,Encoding.UTF8.GetBytes(JsonConvert.SerializeObject(payload)));
     }
-    public override void OnMapOpenedClient() { authorized=false;cells.Clear(); }
-    public override void OnMapClosedClient() { authorized=false;cells.Clear(); }
+    public override void OnMapOpenedClient() { authorized=false;cells.Clear();pinList.Clear(); }
+    public override void OnMapClosedClient() { authorized=false;cells.Clear();pinList.Clear(); }
     public override void OnDataFromServer(byte[] data)
     {
-        var entries=JsonConvert.DeserializeObject<LastWatchZones.ZoneView[]>(Encoding.UTF8.GetString(data));
-        cells.Clear();
-        foreach(var c in entries??Array.Empty<LastWatchZones.ZoneView>())
-            cells[new WatchZone(c.Dimension,c.X,c.Z)]=c;
+        MapSnapshot snap;
+        try { snap=JsonConvert.DeserializeObject<MapSnapshot>(Encoding.UTF8.GetString(data)); }
+        catch (Exception e) { api.Logger.Warning("The Last Watch Zombies: unreadable zombie map snapshot (server and client versions differ?): "+e.Message); return; }
+        cells.Clear(); pinList.Clear();
+        foreach(var c in snap?.Zones??Array.Empty<LastWatchZones.ZoneView>())
+            if (c != null) cells[new WatchZone(c.Dimension,c.X,c.Z)]=c;
+        foreach(var pin in snap?.Pins??Array.Empty<ZonePinRecord>())
+            if (pin != null) pinList.Add(pin);
         authorized=true;
     }
     public override void Render(GuiElementMap mapElem,float dt)
@@ -99,6 +128,17 @@ public sealed class LastWatchMapLayer : MapLayer
             float sy=(float)mapElem.Bounds.absY+a.Y;
             float w=b.X-a.X,h=b.Y-a.Y;
             if(w<1||h<1) continue;
+            if (pinList.Count > 0 && PinTint(key, pinList) is var (pinColor, pinCenter))
+            {
+                // Translucent pin tint under the population border, plus a solid
+                // rim (thicker at an Epicenter's own centre zone).
+                capi.Render.RenderRectangle(sx,sy,193,w,h,(pinColor & 0x00FFFFFF) | 0x38000000);
+                float rim = w<12||h<12 ? 1 : pinCenter ? 5 : 2;
+                capi.Render.RenderRectangle(sx,sy,196,w,rim,pinColor);
+                capi.Render.RenderRectangle(sx,sy+h-rim,196,w,rim,pinColor);
+                capi.Render.RenderRectangle(sx,sy,196,rim,h,pinColor);
+                capi.Render.RenderRectangle(sx+w-rim,sy,196,rim,h,pinColor);
+            }
             bool fortified = cell?.Strongholds > 0;
             const int blue = unchecked((int)0xFF3287FF);
             bool hasActiveZombies = cell?.ActiveZombies > 0;
@@ -172,6 +212,7 @@ public sealed class LastWatchMapLayer : MapLayer
             $"\nPit bonfires burning {d?.BurningBonfires??0}; live max {d?.BonfireStacks??0} stacks" +
             $"\nToday recorded bonfire {d?.BonfireDayStacks??0} stacks; next roll lure {d?.BonfireDayRadius??0} zones" +
             (d?.Settlement==true?" [PERMANENT SETTLEMENT]":"") +
+            (pinList.Count>0 ? "\n"+ZonePins.DescribeEffect(ZonePins.Evaluate(zone,pinList)) : "") +
             "");
     }
 }

@@ -204,6 +204,8 @@ public partial class SeventhNightSystem : ModSystem
         long now = Server.World.ElapsedMilliseconds;
         string retry = spawnRetry.RemainingSeconds(zone, now) is var seconds && seconds > 0
             ? $"; placement retry in {seconds}s" : "";
+        if (WorldDirector is LastWatchZones pinned && pinned.PinEffect(zone).IsSafe)
+            return "Safe zone pin: no ambient spawns, wakes or horde waves here";
         if (WorldDirector?.AmbientWaitsForDormant(zone) == true)
             return "dormant first: stored zombies wake before new ambient ones; light/terrain/claims checked at placement" + retry;
         if (WorldDirector is LastWatchZones zones && zones.AmbientSlotsRemaining(zone) > 0)
@@ -1059,7 +1061,10 @@ public partial class SeventhNightSystem : ModSystem
             if (globalBudget <= 0 || ActiveZombieCapReached) break;
             if (!Population.HasDormantInZone(group.Key) || !director.CanReactivateDormant(group.Key) ||
                 !spawnRetry.Ready(group.Key, spawnNow)) continue;
-            int zoneBudget = Math.Min(Settings.DormantWakeBatchSize, globalBudget);
+            int zoneBatch = director is LastWatchZones pinned
+                ? ZonePins.ScaledWakeBatch(Settings.DormantWakeBatchSize, Settings.DormantMaxTotalWakesPerPass, pinned.PinEffect(group.Key))
+                : Settings.DormantWakeBatchSize;
+            int zoneBudget = Math.Min(zoneBatch, globalBudget);
             foreach (var player in group)
             {
                 while (zoneBudget > 0 && globalBudget > 0 && !ActiveZombieCapReached &&
@@ -1167,6 +1172,11 @@ public partial class SeventhNightSystem : ModSystem
             // the online-player roster here would only waste work.
             if (lastWatch != null && candidateZone != playerZone)
             { if (diagnostics != null) diagnostics.Zone++; continue; }
+            // Safe pins also keep horde-night waves out; they can still spawn
+            // just outside the Safe area and walk in.
+            if (isHordeSpawn && WorldDirector is LastWatchZones hordePins && hordePins.Pins.Count > 0 &&
+                hordePins.PinEffect(WatchZone.FromBlock(x, z, dimension)).IsSafe)
+            { if (diagnostics != null) diagnostics.Zone++; continue; }
             Profiler.Count("spawn.surfaceSamples");
             int surface = w.BlockAccessor.GetTerrainMapheightAt(new BlockPos(x, 0, z, dimension));
             // The terrain heightmap is a generation-time estimate, not the actual
@@ -1249,8 +1259,15 @@ public partial class SeventhNightSystem : ModSystem
         // One shared cap for ambient, hordes, dormant wakes, admin test spawns,
         // and death-created Alphas. It never debits a dormant count on failure.
         if (SpawnsPaused || ActiveZombieCapReached) return false;
+        // Zone pins (2.5): a Threat/Epicenter pin may promote a rolled spawn to an
+        // Alpha and scales special odds. Explicit variants (Screamer summons,
+        // /zombiespawn) and death Alphas are never re-rolled.
+        var pin = !alpha && variant == null && WorldDirector is LastWatchZones pinned
+            ? pinned.PinEffect(WatchZone.FromBlock((int)Math.Floor(pos.X), (int)Math.Floor(pos.Z), dimension))
+            : ZonePinEffect.None;
+        if (pin.AlphaChance > 0 && Server.World.Rand.NextDouble() < pin.AlphaChance) alpha = true;
         var chosen = alpha ? ZombieVariant.Alpha : variant ?? ZombieVariantRules.Roll(Server.World.Rand.NextDouble(), Settings,
-            SpawnVariantMultiplier(pos, dimension));
+            SpawnVariantMultiplier(pos, dimension) * pin.VariantMultiplier);
         // The bloater's wider body must fit too; failure never consumes dormant/ambient counts.
         if (chosen != ZombieVariant.Normal && chosen != ZombieVariant.Alpha &&
             !CanFitVariant(pos, dimension, chosen == ZombieVariant.Bloater ? .48 : .33,

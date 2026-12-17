@@ -178,6 +178,7 @@ ZombieModelRegression.Run(Check);
 HordeModelRegression.Run(Check);
 VariantModelRegression.Run(Check);
 SafetyRegression.Run(Check);
+ZonePinRegression.Run(Check);
 Console.WriteLine($"PASS: {passed} regression assertions");
 
 public class Fake : DispatchProxy

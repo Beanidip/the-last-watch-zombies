@@ -1,3 +1,11 @@
+# 2.5.0 — zone pins (unreleased)
+- **Zone pins for admins:** `/zombiepin add <name> safe|threat|epicenter [radius]`
+  marks the area around you. Safe areas get no new zombies, wake-ups or horde
+  waves, and stored zombies can't wander in. Threat and Epicenter areas get more
+  zombies, more special zombies and occasional Alphas. See `/zombiepin list`.
+- **Rot Concentrate** costs 24 Rot again (6 in each pot slot), as in 2.0.9.
+- Back up your world first: 2.5 saves can't be opened by older versions.
+
 # 2.4.0 — server stability and performance (unreleased)
 - **Crash-proofing:** if anything in the mod goes wrong, it is logged and skipped
   instead of stopping the server. Repeated errors are summarised, not spammed.

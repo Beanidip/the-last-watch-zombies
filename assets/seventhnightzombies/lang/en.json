@@ -8,7 +8,7 @@
   "item-rotconcentrate": "Rot Concentrate",
   "item-mycobiotic": "Mycobiotic",
   "item-mycobioticcure": "Mycobiotic Cure",
-  "itemdesc-rotconcentrate": "Cook Rot in a cooking pot with all four ingredient slots filled with the same amount of Rot: each Rot per slot (4 Rot in total) brews one concentrate, so 6 Rot in each slot (24 total) brews 6. Sneak + right-click the top of a solid floor to place a pile. Attracts zombies within 32 blocks; they eat one concentrate from the pile every two seconds until it is empty, and give up on a pile they cannot reach.",
+  "itemdesc-rotconcentrate": "Cook six Rot in each of the four cooking-pot ingredient slots (24 Rot in total) to brew one concentrate. Sneak + right-click the top of a solid floor to place a pile. Attracts zombies within 32 blocks; they eat one concentrate from the pile every two seconds until it is empty, and give up on a pile they cannot reach.",
   "itemdesc-mycobiotic": "Rot concentrate brewed with a poisonous mushroom.",
   "itemdesc-mycobioticcure": "Craft from Mycobiotic plus a clean bandage or a horsetail poultice. Take the first dose within two in-game days of infection, then one dose at least one in-game day apart until six doses cure the infection.",
   "item-rotcoveredtunic": "Rot Covered Tunic",

@@ -9,18 +9,18 @@
 
 | Field | Value |
 |---|---|
-| Project version | **2.4.0** (unreleased) on `feature/2.4-performance` (chain: `fix/2.0.10-stability` → `feature/2.1-counterplay-ecology` → `feature/2.2-weather-instability` → `fix/2.2.1-release-blockers` → `feature/2.2.2-zombie-model` → `feature/2.3-horde-entity` → this); `main` = 2.0.9 gameplay + docs/tooling |
+| Project version | **2.5.0** (unreleased) on `feature/2.5-zone-pins` (chain: `fix/2.0.10-stability` → `feature/2.1-counterplay-ecology` → `feature/2.2-weather-instability` → `fix/2.2.1-release-blockers` → `feature/2.2.2-zombie-model` → `feature/2.3-horde-entity` → `feature/2.4-performance` → this); `main` = 2.0.9 gameplay + docs/tooling |
 | Game target | Vintage Story 1.22.7, .NET 10 |
 | Repository | https://github.com/Beanidip/the-last-watch-zombies (visibility: **public** — owner confirmed public is fine) |
 | Primary branch | `main` |
-| Current development branch | `feature/2.4-performance`. Use `feature/<topic>` or `fix/<issue#>-<slug>` branches for code changes |
+| Current development branch | `feature/2.5-zone-pins`. Use `feature/<topic>` or `fix/<issue#>-<slug>` branches for code changes |
 | Pristine baseline | commit `b1f4675` on branch **`baseline/v2.0.9`** (never move/rebase it). Tree is byte-identical to `TheLastWatchZombies_Source_v2.0.9_Stable.zip` (SHA-256 `8c43186eb50a11f65ef7620f56a744259054bef74c7e51f985b5facc5b6ad062`). Parent `11b5b30` is the owner's GitHub "Initial commit" (LICENSE only) |
 | Tag `v2.0.9` | **Not on GitHub yet.** The cloud agent session's proxy blocks tag pushes. Owner: run the command below once |
-| Last completed task | 2.4 server stability and performance: `src/SafeCall.cs` guards every tick listener, delayed callback and server event (1.22.7 rethrows/does not catch these) with rate-limited logging; zombie AI failures rate-limited too; `WorkBudget` is now a token bucket (max a tenth of the per-second limit at once); `Zombie.RequestRoute` waits while the engine `PathfindingAsync.PathfinderTasks` queue holds `AiMaxQueuedPathSearches` (default 1), because the engine drains a backed-up queue on the main thread. Before that: 2.3 horde creature and restored special models |
+| Last completed task | 2.5: admin zone pins (`src/ZonePins.cs`, `/zombiepin`, save v10) with the owner's answers 1C (Safe blocks ambient, wakes and horde waves; death Alphas and Screamer summons still allowed), 2A (rift leak skips Safe; /zombieween and despawns still store), 3A (migration clipped per step), 4A (Epicenter feed on real sunset only); Rot Concentrate back to 24 Rot (owner: "rot 24"). Before that: 2.4 crash guards and smooth pathfinding |
 | Build status | ✅ Release build 0 warnings / 0 errors (local Linux + GitHub Actions) |
-| Test status | ✅ 2586/2586 regression assertions locally on 2.4.0 (count dropped from 2606 only because the stake budget test now checks the 6-slot burst instead of 64 slots; +SafetyRegression; mutation-checked: removing a guard or the queue check fails the suite). Headless server: see dev log. ✅ Owner: the horde creature works in game. ❌ 2.1–2.2.1 features and the restored special models not yet tested in a game client |
+| Test status | ✅ 2649/2649 regression assertions locally on 2.5.0 (+ZonePinRegression; mutation-checked Safe wake gate and migration clipping). Spawn-time Alpha promotion and the map overlay are not unit-tested (need a live server/client). ✅ Owner: the horde creature works in game. ❌ 2.1–2.2.1 features, restored special models and zone pins not yet tested in a game client |
 | Open known issues | `docs/KNOWN_ISSUES.md`: #17–#26 fixed in 2.2.1; open: #1 smoke test, #2/#8 zombieween cure loss, #11 horde restart, #12-scale growth, #13 late-join horde, #27 remaining review findings (sneak flicker, attack LOS at open doors, knockback key, hard-coded item IDs, bonfire unload, worldgen stakes, …; pathfinding bursts fixed in 2.4) |
-| Immediate next steps | Owner playtest of the horde creature (`docs/PLAYTEST_1_NEW_CHANGES.md` §4C) and the 2.2.2 body (§4B); owner hasn't confirmed Rot Concentrate 1/slot; zone pins waiting on 4 owner answers (Safe scope, Safe storage, two-step migration, feed timing; recommended A for all) — branch from `feature/2.3-horde-entity`; horde colours: owner declined mixed special-type bodies for now; remaining review items (#27); merge order `fix/2.0.10-stability` → `main` → 2.1 → 2.2 → 2.2.1 → 2.2.2 → 2.3 (**on hold** until the owner says so) |
+| Immediate next steps | Owner playtest of the horde creature (`docs/PLAYTEST_1_NEW_CHANGES.md` §4C) and the 2.2.2 body (§4B); Rot Concentrate settled at 24 (owner); zone pins built in 2.5 (playtest §4D); horde colours: owner declined mixed special-type bodies for now; remaining review items (#27); merge order `fix/2.0.10-stability` → `main` → 2.1 → 2.2 → 2.2.1 → 2.2.2 → 2.3 (**on hold** until the owner says so) |
 | Issue backlog | #1 build smoke test · #2 population tests · #3 migration tests + vacuous check · #4 spawning verification · #5 AI perf · #6 infection/cure feasibility · #7 siege/ghost strongholds · #8 zombieween cure loss/growth · #9 stress tests · #10 docs/config review · #11 horde restart · #12 unreachable bait · #13 late-join horde (design) |
 
 Create the tag (owner, from any clone):
@@ -94,6 +94,12 @@ python3 scripts/gen-config-doc.py config-dump > docs/CONFIGURATION.md
 ```
 
 ## Dev log (newest first)
+
+### 2026-12-17 — 2.5 zone pins and Rot Concentrate (`feature/2.5-zone-pins`)
+- Owner answers: "rot 24", pins 1C / 2A / 3A / 4A.
+- Pins: `ZonePinRecord`/`ZonePinEffect`/`ZonePins` (pure rules), `LastWatchZones` pin list + `PinEffect`, `AmbientLimit`, Safe gate in `CanReactivateDormant`, `PlanZoneMigration(..., blocked)` with `ZonePins.ClipMigration`, `RunEpicenterFeed` (finishDay only), rift-leak skip, `/zombiepin` (`PinCommand` is pure for tests), `/lastwatch` pin line; `SeventhNightSystem` scales the wake batch, keeps horde waves out of Safe zones, and promotes/boosts rolled spawns in `Spawn`. Map snapshot is now `{Zones, Pins}` (client and server must match versions, as before).
+- Save v10; v1–9 load with no pins; bad pin records fail closed.
+- Rot Concentrate recipe `portionSizeLitres` back to 6; validator and docs follow.
 
 ### 2026-12-17 — 2.4 performance and crash-proofing (`feature/2.4-performance`)
 - Owner asked to focus on "make sure this mod isnt going to crash the server and to optimize performance".

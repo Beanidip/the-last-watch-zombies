@@ -4,6 +4,35 @@ All notable changes to The Last Watch Zombies. Gameplay versions follow
 `modinfo.json`. Repository-only changes (docs, tooling, CI) are listed under
 the version they were made against and do not change the packaged gameplay.
 
+## [2.5.0] — unreleased (branch `feature/2.5-zone-pins`)
+### Added
+- **Admin zone pins** (`/zombiepin add|set|remove|list`, `src/ZonePins.cs`):
+  Safe, Threat and Epicenter pins over a square of zones (radius 0–10).
+  - **Safe** blocks new ambient zombies, stored-zombie wakes (and horde
+    creatures) and horde-night waves inside it; death Alphas and Screamer
+    summons still appear (owner choice C). Stored zombies there stay stored and
+    wake once the pin is removed. The rift leak skips Safe zones; `/zombieween`
+    still seeds them and despawning zombies are still stored (choice A).
+    With `blockmigration` (default on) migration is checked step by step, so
+    stored zombies stop at the border and never jump a Safe strip (choice A).
+  - **Threat** scales the ambient quota, wake batch and special odds and adds a
+    natural Alpha chance; **Epicenter** does the same, strongest at its centre
+    and fading linearly to the edge, and feeds stored zombies into its centre
+    zone at each real daily sunset only (choice A). Overlaps: Safe wins,
+    otherwise the maximum of each value (never multiplied).
+  - Shown in `/lastwatch`, the spawn status line, and `/zombiemap`.
+- `LastWatchSave` v10 adds `Pins` (omitted when empty). v1–9 saves load with
+  no pins; a bad pin record stops the server instead of being dropped. Older
+  builds refuse a v10 save, so back up worlds before testing.
+### Changed
+- **Rot Concentrate costs 24 Rot again** (6 per pot slot), as in 2.0.9; the
+  2.2.1 change to 4 Rot is reverted at the owner's request.
+### Tests
+- `tests/ZonePinRegression.cs`: Chebyshev boundaries, dimension isolation,
+  overlap precedence, Epicenter falloff, Safe gates, migration clipping and
+  conservation, Epicenter feed vs cap and Safe, save v10 round trip and
+  rejection cases, and `/zombiepin` validation and clamping.
+
 ## [2.4.0] — unreleased (branch `feature/2.4-performance`)
 Server stability and performance. No gameplay changes; save format unchanged.
 ### Fixed

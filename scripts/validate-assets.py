@@ -87,13 +87,14 @@ if rot_per_slot and f"{rot_per_slot * rot_slots} Rot" not in lang.get("itemdesc-
 conc = parsed.get(ROOT / "assets/seventhnightzombies/recipes/cooking/rotconcentrate.json", {})
 conc_rot = (conc.get("ingredients") or [{}])[0]
 slots = conc_rot.get("minQuantity")
-if slots and f"{slots} Rot in total" not in lang.get("itemdesc-rotconcentrate", ""):
-    fail(f"itemdesc-rotconcentrate should state that one concentrate needs {slots} Rot in total")
+portion = conc_rot.get("portionSizeLitres") or 0
+if slots and f"{slots * portion} Rot in total" not in lang.get("itemdesc-rotconcentrate", ""):
+    fail(f"itemdesc-rotconcentrate should state that one concentrate needs {slots * portion} Rot in total")
 # Vanilla Rot is pot-liquid (1 item per litre): the cooking pot needs
-# portionSizeLitres Rot per slot per concentrate. The description promises one
-# Rot per slot, so the portion must be exactly 1 litre (never 0: divides by 0).
-if conc_rot.get("portionSizeLitres") != 1:
-    fail("rotconcentrate portionSizeLitres must be 1 (one Rot per pot slot per concentrate)")
+# portionSizeLitres Rot per slot per concentrate. The owner chose the original
+# 2.0.9 cost (2.5): six Rot per slot, 24 per concentrate (never 0: divides by 0).
+if conc_rot.get("portionSizeLitres") != 6:
+    fail("rotconcentrate portionSizeLitres must be 6 (six Rot per pot slot, 24 per concentrate)")
 # Death and damage messages name the killer through
 # "<domain>:prefixandcreature-<entity code>"; without it vanilla says
 # "a wild animal". Check every entity in both mod domains.

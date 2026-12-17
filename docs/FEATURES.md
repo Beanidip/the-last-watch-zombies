@@ -116,7 +116,7 @@ Radius-based wake mode: **inert**.
 | "Eaten" / "turned" death announcements | — | Implemented |
 | State persistence | watched/entity attributes on the player | Implemented |
 
-Crafting chain: 4 rot → **Rot Concentrate** (cooking pot); concentrate + a
+Crafting chain: 24 rot (6 per pot slot) → **Rot Concentrate** (cooking pot); concentrate + a
 poisonous mushroom (bitterbolete, deathcap, devilbolete, devilstooth, …) →
 **Mycobiotic** (cooking); Mycobiotic + a clean bandage **or** a horsetail
 poultice (reed or linen) (grid) → **Mycobiotic Cure**. Right-click the cure to

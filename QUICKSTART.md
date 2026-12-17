@@ -114,6 +114,7 @@
 | `/lastwatch` | Your zone: zombies, quotas, buildings, bonfires |
 | `/zombiemap` | Toggle the zombie map overlay, then reopen the map (M) |
 | `/zombiecycle` | Run the sunset migration now |
+| `/zombiepin` | Zone pins: add <name> safe/threat/epicenter [radius], set, remove, list |
 | `/snseed, /snseedneighbor` | Add 10 stored zombies to your zone / the zone east of you |
 | `/zombieween` | Event: 5 stored zombies in every known zone, 2 cures per online player |
 | `/zombiediagnostics on\|off, /zombieperf` | Performance counters |
