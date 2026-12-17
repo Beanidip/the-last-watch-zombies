@@ -205,6 +205,16 @@ python3 scripts/gen-config-doc.py config-dump > docs/CONFIGURATION.md
   doesn't: every zombie is its own entity; stored (dormant) zombies are
   plain counts per chunk, and a Screamer summons up to 10 separate zombies.
   Asked the owner what they meant.
+- Owner wants a horde entity: one creature drawn as 10 zombie bodies that
+  shamble together, 200 health, one body falls every 20 damage, so it looks
+  like 10 zombies but costs one AI. Design in `docs/HORDE_ENTITY_DESIGN.md`
+  (not implemented). Owner decisions: it forms when a zone holds 15+ stored
+  zombies (10 of them wake as one horde; horde nights unchanged); damage
+  scales with bodies left (4 at 10, 2 at 5 or fewer); loot only from the last
+  corpse; breaks blocks and its hits count as bites. Engine check: fallen
+  bodies can be hidden per entity through `Entity.OnTesselation`'s
+  `willDeleteElements` plus `MarkShapeModified()` (1.22.7 API). Colours not
+  asked yet (plan: all normal).
 
 ### 2026-12-16 — 2.2.1 release blockers (Claude Code, cloud)
 

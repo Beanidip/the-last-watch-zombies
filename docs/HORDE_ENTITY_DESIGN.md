@@ -11,9 +11,9 @@ Status: **proposal, not implemented.** Written 2026-12-17 on
 > zombies. we give the illusion of multiple mob entity but its actually only
 > 1. saving on compute
 
-Decisions marked **Q1–Q6** need the owner's answer before code is written.
-Recommended answers are given. Nothing here changes gameplay until it is built
-on its own branch with regression tests and a CHANGELOG entry.
+The owner answered the open questions on 2026-12-17 (section 5). Nothing here
+changes gameplay until it is built on its own branch with regression tests and
+a CHANGELOG entry.
 
 ## 1. What exists today
 
@@ -55,7 +55,7 @@ ten separate zombies.
   original 2.0.9 zombie body: **10 copies** (`Body01` … `Body10`), each a full
   12-part body with its own element names (`Body03_UpperArmR`, …), set out in a
   loose clump about 3 blocks wide and 2.5 deep. Same texture atlas and
-  per-type colours as the zombies (see **Q6** for mixed colours).
+  per-type colours as the zombies (first version: all normal grey-green).
 - **The illusion of ten zombies, the cost of one.** The bodies move together
   as one crowd, but each looks like its own zombie:
   - walk, idle and attack animations are copied per body with a different time
@@ -87,33 +87,41 @@ ten separate zombies.
 - Path requests through the existing `WorkBudget` pathfinding budget, at most
   one every 3 s.
 - Too wide for doors and 1-wide tunnels when large. It **breaks blocks** to get
-  through (see **Q4**); as it shrinks it fits through smaller gaps.
+  through (3.4); as it shrinks it fits through smaller gaps.
 
-### 3.4 Attacking (see Q2 and Q3)
-- Melee reach 2.5 blocks (it's wide).
-- **Recommended:** damage per hit scales with members alive,
-  `HordeEntityDamagePerMember` (0.4) × members, at least the normal zombie
-  hit (2): 4 damage at 10 members, 2 at 5 or fewer. One hit every 1.2 s.
-- **Infection (recommended):** each horde hit counts as one zombie bite toward
-  infection (4 bites infect), the same as a normal zombie.
+### 3.4 Attacking (owner: scales with bodies left; hits are bites)
+- Melee reach 2.5 blocks (it's wide). One hit every 1.2 s.
+- Damage per hit scales with members alive: `HordeEntityDamagePerMember`
+  (0.4) × members, never below a normal zombie hit (2): 4 damage at 10
+  members, 2 once 5 or fewer are left.
+- **Infection:** each horde hit counts as one zombie bite toward infection
+  (4 bites infect), the same as a normal zombie.
+- **Sieges:** it strikes blocks in its way like a horde-night zombie
+  (`HordeBlockBreakChance`, reinforcement wear, claims and
+  `ProtectReinforcedBlocks` respected, padlocked doors stay shut).
 
-### 3.5 When a member falls (see Q3)
-- **Recommended:** it drops one ordinary zombie's loot on the ground right
-  away (rot, bones, rusty gear, the usual rare drops), so killing a horde pays
-  like killing 10 zombies. The last member leaves a normal zombie corpse with
-  its usual delayed loot.
-- Deaths count as real kills for anything that tracks them (death messages,
-  Bloater-style effects do **not** apply: horde members are normal zombies).
+### 3.5 When a member falls (owner: loot only from the last corpse)
+- A fallen body drops **nothing**; it just collapses and disappears from the
+  crowd.
+- When the **last** member falls, the horde leaves one normal zombie corpse
+  with the usual delayed loot (rot, bones, rusty gear, rare drops).
+- Bloater and other special-zombie death effects never apply.
 
-### 3.6 Where hordes appear (see Q1)
-- **A. Horde nights (recommended).** At the opening wave, one horde entity per
-  player spawns 48–80 blocks away and walks in, visible and loud. Single-zombie
-  waves continue as today, so the night is the usual fight plus a big threat
-  approaching.
-- **B. Rare natural spawn.** A small chance (e.g. 1 in 50 night spawns, only in
-  zones with 20+ stored zombies) that a group wakes as one horde instead of
-  single zombies.
-- **C. Admin:** `/zombiespawn horde` for testing.
+### 3.6 Where hordes appear (owner: from stored zombies)
+- **From the stored population.** When the dormant wake pass would wake
+  zombies in a zone next to a player, and that zone holds **15 or more** stored
+  zombies (`HordeEntityDormantThreshold`), it wakes **10** of them
+  (`HordeEntityMembers`) as **one horde entity** instead of 10 single
+  zombies. The 10 are taken from the stored count first, so nothing is
+  created or lost; any Alpha among them stays stored (Alphas wake alone).
+- It uses the same wake rules as single zombies: night (or temporal storm)
+  only, spawn distance from players, light level, claims, pause, the wake
+  budget and `MaxActiveZombies`.
+- At most one horde per zone at a time, and at most `HordeEntityMaxActive`
+  (4) in the world.
+- Horde nights are unchanged: they still spawn single zombies.
+- **Admin:** `/zombiespawn horde` spawns one (not taken from storage) for
+  testing.
 
 ### 3.7 Population accounting
 - **Counts as its members alive toward `MaxActiveZombies`** (a full horde uses
@@ -122,9 +130,9 @@ ten separate zombies.
 - Extra global cap `HordeEntityMaxActive` (default 4).
 - **Settling:** with no Survival player within
   `ZombieKeepActiveRadiusBlocks` (64) for `ZombieIdleDespawnSeconds` (300), it
-  expires and its **members alive** are added to the stored count of its chunk,
-  exactly once (guarded by a marker attribute, like zombies today). A woken
-  horde (B) takes its 10 from the stored count, so nothing is created or lost.
+  expires and its **members alive** go back to the stored count of its chunk,
+  exactly once (guarded by a marker attribute, like zombies today). So a
+  horde that takes 10 from storage and loses 3 returns 7.
 - Chunk unload saves the entity in its chunk like any creature; it is not
   counted as stored while saved, so reloads can't duplicate it.
 - `/lastwatch` and `/zombieperf` list active hordes and members alive.
@@ -140,9 +148,9 @@ ten separate zombies.
 | `HordeEntityDamagePerMember` | 0.4 | 0–2 | advanced |
 | `HordeEntitySpeedMultiplier` | 0.8 | 0.3–1.5 | advanced |
 | `HordeEntitySpawnMinDistance` / `MaxDistance` | 48 / 80 | 24–160 | advanced |
-| `HordeEntityNaturalChance` (B only) | 0.02 | 0–1 | advanced |
+| `HordeEntityDormantThreshold` | 15 | 10–1000 (at least the members) | `hordethreshold` |
 
-`HordeEntityEnabled = false` leaves horde nights exactly as today.
+`HordeEntityEnabled = false` keeps today's behaviour: stored zombies wake one by one.
 
 ## 4. Engineering notes
 
@@ -156,28 +164,29 @@ ten separate zombies.
   with the zombie body.
 - **Performance:** one AI and one budgeted path per horde instead of ten.
 - **Tests (`tests/Regression.csproj`):** members-alive maths at every health
-  band and for multi-member hits; loot drop count per fallen member; damage
-  scaling; infection bites; cap accounting (spawn refused with fewer than 10
+  band and for multi-member hits; no loot until the last member, then one
+  corpse; damage scaling; infection bites; cap accounting (spawn refused with fewer than 10
   free slots); settling adds members alive to storage exactly once (repeat
   callbacks, unload/reload); horde shape loads in the engine `Shape` loader,
   every body animates in `ServerAnimator`, the face is on −X for every body,
-  and removing 1–9 bodies leaves a valid animator; `HordeEntityEnabled=false`
-  reproduces today's horde night; config defaults and ranges.
+  and removing 1–9 bodies leaves a valid animator; a zone with 14 stored zombies
+  never forms a horde and one with 15 takes exactly 10; `HordeEntityEnabled=false`
+  reproduces today's dormant wake; config defaults and ranges.
 - **Needs in-game tuning:** clump width against trees and fences, swimming and
-  fall damage, and whether one horde per player is too much for horde night.
+  fall damage, and whether the 15/10 numbers feel right.
 
-## 5. Questions for the owner
 
-- **Q1. Where should hordes appear?** A (one per player on horde nights,
-  recommended), A + B (also as a rare natural group at night), or only C (admin
-  command) while it's tested.
-- **Q2. How hard should it hit?** Scaled by members alive (recommended: 4 per
-  hit at full, down to a normal 2), or always a normal zombie hit.
-- **Q3. What does a fallen member drop?** One zombie's loot each, last one
-  leaves a corpse (recommended), or loot only from the final corpse.
-- **Q4. Sieges:** should it break blocks like horde zombies (recommended; it
-  needs to, being too wide for doors), or never break blocks?
-- **Q5. Infection:** do its hits count as zombie bites (recommended), or not?
-- **Q6. Colours:** all 10 bodies normal grey-green (recommended for the first
-  version), or a mix including Grabber/Hive/Screamer/Bloater colours (looks
-  only; the special abilities wouldn't apply).
+
+## 5. Owner decisions (2026-12-17)
+
+| Question | Decision |
+|---|---|
+| Where it appears | From stored zombies: a zone with 15+ stored zombies wakes 10 of them as one horde (plus `/zombiespawn horde`). Horde nights unchanged. |
+| Damage | Scales with bodies left: 4 at 10, down to 2 at 5 or fewer |
+| Loot | Only the last corpse |
+| Sieges | Breaks blocks like horde-night zombies (claims protected) |
+| Infection | Each hit counts as a zombie bite |
+| Colours | Not asked yet; first version uses the normal grey-green on all 10 bodies |
+
+Interpretation to confirm while building: the 15 is counted per 96×96 zone
+(the unit the wake pass and `/lastwatch` use), not per chunk.
