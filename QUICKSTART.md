@@ -120,4 +120,29 @@
 | `/zombiediagnostics on\|off, /zombieperf` | Performance counters |
 | `/snspawn` | Spawn one random zombie next to you |
 
+## Zone pins
+
+The world is divided into 96×96-block zones. Pins let you shape where zombies
+gather. Stand in a zone and run `/zombiepin add <name> <type> [radius]`; the
+radius counts rings of zones around you (0 = just this zone, up to 10).
+
+| Type | Default radius | Effect |
+|---|---|---|
+| **Safe** | 1 | No new zombies, no stored zombies waking and no horde-night zombies inside. Stored zombies can't migrate in (they gather at the border). Death Alphas and Screamer summons can still appear. |
+| **Threat** | 3 | 1.5× new zombies and wake-ups, 1.5× special zombies, 2% Alpha chance, evenly across the area. |
+| **Epicenter** | 5 | 2× zombies, 2.5× specials, 5% Alphas at the centre, fading to the edge. Adds 2 stored zombies at its centre every sunset. |
+
+Safe always wins where pins overlap; otherwise the strongest pin's values apply.
+
+- Tune a pin: `/zombiepin set <name> <setting> <value>` with `radius`, `strength`
+  (special odds), `spawns`, `alphachance`, `blockmigration` (Safe only) or
+  `sunsetfeed` (Epicenter only). Out-of-range values are clamped.
+- `/zombiepin list` shows all pins; `/zombiepin remove <name>` deletes one.
+- Check a spot with `/lastwatch`; see pins on `/zombiemap` (green Safe,
+  orange Threat, red Epicenter).
+- Pins are saved with the world (up to 100). Land claims still protect blocks.
+
+Typical setup: a Safe pin over spawn and each town, a Threat pin over a ruined
+region, and one Epicenter far from players as a source of trouble.
+
 Every setting, with descriptions: `docs/CONFIGURATION.md` in the source repository, or `CONFIG-REFERENCE.md` in this ZIP for the defaults.
