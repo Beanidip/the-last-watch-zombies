@@ -234,6 +234,18 @@ public class Config
     // The horde light override affects explicit horde waves, not death Alphas.
     // Horde mobs may appear inside land claims; claims STILL protect player blocks.
     public bool HordeSpawnsInClaims = false;
+    // Horde entity (2.3): one creature drawn as a crowd of zombie bodies. A
+    // zone holding HordeEntityDormantThreshold or more stored zombies wakes
+    // HordeEntityMembers of them as one horde (night wakes only). Health is
+    // shared: every HordeEntityHealth / HordeEntityMembers damage kills one body.
+    public bool HordeEntityEnabled = true;
+    public int HordeEntityMembers = 10;
+    public float HordeEntityHealth = 200;
+    public int HordeEntityDormantThreshold = 15;
+    public int HordeEntityMaxActive = 4;
+    // Damage per hit = this x bodies left, never below AttackDamage.
+    public float HordeEntityDamagePerMember = 0.4f;
+    public float HordeEntitySpeedMultiplier = 0.8f;
     // The player the spawn is centered on uses SpawnMinDistance.
     // Other players need only this smaller safety distance; groups won't block every candidate.
     public int SpawnMinimumOtherPlayerDistance = 12;
@@ -483,6 +495,12 @@ public class Config
         MaxActiveZombies = Math.Clamp(MaxActiveZombies, 0, 100000);
         HordeEveryDays = Math.Clamp(HordeEveryDays, 1, 365);
         HordeMigrationMaxZoneSteps = Math.Clamp(HordeMigrationMaxZoneSteps, 1, 2);
+        HordeEntityMembers = Math.Clamp(HordeEntityMembers, 2, HordeEntityRules.ModelBodies);
+        HordeEntityHealth = (float)Finite(HordeEntityHealth, 200, 20, 1000);
+        HordeEntityDormantThreshold = Math.Clamp(HordeEntityDormantThreshold, HordeEntityMembers, 1000);
+        HordeEntityMaxActive = Math.Clamp(HordeEntityMaxActive, 0, 20);
+        HordeEntityDamagePerMember = (float)Finite(HordeEntityDamagePerMember, .4, 0, 2);
+        HordeEntitySpeedMultiplier = (float)Finite(HordeEntitySpeedMultiplier, .8, .3, 1.5);
         HordeDurationSeconds = Finite(HordeDurationSeconds, 600, 10, 3600);
         HordeWaveIntervalSeconds = Finite(HordeWaveIntervalSeconds, 180, 10, 3600);
         HordeWaveMinZombiesPerPlayer = Math.Clamp(HordeWaveMinZombiesPerPlayer, 1, 50);

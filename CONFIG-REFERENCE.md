@@ -84,6 +84,11 @@ The mod writes two JSON files under `VintagestoryData/ModConfig/`. Defaults belo
 | `HordeSpawnIgnoreLightLevel` | `false` |
 | `HordeSpawnIgnoreSunLight` | `true` |
 | `HordeSpawnsInClaims` | `false` |
+| `HordeEntityEnabled` | `true` |
+| `HordeEntityMembers` | `10` |
+| `HordeEntityHealth` | `200.0` |
+| `HordeEntityDormantThreshold` | `15` |
+| `HordeEntityMaxActive` | `4` |
 | `SpawnAlphaOnPlayerDeath` | `true` |
 | `NightStartsAtHour` | `18.0` |
 | `NightEndsAtHour` | `6.0` |
@@ -157,6 +162,8 @@ The mod writes two JSON files under `VintagestoryData/ModConfig/`. Defaults belo
 | `MaskDrainSeconds` | `1.0` |
 | `RotTunicFirstWearDamage` | `3.0` |
 | `RotTunicDrainSeconds` | `1.0` |
+| `HordeEntityDamagePerMember` | `0.4` |
+| `HordeEntitySpeedMultiplier` | `0.8` |
 | `SpawnMinimumOtherPlayerDistance` | `12` |
 | `SpawnDebugLogging` | `true` |
 | `SpawnPositionAttempts` | `64` |

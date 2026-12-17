@@ -11,7 +11,7 @@ public partial class Zombie : EntityAgent
 {
     // Three inexpensive choices: chase prey, follow an Alpha, or idle in the last direction.
     // Navigation uses Vintage Story's WaypointsTraverser; no custom player motion.
-    SeventhNightSystem system;
+    protected SeventhNightSystem system;
     WaypointsTraverser path;
     Entity target;
     Zombie alphaLeader;
@@ -85,6 +85,14 @@ public partial class Zombie : EntityAgent
     public const string LootDroppedKey = "seventhnight-loot-dropped";
     public bool IsDormant { get; set; }
     public bool IsAlpha => Properties?.Code?.Path == "alphazombie";
+    // Slots this creature uses toward MaxActiveZombies, and stored zombies it
+    // returns when it settles. A horde (2.3) counts its bodies still standing.
+    public virtual int ActiveWeight => 1;
+    public virtual int StoredCount => 1;
+    // Combat hooks; the horde entity scales them with its bodies left.
+    protected virtual float MeleeDamage() => C.AttackDamage * (IsAlpha ? C.AlphaAttackDamageMultiplier : 1f);
+    protected virtual double MeleeReachSquared => 2.4;
+    protected virtual double StrikeChance => system.Horde ? C.HordeBlockBreakChance : C.BlockBreakChance;
     // Explicit display name avoids fallback to raw asset codes in hover info,
     // combat feedback, and entity selection. Both strings are localizable.
     public override string GetName()
@@ -220,7 +228,7 @@ public partial class Zombie : EntityAgent
     // never throws (the engine deletes entities whose Initialize throws).
     static readonly Config FallbackSettings = new();
     static bool missingSystemLogged;
-    Config C => system?.Settings ?? FallbackSettings;
+    protected Config C => system?.Settings ?? FallbackSettings;
     public override void Initialize(EntityProperties properties, ICoreAPI api, long chunkIndex)
     {
         base.Initialize(properties, api, chunkIndex);
@@ -539,7 +547,7 @@ public partial class Zombie : EntityAgent
     // Navigation and collision continue to be handled by the vanilla game.
     void ChasePrey(float dt, long now)
     {
-        bool inMeleeReach = Pos.SquareDistanceTo(target.Pos.XYZ) < 2.4 && ClearAttackLine(target);
+        bool inMeleeReach = Pos.SquareDistanceTo(target.Pos.XYZ) < MeleeReachSquared && ClearAttackLine(target);
         float speed = C.MoveSpeed * VariantSpeedMultiplier;
         Vec3d destination = target.Pos.XYZ.Clone();
         bool direct = !inMeleeReach && DirectPursuit(now, destination, speed);
@@ -587,9 +595,7 @@ public partial class Zombie : EntityAgent
                     breakTimer = C.BlockBreakIntervalSeconds;
                     // The obstruction search checks the ray toward the target,
                     // block reach, land claims, tile entities and reinforcement.
-                    if (World.Rand.NextDouble() <
-                        (system.Horde ? C.HordeBlockBreakChance : C.BlockBreakChance) &&
-                        TryBreakObstructingBlock())
+                    if (World.Rand.NextDouble() < StrikeChance && TryBreakObstructingBlock())
                     {
                         nextRouteMs = now + World.Rand.Next(250);
                         ResetProgress();
@@ -613,7 +619,7 @@ public partial class Zombie : EntityAgent
                 bool received = target.ReceiveDamage(new DamageSource {
                     Source = EnumDamageSource.Entity, SourceEntity = this,
                     Type = EnumDamageType.BluntAttack
-                }, C.AttackDamage * (IsAlpha ? C.AlphaAttackDamageMultiplier : 1f));
+                }, MeleeDamage());
                 if (received && target is EntityPlayer playerTarget && playerTarget.Alive &&
                     health != null && health.Health < before)
                     system.Hit(playerTarget, IsAlpha);

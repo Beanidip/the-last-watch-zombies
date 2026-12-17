@@ -108,6 +108,8 @@ public sealed class ZombiePopulation : IZombiePopulation
         if (!system.DormantWakeWindowOpen() || system.ActiveZombieCapReached ||
             system.WorldDirector?.CanReactivateDormant(zone) != true) return false;
         if (dimension != zone.Dimension || !byZone.TryGetValue(zone, out var keys)) return false;
+        // 2.3: a crowded zone wakes a group of its stored zombies as one horde.
+        if (TryWakeHorde(zone, keys, pos, dimension)) return true;
         foreach (var key in keys.ToArray())
         {
             if (!chunks.TryGetValue(key, out var chunk) || chunk.Normal + chunk.Alpha <= 0) continue;
@@ -121,6 +123,36 @@ public sealed class ZombiePopulation : IZombiePopulation
             return true;
         }
         return false;
+    }
+
+    // Stored normals in one zone (Alphas always wake alone, never in a horde).
+    public long NormalsInZone(WatchZone zone) => byZone.TryGetValue(zone, out var keys)
+        ? keys.Sum(key => chunks.TryGetValue(key, out var c) ? c.Normal : 0) : 0;
+
+    // Takes HordeEntityMembers stored normals from the zone and wakes them as
+    // one horde at the already-validated spawn point. Storage is debited only
+    // after the horde exists, so a failed spawn loses nothing.
+    bool TryWakeHorde(WatchZone zone, HashSet<string> keys, Vec3d pos, int dimension)
+    {
+        int members = C.HordeEntityMembers;
+        if (!HordeEntityRules.ZoneCanForm(DormantInZone(zone), NormalsInZone(zone), C) ||
+            system.HordeBlockedReason(zone, members) != null) return false;
+        if (!system.SpawnHorde(pos, dimension, members)) return false;
+        int left = members;
+        foreach (var key in keys.ToArray())
+        {
+            if (left == 0) break;
+            if (!chunks.TryGetValue(key, out var chunk) || chunk.Normal <= 0) continue;
+            int take = (int)Math.Min(left, chunk.Normal);
+            chunk.Normal -= take;
+            left -= take;
+            dormantCount -= take;
+            eventSeeded = Math.Max(0, eventSeeded - take);
+            if (chunk.Normal + chunk.Alpha == 0) RemoveChunk(key);
+        }
+        for (int i = 0; i < members; i++) system.WorldDirector?.RecordDormantReactivation(zone);
+        system.Profiler?.Count("dormant.hordeWakes");
+        return true;
     }
 
     public ZombiePopulation(SeventhNightSystem system) { this.system = system; }
@@ -310,7 +342,10 @@ public sealed class ZombiePopulation : IZombiePopulation
         // The marker makes callback retries and chunk unload/reload idempotent.
         z.IsDormant = true;
         z.WatchedAttributes.SetBool(DormantMarkerKey, true);
-        Add(Location(SeventhNightSystem.LocalPosition(z.Pos), z.Pos.Dimension), z.IsAlpha);
+        // A horde returns the bodies still standing (2.3); a zombie returns one.
+        int count = Math.Max(0, z.StoredCount);
+        for (int i = 0; i < count; i++)
+            Add(Location(SeventhNightSystem.LocalPosition(z.Pos), z.Pos.Dimension), z.IsAlpha);
     }
 
     void Remove(Zombie z)

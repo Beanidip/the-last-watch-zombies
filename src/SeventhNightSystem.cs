@@ -101,28 +101,65 @@ public partial class SeventhNightSystem : ModSystem
 
     // O(1) active cap ledger. No per-second living-entity recount.
     // We rebuild once at world load and update via spawn/load/death/despawn.
-    readonly HashSet<long> activeZombieIds = new();
-    public int ActiveZombieCount => activeZombieIds.Count;
+    // Each entry is the creature's weight: 1 for a zombie, the bodies still
+    // standing for a horde (2.3), so a full horde uses 10 of the cap.
+    readonly Dictionary<long, int> activeZombieWeights = new();
+    readonly HashSet<long> activeHordeIds = new();
+    int activeZombieWeightSum;
+    public int ActiveZombieCount => activeZombieWeightSum;
+    public int ActiveHordeCount => activeHordeIds.Count;
     public bool ActiveZombieCapReached => Settings.MaxActiveZombies > 0 &&
-        activeZombieIds.Count >= Settings.MaxActiveZombies;
+        activeZombieWeightSum >= Settings.MaxActiveZombies;
+    // Whether `weight` more active slots fit under the cap.
+    public bool ActiveZombieRoomFor(int weight) => Settings.MaxActiveZombies <= 0 ||
+        activeZombieWeightSum + weight <= Settings.MaxActiveZombies;
+    void SetActiveWeight(Zombie z)
+    {
+        int weight = Math.Max(1, z.ActiveWeight);
+        if (activeZombieWeights.TryGetValue(z.EntityId, out int old)) activeZombieWeightSum -= old;
+        activeZombieWeights[z.EntityId] = weight;
+        activeZombieWeightSum += weight;
+        if (z is HordeZombie) activeHordeIds.Add(z.EntityId);
+    }
+    void ClearActiveLedger()
+    {
+        activeZombieWeights.Clear();
+        activeHordeIds.Clear();
+        activeZombieWeightSum = 0;
+    }
     void TrackZombie(Entity entity)
     {
         if (entity is Zombie z && z.EntityId > 0 && z.Alive && !z.IsDormant)
-            activeZombieIds.Add(z.EntityId);
+            SetActiveWeight(z);
         Population.OnLoaded(entity);
     }
     public void UntrackActiveZombie(Zombie zombie)
     {
-        if (zombie != null) activeZombieIds.Remove(zombie.EntityId);
+        if (zombie == null) return;
+        if (activeZombieWeights.Remove(zombie.EntityId, out int old)) activeZombieWeightSum -= old;
+        activeHordeIds.Remove(zombie.EntityId);
+    }
+    // A horde losing bodies frees active slots straight away.
+    public void RefreshActiveWeight(Zombie zombie)
+    {
+        if (zombie != null && activeZombieWeights.ContainsKey(zombie.EntityId)) SetActiveWeight(zombie);
+    }
+    // Loaded, living hordes (a handful at most, HordeEntityMaxActive).
+    public IEnumerable<HordeZombie> ActiveHordes()
+    {
+        var loaded = Server?.World?.LoadedEntities;
+        if (loaded == null) yield break;
+        foreach (long id in activeHordeIds)
+            if (loaded.TryGetValue(id, out var e) && e is HordeZombie h && h.Alive) yield return h;
     }
     void RebuildActiveZombieRegistry()
     {
-        activeZombieIds.Clear();
+        ClearActiveLedger();
         var loaded = Server.World.LoadedEntities;
         if (loaded == null) return;
         foreach (var zombie in loaded.Values.OfType<Zombie>())
             if (zombie.Alive && !zombie.IsDormant && zombie.EntityId > 0)
-                activeZombieIds.Add(zombie.EntityId);
+                SetActiveWeight(zombie);
     }
     // Schedule options are centralized so standalone and Last Watch share rules.
     public bool AutomaticSpawnWindowOpen()
@@ -238,6 +275,8 @@ public partial class SeventhNightSystem : ModSystem
     public override void Start(ICoreAPI api)
     {
         api.RegisterEntity("SeventhNightZombie", typeof(Zombie));
+        api.RegisterEntity("SeventhNightHorde", typeof(HordeZombie));
+        api.RegisterEntityBehaviorClass("lastwatchhordebodies", typeof(HordeBodiesBehavior));
         api.RegisterEntityBehaviorClass("lastwatchtemporaryswarm", typeof(TemporaryZombieSwarm));
         api.RegisterItemClass("SeventhNightInfectionCure", typeof(ItemInfectionCure));
         api.RegisterItemClass("SeventhNightBitterPoultice", typeof(ItemBitterPoultice));
@@ -378,7 +417,7 @@ public partial class SeventhNightSystem : ModSystem
                 return TextCommandResult.Success(
                     $"Spawns paused={SpawnsPaused}; Survival eligible={eligible}; clock={hour:0.00}h; " +
                     $"schedule open={schedule}; ambient night open={ambientWindow}; " +
-                    $"active loaded zombies={activeZombieIds.Count}/{Settings.MaxActiveZombies} " +
+                    $"active loaded zombies={activeZombieWeightSum}/{Settings.MaxActiveZombies} (hordes {activeHordeIds.Count}, each counts its bodies) " +
                     $"(0 cap means unlimited); {allowance}; light <= {Settings.SpawnMaxLightLevel}; " +
                     $"spawn ring {Settings.SpawnMinDistance}-{Settings.SpawnMaxDistance} blocks; " +
                     $"chance per second={Settings.AmbientSpawnChancePerSecond:0.###}. " +
@@ -420,7 +459,8 @@ public partial class SeventhNightSystem : ModSystem
         int mm = (int)Math.Round((hour - hh) * 60);
         if (mm == 60) { hh++; mm = 0; }
         string cap = Settings.MaxActiveZombies == 0 ? "unlimited" : Settings.MaxActiveZombies.ToString();
-        return $"Next horde: night {nextNightNumber} at {hh:00}:{mm:00}, in {until} (in-game). Every {Settings.HordeEveryDays} in-game days. Active zombies: {ActiveZombieCount}/{cap}.";
+        return $"Next horde: night {nextNightNumber} at {hh:00}:{mm:00}, in {until} (in-game). Every {Settings.HordeEveryDays} in-game days. Active zombies: {ActiveZombieCount}/{cap}." +
+            (ActiveHordeCount > 0 ? $" Horde creatures: {ActiveHordeCount}/{Settings.HordeEntityMaxActive} (each counts its standing bodies)." : "");
     }
 
     string BuildInfectionStatus(EntityPlayer entity)
@@ -1221,7 +1261,7 @@ public partial class SeventhNightSystem : ModSystem
         // OnEntitySpawn normally adds this ID; HashSet protects both event
         // orderings and ensures the next spawn in this wave sees the cap.
         if (e is Zombie zombie && e.EntityId > 0 && zombie.Alive && !zombie.IsDormant)
-            activeZombieIds.Add(e.EntityId);
+            SetActiveWeight(zombie);
         return true;
     }
     bool HasEyeBandage(IPlayer player)
@@ -1508,7 +1548,7 @@ public partial class SeventhNightSystem : ModSystem
         try { SavePopulation(); }
         catch (Exception ex) { Server.Logger.Error("The Last Watch Zombies: shutdown save of the dormant population failed: " + ex); }
         pendingDeathAlphas.Clear();
-        activeZombieIds.Clear();
+        ClearActiveLedger();
         Server.Event.SaveGameLoaded -= LoadPopulation;
         Server.Event.GameWorldSave -= SavePopulation;
         Server.Event.OnEntityLoaded -= TrackZombie;

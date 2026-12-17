@@ -166,9 +166,11 @@ StabilityRegression.Run(Check);
 VariantRegression.RunCounterplay(Check);
 EcologyRegression.Run(Check);
 VariantRegression.RunWeather(Check);
+VariantRegression.RunHorde(Check);
 WeatherRegression.Run(Check);
 ReleaseBlockerRegression.Run(Check);
 ZombieModelRegression.Run(Check);
+HordeModelRegression.Run(Check);
 Console.WriteLine($"PASS: {passed} regression assertions");
 
 public class Fake : DispatchProxy

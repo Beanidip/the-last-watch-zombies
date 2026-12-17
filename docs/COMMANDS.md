@@ -21,7 +21,7 @@ v2.0.9 source; syntax is exactly as registered (VS chat command API).
 | `/zombiehordestart` | — | Start a horde now (duration `HordeDurationSeconds`). Requires ≥1 Survival player in dimension 0; refused while paused. If tonight is a scheduled horde night it counts as that night's horde. |
 | `/zombiepause` | — | Pause **all new** zombies (ambient, hordes, dormant wakes, death Alphas, screamer summons, bee swarms, creative spawn items). Saved in the world. Existing zombies keep acting. `/zombieween` is not affected (it spawns nothing). |
 | `/zombieunpause` | — | Resume. |
-| `/zombiespawn <variant>` | `normal\|alpha\|grabber\|hive\|screamer\|bloater` | Spawn one variant 4–10 blocks from you. Respects pause, loaded space, claims and the active cap; ignores time, light and quotas. |
+| `/zombiespawn <variant>` | `normal\|alpha\|grabber\|hive\|screamer\|bloater\|horde` | Spawn one variant 4–10 blocks from you (`horde`: one horde creature 5–11 blocks away, not taken from storage; it needs room for all its bodies under the active cap and `HordeEntityMaxActive`). Respects pause, loaded space, claims and the active cap; ignores time, light and quotas. |
 | `/snspawn` | — | Spawn one zombie (random variant roll) 3 blocks east of you. Ignores quotas/time/light; respects pause and cap. |
 | `/snambienttest` | — | Force one *genuine* ambient attempt for your zone with every normal rule; on failure prints counts per rejection reason (zone/quota, unloaded chunk, ground/clearance, light, claims, nearby players, cap). A success spends one ambient slot. |
 | `/snambientreset` | — | **Testing only.** Reset your zone's NEW-ambient counter (not dormant, not settlement data). |

@@ -441,6 +441,53 @@ client yet. If anything here looks wrong, a screenshot helps most.
 - [ ] Let them hit an unreinforced block until it breaks. **Expect:** the normal
       break sound once, when it breaks, and the block drops as usual.
 
+## 4C. 2.3 horde creature
+
+One creature drawn as a crowd of ten zombies, 200 health. Nothing here has
+been seen in a game client yet; the model passed the engine's own loader and
+animator in tests, and the creature spawned on a real 1.22.7 server.
+
+### 4C.1 Spawn and look
+- [ ] `/zombiespawn horde` at night. **Expect:** a crowd of ten grey-green
+      zombies 5–11 blocks away, all facing the way they walk, stepping out of
+      time with each other and jostling a little. No purple/black squares.
+      Chat names it "Zombie Horde". The server log has no "joint cap" error.
+- [ ] Let it chase you and turn. **Expect:** the whole crowd turns and walks
+      face-first; only the front few swing when it attacks.
+
+### 4C.2 Bodies fall
+- [ ] Hit it repeatedly (a spear or sword is fine). **Expect:** every 20
+      damage one outer zombie collapses with a grunt and a blood puff and
+      disappears; the crowd shrinks toward its centre. Bodies never come back.
+- [ ] Watch its hits as the crowd shrinks. **Expect:** about 4 damage per hit
+      at full strength, falling to a normal zombie's 2 once 5 or fewer remain.
+- [ ] Kill the last one. **Expect:** one zombie corpse lies flat, with normal
+      zombie loot after the usual delay. Nothing dropped earlier.
+- [ ] `/zombiehorde` while it's alive. **Expect:** "Horde creatures: 1/4" and
+      the active count includes its standing bodies.
+
+### 4C.3 Bites, sieges and doors
+- [ ] `/zombieconfig normalhits 1`, then let it hit you once. **Expect:** you
+      are infected (its hits count as bites).
+- [ ] Stand behind a 1-wide door or wall. **Expect:** it can't squeeze
+      through and strikes the blocks instead (claims still protect them).
+      A 2-wide gap lets it through.
+
+### 4C.4 Forming from stored zombies
+- [ ] At night, run `/snseed` twice (20 stored zombies in your zone) and
+      check `/lastwatch`. Wait nearby. **Expect:** within a minute or two a
+      horde rises 20–48 blocks away and `/lastwatch` shows 10 fewer stored;
+      any remainder wakes as single zombies over time.
+- [ ] Walk far away (over 64 blocks) for 5 minutes, come back and check
+      `/lastwatch`. **Expect:** the horde has gone back into storage as its
+      standing bodies (a horde that lost 3 returns 7).
+- [ ] `/zombieconfig hordeentity false` and repeat the seeding. **Expect:**
+      zombies only wake one by one. Set it back with `/zombieconfig hordeentity true`.
+
+### 4C.5 Multiplayer
+- [ ] With a second player watching, knock bodies off the horde. **Expect:**
+      both players see the same number of bodies standing.
+
 ---
 
 ## 5. Save and upgrade checks
@@ -509,6 +556,7 @@ If you changed any of these, restore the defaults:
 /zombieconfig stormwakesdormant on
 /zombieconfig unstablevariantmult 2.5
 /zombieconfig riftleak on
+/zombieconfig hordeentity on
 /zombiediagnostics off
 /weather setprecipa
 ```

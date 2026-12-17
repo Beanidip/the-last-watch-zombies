@@ -85,6 +85,17 @@ Radius-based wake mode: **inert**.
 | `/zombiehordestart` manual horde | — | Implemented |
 | Survives server restart | — | **No** (KNOWN_ISSUES #1) |
 
+## Horde creature (2.3)
+
+| Feature | Default | Status |
+|---|---|---|
+| One creature drawn as 10 zombie bodies, 200 health, a body falls every 20 damage | `HordeEntityHealth=200`, `HordeEntityMembers=10` | Implemented 2.3 (unit- and engine-model-tested; not seen in game) |
+| Forms from 10 stored normals in a zone holding 15+ stored zombies, same wake rules as single zombies | `HordeEntityDormantThreshold=15` | Implemented 2.3 (unit-tested) |
+| At most one per zone, 4 in the world; counts standing bodies toward the active cap | `HordeEntityMaxActive=4` | Implemented 2.3 |
+| Damage 0.4 per standing body (min 2), reach 2.5, 0.8× speed, hits are bites, breaks blocks | — | Implemented 2.3 |
+| Settles back into storage as its standing bodies; one corpse on death | — | Implemented 2.3 |
+| `/zombiespawn horde` | — | Implemented 2.3 (spawned on a real 1.22.7 server) |
+
 ## Infection and Mycobiotic treatment
 
 | Mechanic | Default | Status |

@@ -1,3 +1,10 @@
+# 2.3.0 — the horde creature (unreleased)
+
+- **Hordes that look like hordes.** Where 15 or more zombies have gathered unseen, ten of them can now rise together at night as one shambling crowd. It has 200 health: every 20 damage one zombie in the crowd collapses, until the last one falls and leaves a corpse. A full crowd hits twice as hard as one zombie, breaks through walls and 1-wide doors, and each hit counts as a bite. If you walk away, the survivors melt back into the area's hidden population.
+- Admins can spawn one with `/zombiespawn horde`. Turn the feature off with `/zombieconfig hordeentity false`.
+
+---
+
 # 2.2.2 — new zombie look, reusable Bitter Poultice (unreleased)
 
 - **New zombie look.** Zombies keep their original body and animations, with a new face and clothes: grey skin, sunken staring eyes, a gaping mouth with crooked yellow teeth, a striped shirt, leather shoulder pads, a dirty apron, torn dark trousers and big pale hands. Each type has its own colour: Grabbers are green, Hive zombies straw-yellow, Screamers mauve, Bloaters olive, and Alphas are near-black with glowing red eyes.

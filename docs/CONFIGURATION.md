@@ -141,6 +141,13 @@ bash scripts/refresh-config-files.sh vs-server
 | `HordeSpawnIgnoreSunLight` | main | `true` | A | Horde waves check only block light (torches, lanterns) against SpawnMaxLightLevel, ignoring sunlight/twilight, so the 17:55 opening wave appears while lit areas stay protected. Ignored when HordeSpawnIgnoreLightLevel is on. |
 | `HordeSpawnsInClaims` | main | `false` | A | Let horde waves spawn inside land claims (claims still protect blocks). |
 | `HordeMigrationMaxZoneSteps` | main | `2` | A | Zone steps a migrant may take when a horde is active at the roll (1–2). |
+| `HordeEntityEnabled` | main | `true` | A | Horde entity: a zone holding HordeEntityDormantThreshold or more stored zombies may wake HordeEntityMembers of them as one creature drawn as a crowd of zombies (one AI for the whole crowd). Off = stored zombies always wake one by one. |
+| `HordeEntityMembers` | main | `10` | A | Horde entity: zombie bodies in one horde (2–10). It takes this many stored zombies and returns the bodies still standing when it settles. |
+| `HordeEntityHealth` | main | `200.0` | A | Horde entity: total health (20–1000). Every HordeEntityHealth / HordeEntityMembers damage kills one body; only the last leaves a corpse with loot. |
+| `HordeEntityDormantThreshold` | main | `15` | A | Horde entity: stored zombies a zone needs before a horde can form there (at least HordeEntityMembers). |
+| `HordeEntityMaxActive` | main | `4` | A | Horde entity: most hordes active in the world at once (0 = none). At most one per zone. |
+| `HordeEntityDamagePerMember` | advanced | `0.4` | A | Horde entity: damage per hit is this times the bodies still standing, never below AttackDamage (default 4 at 10 bodies, 2 at 5 or fewer). Each hit counts as one bite toward infection. |
+| `HordeEntitySpeedMultiplier` | advanced | `0.8` | A | Horde entity: walking speed relative to a normal zombie. |
 | `HordeDetectionRange` | main | `80.0` | A | Detection radius while a horde is active. |
 | `ManualHordeSoundRange` | advanced | `38.0` | A | Range of the horde raven/moan cue. |
 | `ManualHordeMoans` | advanced | `3` | A | Moans played to each player at horde start. |

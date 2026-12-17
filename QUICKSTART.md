@@ -45,6 +45,16 @@
 | `HordeSpawnIgnoreSunLight` | `hordeignoresunlight` | on | Horde waves ignore twilight/sun (torches still protect) |
 | `TemporalStormWakesDormantAnytime` | `stormwakesdormant` | on | Temporal storms wake stored zombies at any hour |
 
+### Horde creature
+
+| Setting | `/zombieconfig` name | Default | What it does |
+|---|---|---|---|
+| `HordeEntityEnabled` | `hordeentity` | on | Zones full of stored zombies wake a crowd of them as one horde creature |
+| `HordeEntityMembers` | `hordemembers` | 10 | Zombie bodies in one horde |
+| `HordeEntityHealth` | `hordehealth` | 200 | Horde health (one body falls per health / bodies of damage) |
+| `HordeEntityDormantThreshold` | `hordethreshold` | 15 | Stored zombies a zone needs before a horde forms |
+| `HordeEntityMaxActive` | `hordemaxactive` | 4 | Most hordes in the world at once |
+
 ### Combat and sieges
 
 | Setting | `/zombieconfig` name | Default | What it does |
@@ -97,7 +107,7 @@
 | `/zombieconfig list \| <name> \| <name> <value>` | List, show or change settings (applied immediately) |
 | `/zombiepause, /zombieunpause` | Stop / resume all new zombie spawning (saved with the world) |
 | `/zombiehordestart` | Start a horde now |
-| `/zombiespawn <type>` | Spawn normal, alpha, grabber, hive, screamer or bloater next to you |
+| `/zombiespawn <type>` | Spawn normal, alpha, grabber, hive, screamer, bloater or horde next to you |
 | `/snspawnstatus` | Explain why zombies are or are not spawning where you stand |
 | `/snambienttest` | Try one real spawn and report why it failed |
 | `/snambientreset` | Let your zone spawn its nightly zombies again (testing) |

@@ -7,7 +7,7 @@ using Vintagestory.API.MathTools;
 using Vintagestory.API.Server;
 using Vintagestory.Essentials;
 
-public static class VariantRegression
+public static partial class VariantRegression
 {
     const BindingFlags Hidden=BindingFlags.NonPublic|BindingFlags.Instance;
     static void Set(object o,string field,object value)=>o.GetType().GetField(field,Hidden)!.SetValue(o,value);
@@ -478,8 +478,10 @@ public static class VariantRegression
         }
         public Zombie Zombie(string code)
         {
-            var z=new Zombie{World=World,Api=Api,Alive=true,EntityId=nextId++};Kind(z,code);z.Pos.SetPos(0,65,0);
-            Set(z,"system",Core);Set(z,"path",RuntimeHelpers.GetUninitializedObject(typeof(Traverser)));return z;
+            Zombie z=code=="horde"?new HordeZombie():new Zombie();
+            z.World=World;z.Api=Api;z.Alive=true;z.EntityId=nextId++;Kind(z,code);z.Pos.SetPos(0,65,0);
+            typeof(Zombie).GetField("system",Hidden)!.SetValue(z,Core);
+            typeof(Zombie).GetField("path",Hidden)!.SetValue(z,RuntimeHelpers.GetUninitializedObject(typeof(Traverser)));return z;
         }
         static IPlayer MakePlayer(EntityPlayer entity,bool silent=false)
         {

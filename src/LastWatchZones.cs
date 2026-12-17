@@ -876,9 +876,10 @@ public sealed class LastWatchZones : ModSystem, IZombieWorldDirector
             WatchZone.FromChunk(c.X, c.Z, c.Dimension) == key).Sum(c => c.Normal + c.Alpha));
         var fire = BonfireStatus(z);
         int active = sapi.World.LoadedEntities == null ? 0 : sapi.World.LoadedEntities.Values
-            .OfType<Zombie>().Count(entity => entity.Alive && !entity.IsDormant &&
+            .OfType<Zombie>().Where(entity => entity.Alive && !entity.IsDormant &&
                 WatchZone.FromBlock((int)Math.Floor(entity.Pos.X),
-                    (int)Math.Floor(entity.Pos.Z), entity.Pos.Dimension) == key);
+                    (int)Math.Floor(entity.Pos.Z), entity.Pos.Dimension) == key)
+            .Sum(entity => entity.ActiveWeight);   // a horde counts its standing bodies
         int dayPeak = BonfirePeakForDay(z, UpcomingRollDay(sapi.World.Calendar.TotalDays));
         return new ZoneView { Dimension=key.Dimension, X=key.X, Z=key.Z,
             ActiveZombies=active,
@@ -903,7 +904,7 @@ public sealed class LastWatchZones : ModSystem, IZombieWorldDirector
         var active = loadedZombies.Where(entity => entity.Alive && !entity.IsDormant)
             .GroupBy(entity => WatchZone.FromBlock((int)Math.Floor(entity.Pos.X),
                 (int)Math.Floor(entity.Pos.Z), entity.Pos.Dimension))
-            .ToDictionary(group => group.Key, group => group.Count());
+            .ToDictionary(group => group.Key, group => group.Sum(entity => entity.ActiveWeight));
         var keys = zones.Keys.Concat(dormant.Keys).Concat(active.Keys).Distinct().ToArray();
         long today = UpcomingRollDay(sapi.World.Calendar.TotalDays);
         var result = new List<ZoneView>(keys.Length);

@@ -1,7 +1,7 @@
-# Horde entity: design proposal
+# Horde entity: design
 
-Status: **proposal, not implemented.** Written 2026-12-17 on
-`feature/2.2.2-zombie-model` from the owner's idea:
+Status: **implemented in 2.3.0** on `feature/2.3-horde-entity` (not merged,
+not yet seen in game). Written 2026-12-17 from the owner's idea:
 
 > one mob entity that contains 10 of the zombie models in it, it has 200
 > health and as you damage the horde entity zombies die off one by one as you
@@ -11,9 +11,8 @@ Status: **proposal, not implemented.** Written 2026-12-17 on
 > zombies. we give the illusion of multiple mob entity but its actually only
 > 1. saving on compute
 
-The owner answered the open questions on 2026-12-17 (section 5). Nothing here
-changes gameplay until it is built on its own branch with regression tests and
-a CHANGELOG entry.
+The owner answered the open questions on 2026-12-17 (section 5). Section 4
+records how it was built and where the build differs from the first proposal.
 
 ## 1. What exists today
 
@@ -52,45 +51,49 @@ ten separate zombies.
 
 ### 3.2 Look
 - One shape, `shapes/entity/horde.json`, made by the build script from the
-  original 2.0.9 zombie body: **10 copies** (`Body01` … `Body10`), each a full
-  12-part body with its own element names (`Body03_UpperArmR`, …), set out in a
-  loose clump about 3 blocks wide and 2.5 deep. Same texture atlas and
+  original 2.0.9 zombie body (`scripts/build-horde-model.py`): **10 copies**
+  (`B01` … `B10`), each an invisible wrapper around a full 12-part body with
+  its own element names (`B03_UpperArmR`, …), set out in a loose clump about
+  2.5 blocks across, each turned up to ±18° and leaning slightly. Same texture atlas and
   per-type colours as the zombies (first version: all normal grey-green).
 - **The illusion of ten zombies, the cost of one.** The bodies move together
   as one crowd, but each looks like its own zombie:
-  - walk, idle and attack animations are copied per body with a different time
-    offset and slightly different speed, so no two step in unison;
-  - each body has a slow extra "drift" animation that sways it a little
-    forward, back and sideways inside the clump, and turns its head, so the
-    crowd seems to jostle and shamble rather than slide as a block;
-  - a few bodies lean or limp (rest poses varied by the build script);
-  - when the horde attacks, only the 2–3 bodies at the front swing.
+  - walk and idle are stretched to 100 frames and copied per body with a
+    different time offset, so no two step in unison;
+  - each body's wrapper sways a little forward, back and sideways and turns
+    inside the clump, so the crowd seems to jostle and shamble rather than
+    slide as a block;
+  - each body stands at its own angle and lean;
+  - when the horde attacks, only the front bodies (B01, B03, B04, B07) swing.
   All of this is animation on the players' screens: the server still runs
   one creature, one AI and one path.
 - **Removing fallen bodies** uses the engine's own hook (checked in 1.22.7
   `Entity.OnTesselation`, the `willDeleteElements` list that vanilla uses for
-  `disableElements` and clothing): the horde's client code lists the fallen
-  bodies' root elements, and when `lastwatch-horde-alive` changes it calls
+  `disableElements` and clothing): the client behavior
+  `lastwatchhordebodies` lists each fallen body's wrapper **and all 12 of its
+  parts** (the engine logs a warning for every removed animated element it
+  isn't told about), and when `lastwatch-horde-alive` changes it calls
   `MarkShapeModified()`, so the model is rebuilt without them. Bodies fall in
-  a fixed order from the edges inward, so the crowd shrinks toward its centre.
-- At each loss: a zombie death sound and a small particle puff where that body
-  stood (client side, no server cost).
-- Selection and collision box shrink in steps as members fall (10–7: 3.0 wide,
-  6–4: 2.2, 3–1: 1.4), always 1.85 high.
+  a fixed order, B10 first and B01 (the centre) last.
+- At each loss: a zombie grunt (pitch 0.7) and a small blood puff where that
+  body stood.
+- The selection box (what you click) shrinks as members fall: 2.8 wide at
+  7–10, 2.0 at 4–6, 1.25 at 1–3; 2.4 high. The collision box stays 1.2 wide
+  and 1.85 high, so it fits 2-wide gaps and sieges 1-wide doors.
 
 ### 3.3 Movement and targets
-- Uses the zombie's target rules (players, eligible NPCs and traders,
-  sneaking and funeral-mask stealth, rain and storm modifiers) through shared
-  helpers, not a copy of `Zombie`.
+- It **is** a zombie in code (`HordeZombie : Zombie`), so it uses exactly the
+  zombie's target rules (players, eligible NPCs and traders, sneaking and
+  funeral-mask stealth, rain and storm modifiers), pursuit, roaming and stuck
+  handling.
 - Speed `HordeEntitySpeedMultiplier` × zombie speed, default 0.8: a crowd is
   slower than one zombie.
-- Path requests through the existing `WorkBudget` pathfinding budget, at most
-  one every 3 s.
-- Too wide for doors and 1-wide tunnels when large. It **breaks blocks** to get
-  through (3.4); as it shrinks it fits through smaller gaps.
+- Path requests go through the existing zombie pathfinding budget.
+- 1.2 blocks wide, so 1-wide doors and tunnels stop it and it **breaks
+  blocks** to get through (3.4); 2-wide gaps let it pass.
 
 ### 3.4 Attacking (owner: scales with bodies left; hits are bites)
-- Melee reach 2.5 blocks (it's wide). One hit every 1.2 s.
+- Melee reach 2.5 blocks (it's wide); attack timing is the zombie's.
 - Damage per hit scales with members alive: `HordeEntityDamagePerMember`
   (0.4) × members, never below a normal zombie hit (2): 4 damage at 10
   members, 2 once 5 or fewer are left.
@@ -116,7 +119,9 @@ ten separate zombies.
   created or lost; any Alpha among them stays stored (Alphas wake alone).
 - It uses the same wake rules as single zombies: night (or temporal storm)
   only, spawn distance from players, light level, claims, pause, the wake
-  budget and `MaxActiveZombies`.
+  budget, the zone's daily wake limit (each member counts as one wake) and
+  `MaxActiveZombies`. If it can't spawn, single zombies wake as before and
+  nothing is taken from storage.
 - At most one horde per zone at a time, and at most `HordeEntityMaxActive`
   (4) in the world.
 - Horde nights are unchanged: they still spawn single zombies.
@@ -135,7 +140,9 @@ ten separate zombies.
   horde that takes 10 from storage and loses 3 returns 7.
 - Chunk unload saves the entity in its chunk like any creature; it is not
   counted as stored while saved, so reloads can't duplicate it.
-- `/lastwatch` and `/zombieperf` list active hordes and members alive.
+- `/lastwatch` and the zombie map count a horde as its standing bodies;
+  `/zombiehorde` and `/snambienttest` also show how many horde creatures are
+  active.
 
 ### 3.8 New settings (with `/zombieconfig` short names)
 
@@ -147,23 +154,34 @@ ten separate zombies.
 | `HordeEntityMaxActive` | 4 | 0–20 | `hordemaxactive` |
 | `HordeEntityDamagePerMember` | 0.4 | 0–2 | advanced |
 | `HordeEntitySpeedMultiplier` | 0.8 | 0.3–1.5 | advanced |
-| `HordeEntitySpawnMinDistance` / `MaxDistance` | 48 / 80 | 24–160 | advanced |
 | `HordeEntityDormantThreshold` | 15 | 10–1000 (at least the members) | `hordethreshold` |
 
 `HordeEntityEnabled = false` keeps today's behaviour: stored zombies wake one by one.
 
-## 4. Engineering notes
+## 4. Engineering notes (as built)
 
-- **Save compatibility:** new entity code, new attributes, new settings only.
-  No change to `LastWatchSave`, existing codes, SaveGame keys or JSON fields.
-- **Class:** `EntityHorde : EntityAgent` with a small AI (target, budgeted
-  path, stuck check, melee, block strikes) built on helpers shared with
-  `Zombie`. A client-side override of `OnTesselation` hides fallen bodies.
-- **Model size:** about 120 visible boxes and 10× the keyframes of one zombie.
-  Fine for the renderer; the build script generates it so it stays in sync
-  with the zombie body.
+- **Save compatibility:** new entity code `seventhnightzombies:horde`, new
+  entity attributes (`lastwatch-horde-members`, `lastwatch-horde-alive`,
+  `lastwatch-horde-maxhealth`, `lastwatch-horde-health-applied`) and new
+  settings only. No change to `LastWatchSave`, existing codes, SaveGame keys
+  or JSON fields.
+- **Class:** `HordeZombie : Zombie` (`src/HordeEntity.cs`), registered as
+  `SeventhNightHorde`. Reusing `Zombie` instead of a new AI was the lower-risk
+  choice: it keeps targeting, paths, sieges, infection bites, idle expiry into
+  storage and corpse loot identical. `Zombie` gained small virtual hooks
+  (`ActiveWeight`, `StoredCount`, `MeleeDamage`, `MeleeReachSquared`,
+  `StrikeChance`, `VariantSpeedMultiplier`) that the horde overrides.
+- **Active cap:** the server's active ledger is weighted: each zombie counts
+  1, a horde counts its standing bodies, and the weight drops as bodies fall.
+- **Waking:** `ZombiePopulation.TryReactivateAtZone` tries `TryWakeHorde`
+  first; storage is debited only after the horde has spawned.
+- **Model size:** 130 elements, 130 animation joints (engine cap 230; a
+  client whose `maxAnimatedElements` setting is lower than 131 will log an
+  error and not draw the horde, but won't crash). Duplicate attachment points
+  are stripped from bodies B02–B10. The build script regenerates the model
+  from `zombie.json`, and CI checks it's up to date.
 - **Performance:** one AI and one budgeted path per horde instead of ten.
-- **Tests (`tests/Regression.csproj`):** members-alive maths at every health
+- **Tests (`tests/HordeRegression.cs`, `tests/HordeModelRegression.cs`):** members-alive maths at every health
   band and for multi-member hits; no loot until the last member, then one
   corpse; damage scaling; infection bites; cap accounting (spawn refused with fewer than 10
   free slots); settling adds members alive to storage exactly once (repeat

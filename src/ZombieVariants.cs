@@ -56,7 +56,7 @@ public static class ZombieVariantRules
 public partial class Zombie
 {
     public ZombieVariant VariantKind => ZombieVariantRules.FromCode(Properties?.Code?.Path);
-    float VariantSpeedMultiplier => VariantKind switch {
+    protected virtual float VariantSpeedMultiplier => VariantKind switch {
         ZombieVariant.Alpha => C.AlphaSpeedMultiplier, ZombieVariant.Bloater => .7f,
         ZombieVariant.Grabber => 1.15f, ZombieVariant.Hive => .9f, _ => 1f };
     const string AbilityCooldownKey = "lastwatch-ability-cooldown";

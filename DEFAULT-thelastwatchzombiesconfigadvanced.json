@@ -34,6 +34,8 @@
   "MaskDrainSeconds": 1.0,
   "RotTunicFirstWearDamage": 3.0,
   "RotTunicDrainSeconds": 1.0,
+  "HordeEntityDamagePerMember": 0.4,
+  "HordeEntitySpeedMultiplier": 0.8,
   "SpawnMinimumOtherPlayerDistance": 12,
   "SpawnDebugLogging": true,
   "SpawnPositionAttempts": 64,
