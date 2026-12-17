@@ -16,9 +16,9 @@
 | Current development branch | `feature/2.2.2-zombie-model`. Use `feature/<topic>` or `fix/<issue#>-<slug>` branches for code changes |
 | Pristine baseline | commit `b1f4675` on branch **`baseline/v2.0.9`** (never move/rebase it). Tree is byte-identical to `TheLastWatchZombies_Source_v2.0.9_Stable.zip` (SHA-256 `8c43186eb50a11f65ef7620f56a744259054bef74c7e51f985b5facc5b6ad062`). Parent `11b5b30` is the owner's GitHub "Initial commit" (LICENSE only) |
 | Tag `v2.0.9` | **Not on GitHub yet.** The cloud agent session's proxy blocks tag pushes. Owner: run the command below once |
-| Last completed task | 2.2.2: new shared zombie model converted from the owner's `traderzombie_bundle.zip` (`scripts/build-zombie-model.py`: turned to face −X like vanilla creatures, no hat or beard, centred, relative keyframes, reshaped after owner feedback to match the concept art: hunched, big tilted head, uneven arms, legs apart, chunky 128×128 muddy textures; corpse on the ground, new UV atlas, black Alpha), old per-type shapes/textures and runtime tint removed, siege strikes on reinforced blocks play the block's break sound |
+| Last completed task | 2.2.2: zombies use the original 2.0.9 shape and animations again with a new face-and-clothes texture (owner preferred the original body; the reworked `traderzombie_bundle.zip` model is retired, history up to `8403c9d`); `scripts/build-zombie-model.py` paints the 96×231 textures (face on −X), black Alpha; Bitter Poultice up to 3 uses 24 h apart; siege strikes on reinforced blocks play the block's break sound |
 | Build status | ✅ Release build 0 warnings / 0 errors (local Linux + GitHub Actions) |
-| Test status | ✅ 2272/2272 regression assertions locally on 2.2.2 (model faces −X, no beard; poultice 3 uses) (CI: see the branch's latest Actions run). ✅ Headless 1.22.7 dedicated server with the 2.2.2 ZIP: mod loads, every zombie type spawns via `/entity spawnat`, clean save/stop, 0 exceptions (kill/corpse path not exercised there). ❌ 2.1/2.2/2.2.1/2.2.2 features not yet tested in a game client (new model never seen rendered) |
+| Test status | ✅ 2367/2367 regression assertions locally on 2.2.2 (original body, face on −X, 12 visible parts; poultice 3 uses) (CI: see the branch's latest Actions run). ✅ Headless 1.22.7 dedicated server with the 2.2.2 ZIP: mod loads, every zombie type spawns via `/entity spawnat`, clean save/stop, 0 exceptions (kill/corpse path not exercised there). ❌ 2.1/2.2/2.2.1/2.2.2 features not yet tested in a game client (original body with the new texture never seen rendered in game) |
 | Open known issues | `docs/KNOWN_ISSUES.md`: #17–#26 fixed in 2.2.1; open: #1 smoke test, #2/#8 zombieween cure loss, #11 horde restart, #12-scale growth, #13 late-join horde, #27 remaining review findings (sneak flicker, attack LOS at open doors, knockback key, hard-coded item IDs, bonfire unload, worldgen stakes, pathfinding bursts, …) |
 | Immediate next steps | Owner playtest of 2.2.1/2.2.2 (`docs/PLAYTEST_1_NEW_CHANGES.md` §4A, §4B — the model needs eyes in a client); owner hasn't confirmed Rot Concentrate 1/slot; zone pins (2.3) waiting on 4 owner answers (Safe scope, Safe storage, two-step migration, feed timing; recommended A for all) — branch from `feature/2.2.2-zombie-model`; remaining review items (#27); merge order `fix/2.0.10-stability` → `main` → 2.1 → 2.2 → 2.2.1 → 2.2.2 (**on hold** until the owner says so) |
 | Issue backlog | #1 build smoke test · #2 population tests · #3 migration tests + vacuous check · #4 spawning verification · #5 AI perf · #6 infection/cure feasibility · #7 siege/ghost strongholds · #8 zombieween cure loss/growth · #9 stress tests · #10 docs/config review · #11 horde restart · #12 unreachable bait · #13 late-join horde (design) |
@@ -180,6 +180,31 @@ python3 scripts/gen-config-doc.py config-dump > docs/CONFIGURATION.md
 - Owner confirmed in game (2026-12-17): the zombie now walks face-first.
   Not yet reported: other types' colours, attack and death poses, the siege
   sound, and the 3-use Bitter Poultice.
+- Owner (2026-12-17): "I actually prefer our original zombie model ... put
+  this face and texture on that zombie model"; answer to my question: new
+  face AND new body clothes. The reworked bundle model is retired (git
+  history up to `8403c9d`; the old builder is not kept in the tree).
+  `assets/seventhnightzombies/shapes/entity/zombie.json` is the 2.0.9
+  `zombie` shape again (12 visible parts, hidden Knife/saw/Shovel props,
+  original idle/walk/attack/die), with only its UVs re-packed:
+  `scripts/build-zombie-model.py --relayout` points every visible face at
+  `#zombie` and shelf-packs a 32×77 atlas at 3 px per unit; without the flag
+  it only repaints the six 96×231 textures (Head = new face on west/−X,
+  torso/thighs get the apron front, striped shirt, leather shoulders, pale
+  hands at the forearm ends, pale shoes at the shin ends). The 2.0.9 body
+  already faces −X (its attack swings UpperArmR toward −X). Owner approved
+  the render ("looks perfect in that pic").
+- `ZombieModelRegression` rewritten for this body: exactly the 12 visible
+  parts, props stay hidden, UV/texture checks skip disabled faces, painted
+  face and apron brighter/darker on the right sides, arms hinge at the
+  shoulders and hang, feet on the ground, attack swings forward, die played
+  180 frames (the 2.0.9 die is 120 frames and holds). Swapping the head's
+  east/west faces fails the facing test. Tests 2272 → 2367 (more keyframe
+  elements in the 2.0.9 animations).
+- Owner asked whether this version has "10 zombies in one mob entity". It
+  doesn't: every zombie is its own entity; stored (dormant) zombies are
+  plain counts per chunk, and a Screamer summons up to 10 separate zombies.
+  Asked the owner what they meant.
 
 ### 2026-12-16 — 2.2.1 release blockers (Claude Code, cloud)
 

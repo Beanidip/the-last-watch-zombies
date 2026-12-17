@@ -369,7 +369,7 @@ Use a throwaway copy of a world for 4A.1 and 4A.2.
 - [ ] `/zombiespawn grabber`, `/zombiespawn screamer` and `/zombiespawn hive`,
       then walk through a 1-wide, 2-high doorway and a 2-high tunnel.
       **Expect:** each follows you through instead of getting stuck. They should
-      use the new 2.2.2 model (see 4B).
+      use the new 2.2.2 look (see 4B).
 
 ### 4A.5 Pit bonfire drops
 - [ ] Break an unlit, empty pit bonfire. **Expect:** you get the pit bonfire back.
@@ -399,28 +399,28 @@ Use a throwaway copy of a world for 4A.1 and 4A.2.
 - [ ] Get killed by a zombie, an Alpha, a special zombie and Hive bees.
       **Expect:** the death message names the zombie type, not "a wild animal".
 
-## 4B. 2.2.2 new zombie model and siege sound
+## 4B. 2.2.2 new zombie look and siege sound
 
-The owner has confirmed in game that the zombie walks face-first; the rest of
-this section is still unchecked in a game client. If anything here looks wrong, a screenshot helps most.
+Zombies are back on the original 2.0.9 body and animations, with the new face
+and clothes painted on. The owner confirmed face-first walking on the
+reworked model that was tried before; this body hasn't been checked in a game
+client yet. If anything here looks wrong, a screenshot helps most.
 
 ### 4B.1 Each type looks right
 - [ ] `/zombiespawn` each type (`normal`, `alpha`, `grabber`, `hive`, `screamer`,
-      `bloater`) and look at them in daylight. **Expect:** the same ragged
-      zombie as the concept art in the bundle: hunched, with a big head tilted
-      forward and to one side, deep dark eye sockets with cloudy eyes, a wide
-      gaping mouth with gappy yellow teeth, no beard, the left
-      arm reaching out and the right bent across the belly, big pale hands,
-      no hat, striped sleeves, leather shoulder pads, a long dirty apron with
-      a ragged split hem, dark trousers with grey rips, legs set apart, pale
-      shoes. Colours: normal grey-green, Grabber cool green,
+      `bloater`) and look at them in daylight. **Expect:** the original
+      zombie body and pose, with grey skin, deep dark eye sockets with cloudy
+      eyes, a wide gaping mouth with gappy yellow teeth, no hat, no beard,
+      a striped shirt, leather shoulder pads, a dirty apron on the front,
+      dark trousers with grey rips, big pale hands and pale shoes. No knife,
+      saw or shovel. Colours: normal grey-green, Grabber cool green,
       Hive straw yellow, Screamer mauve, Bloater olive, Alpha near-black with
       glowing red eyes. No purple/black "missing texture" squares.
 - [ ] The creative-inventory spawn eggs (creature items) show the matching colour.
 
 ### 4B.2 Facing and animations
 - [ ] Let a zombie chase you, then step sideways so it turns. **Expect:** its
-      face, chest and outstretched arms always point the way it walks. It never
+      face and apron always point the way it walks. It never
       walks sideways or backwards.
 - [ ] Watch it stand still, walk and hit you. **Expect:** idle sway, a walking
       leg swing, and an arm swing in front of it when it attacks.

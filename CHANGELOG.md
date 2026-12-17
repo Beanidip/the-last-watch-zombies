@@ -6,51 +6,33 @@ the version they were made against and do not change the packaged gameplay.
 
 ## [2.2.2] — unreleased (branch `feature/2.2.2-zombie-model`)
 
-New zombie model, a siege sound and a reusable Bitter Poultice. Save format
-and entity codes unchanged; existing zombies in a world simply render with the
-new model. Two new settings (`StabilizerMaxUses`, `StabilizerMinIntervalHours`)
+New zombie look (original body, new face and clothes), a siege sound and a
+reusable Bitter Poultice. Save format and entity codes unchanged; existing
+zombies in a world simply render with the new look. Two new settings (`StabilizerMaxUses`, `StabilizerMinIntervalHours`)
 are added with their defaults to existing config files.
 
 Visuals
-- **New shared zombie model** for all six types (and the legacy
-  `seventhnight:` types), converted from the author-supplied
-  `traderzombie_bundle.zip` by the new `scripts/build-zombie-model.py`.
-  The source shape could not be used as-is; the script fixes it:
-  - re-oriented so the face, chest and arms point the way it walks. The
-    first 2.2.2 builds turned it to face +X and it **walked backwards in game**
-    (owner report): vanilla creatures face −X (the 1.22.7 wolf's neck is at
-    lower X than its tail). The script now turns the finished model to −X,
-    and a test checks both the wolf convention and that the painted face is
-    on the head's −X side;
-  - not centred on the entity position; now centred at (8, 0, 8);
-  - keyframes were absolute angles (the engine adds them to the rest pose,
-    which roughly doubled the arm swing); now relative;
-  - the death pose's drop was applied after rotation, so corpses floated about
-    0.7 block; now the corpse lies on the ground;
-  - no texture and overlapping UVs; now a 64×64 non-overlapping atlas;
-  - no "trader" in any element name or path (the mod treats shapes containing
-    "trader" as prey).
-- **Reshaped to match the concept art** (owner feedback, after a 72-part
-  version with many small bone and finger boxes looked toy-like): the
-  source's element names and animations are kept, but every part's size and
-  rest pose is rebuilt by `scripts/build-zombie-model.py`: a big head tilted
-  forward and to one side, a hunched torso, uneven arms (left reaching out,
-  right bent across the belly), thick legs set apart, a long apron and a
-  wide, shaggy beard (later removed, see below). Only a few chunky extras are
-  added: big pale hands, heavy shoes and a ragged split apron hem. The
-  skull and torn trousers are shown by shading, not by extra boxes. The
-  death frame cancels the new hunch and raised arms so the corpse lies flat
-  on the ground. The arms hinge at the shoulders, on the sides of the torso
-  just below its top (owner feedback: they used to come out at head height).
-- **No hat** (owner request): the source's cap is left out; the head has a
-  balding, scabbed scalp with stringy hair instead.
-- **No beard** (owner request): the source's beard and its strands are left
-  out, so the gaping mouth and chin show (20 parts).
-- **Per-type textures** (128×128, chunky pixels and a muddy palette like the
-  concept art, painted by the same script: deep bruised eye sockets with
-  cloudy, mismatched eyes, a rotted-out nose, a wide gaping mouth with gappy
-  yellow teeth, a grimy off-white apron, dark trousers
-  with grey-skinned rips, pale shoes): normal
+- **Original 2.0.9 body, new face and clothes.** All six types (and the
+  legacy `seventhnight:` types) now share the original 2.0.9 zombie shape
+  and its idle, walk, attack and death animations, unchanged. Only the
+  texture is new, painted by the new `scripts/build-zombie-model.py`
+  (`--relayout` rebuilds the shape's UV layout; the shape itself is the
+  2.0.9 one with every face pointed at one `#zombie` texture). The owner
+  preferred this body to the reworked model built earlier in 2.2.2 from the
+  author-supplied `traderzombie_bundle.zip`, which is retired (it is in git
+  history up to commit `8403c9d`).
+  - Face, adapted from that work: grey skin, deep bruised eye sockets with
+    cloudy, mismatched eyes, a rotted-out nose and a wide gaping mouth with
+    gappy yellow teeth. No hat and no beard (owner requests).
+  - Clothes: striped shirt, leather shoulder pads, a grimy off-white apron
+    over the front, torn dark trousers with grey-skinned rips, big pale
+    hands and pale shoes.
+  - The face is painted on the head's −X side: vanilla creatures face −X
+    (the 1.22.7 wolf's neck is at lower X than its tail). A reworked build
+    once faced +X and walked backwards in game (owner report); tests now
+    check both the wolf convention and the painted face's side.
+  - The original's hidden tools (knife, saw, shovel) stay hidden.
+- **Per-type colours** (96×231 textures, 3 px per shape unit): normal
   grey-green, Grabber cool green, Hive straw yellow, Screamer mauve, Bloater
   sickly olive, Alpha near-black with glowing red eyes. The old client-side
   `RenderColor` tint is removed.
@@ -83,11 +65,14 @@ Gameplay
   2.2–2.2.1 saves counts as one use with no wait and is dropped on the next use.
 
 Verification
-- Build 0 warnings; 2,272 regression assertions (new `ZombieModelRegression`:
-  shape loads in the engine's `Shape` loader without warnings, the engine's
-  `ServerAnimator` poses every animation, face/arms/apron point −X while
-  walking, feet on the ground, corpse lies down, UVs in range, all entities
-  reference existing textures/animations, siege sound rules).
+- Build 0 warnings; 2,367 regression assertions (new `ZombieModelRegression`:
+  shape loads in the engine's `Shape` loader without warnings, exactly the 12
+  original body parts are visible and the tools stay hidden, the engine's
+  `ServerAnimator` poses every animation, the painted face and apron are on
+  the −X side, the attack swings forward, feet on the ground, corpse lies
+  down, UVs in range, texture sizes match the atlas, all entities reference
+  existing textures/animations, siege sound rules). Swapping the head's front
+  and back faces makes the facing test fail.
 - Headless 1.22.7 dedicated server with the mod ZIP: every type spawned with
   `/entity spawnat`, clean save and shutdown, 0 exceptions. Client rendering
   not yet seen in game.

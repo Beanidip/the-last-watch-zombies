@@ -214,20 +214,19 @@ Special variants must fit their body (§4.3 `CanFitVariant`: 1.85 high for every
 type since 2.2.2; the Bloater is wider) or the spawn fails (the slot/count is
 not consumed).
 
-**Model (2.2.2):** all six types share one model,
-`shapes/entity/zombie.json` (texture code `zombie`, 64×64 UV atlas, animations
-`idle`, `walk`, `attack`, `die`, facing −X like every vanilla creature), and differ
-only by texture `textures/entity/zombie-<type>.png` (128×128). Both are produced
-by `scripts/build-zombie-model.py`, which converts the source shape from
-`traderzombie_bundle.zip` (re-facing −Z → +X, centring, relative keyframes),
-rebuilds every part's size and rest pose from its `GEOMETRY` table (hunched,
-big tilted head, uneven arms, legs apart; the `die` frame cancels that pose so
-the corpse lies flat), leaves out the source's hat and beard, adds a few chunky
-child boxes (hands, shoes, apron hem), turns the finished model 180° so it
-faces −X (vanilla creatures do: the 1.22.7 wolf's neck is at lower X than its
-tail; a +X build walked backwards in game) and paints the textures
-procedurally, with the face on each part's −X ("west") side. There is no
-runtime tint any more.
+**Model (2.2.2):** all six types share the original 2.0.9 zombie shape,
+`shapes/entity/zombie.json` (texture code `zombie`, 32×77 UV atlas, 12 visible
+parts, hidden knife/saw/shovel props, animations `idle`, `walk`, `attack`,
+`die` unchanged from 2.0.9, facing −X like every vanilla creature), and differ
+only by texture `textures/entity/zombie-<type>.png` (96×231, 3 px per shape
+unit). `scripts/build-zombie-model.py` paints the textures procedurally (face,
+apron and shirt front on each part's −X "west" side; vanilla creatures face
+−X: the 1.22.7 wolf's neck is at lower X than its tail) and, with
+`--relayout`, re-packs the shape's UVs so every visible face points at the one
+`#zombie` texture. A reworked model built from the author-supplied
+`traderzombie_bundle.zip` was tried earlier in 2.2.2 and retired at the
+owner's request (git history up to `8403c9d`). There is no runtime tint any
+more.
 
 **Abilities** (checked every 0.5 s, only with a valid target in the same dimension):
 

@@ -1,35 +1,31 @@
 #!/usr/bin/env python3
-"""Build the shared zombie model and its per-variant textures.
+"""Paint the zombie textures onto the original Last Watch zombie model.
 
 Usage:
-  python3 -I scripts/build-zombie-model.py [SOURCE_SHAPE.json]
+  python3 -I scripts/build-zombie-model.py [--relayout]
 
-With SOURCE_SHAPE (the hand-made shape from the asset bundle), the shape is
-converted and written to assets/seventhnightzombies/shapes/entity/zombie.json.
-Without it, only the textures are repainted from the shape already in the repo.
+The model is the mod's own 2.0.9 zombie shape (owner preference, after trying
+a model converted from a supplied asset bundle; that version is in git history
+before this script was rewritten). Its geometry and animations are kept exactly
+as they were; this script only
 
-Conversion (why each step exists):
-  * The source model faces -Z (beard and apron on the north side). Vintage Story
-    entities face +X: the renderer turns the model by yaw + 90 degrees and
-    creatures walk toward (-sin yaw, -cos yaw), which is the model's +X. The
-    whole model is rotated -90 degrees about Y so the face points where the
-    zombie walks.
-  * The source is centred on x=0, z=0. Entity models are centred on 8, 8
-    (the renderer translates by -0.5 block after rotating), so it is moved there.
-  * The source's arm and torso pitch used the opposite sign to the engine
-    (arms would reach backwards, away from the face); rotationX is negated.
-  * Keyframes in the source are absolute angles, but the engine adds keyframe
-    angles to the element's rest rotation (animation version 0); they are
-    converted to offsets from the rest pose.
-  * Rotations are re-expressed for the rotated model exactly (matrix
-    conjugation and decomposition in the engine's RotateByXYZ order).
-  * The source's cap is dropped (owner request). Proportions and the standing
-    pose are re-authored to follow the concept art (see GEOMETRY), and a few
-    child boxes add hands, shoes, a split apron hem and a shaggy beard edge.
-  * UVs are re-laid out without overlaps (left and right limbs get their own
-    space) and the texture is painted at 2 pixels per UV unit.
+  * points every face at one texture code, "zombie", with one non-overlapping
+    UV layout (--relayout rewrites the UVs and textureWidth/Height of
+    assets/seventhnightzombies/shapes/entity/zombie.json; run it once after
+    replacing that file with the 2.0.9 original:
+    git show v2.0.9:assets/seventhnightzombies/shapes/entity/zombie.json), and
+  * paints one texture per variant (zombie-<variant>.png): the concept-art
+    face (deep sockets, cloudy eyes, gaping mouth), grey skin, striped shirt,
+    leather shoulders, a dirty apron down the front, torn trousers, big pale
+    hands and pale shoes. Types differ only by colour; the Alpha is near-black
+    with red eyes.
+
+Vintage Story creatures face -X (the vanilla wolf's neck is at lower X than
+its tail; the 2.0.9 zombie's attack swings its arm to -X), so the front of
+every part is its "west" face. Faces the original turns off (the hidden knife,
+saw and shovel props and the empty attachment points) stay off.
 """
-import copy, json, math, sys, zlib
+import json, sys
 from pathlib import Path
 
 import numpy as np
@@ -39,302 +35,64 @@ ROOT = Path(__file__).resolve().parent.parent
 SHAPE_OUT = ROOT / "assets/seventhnightzombies/shapes/entity/zombie.json"
 TEX_DIR = ROOT / "assets/seventhnightzombies/textures/entity"
 TEX_KEY = "zombie"
-ATLAS = 64          # UV units (shape textureWidth/Height)
-PX = 2              # painted pixels per UV unit (128x128 PNG): chunky, like the concept art
-RENAME = {}
-DROP = {"TraderHat", "Beard"}   # owner asked for no hat and no beard
-# The source drops the corpse 9.5 units, which sinks it ~0.2 block into the
-# ground once the drop is applied correctly; 8.2 rests the reshaped body on it.
-OFFSET_OVERRIDE = {("die", "LowerTorso", 20): [0.0, -8.2, 0.0]}
-
-# ---------------------------------------------------------------- rotation maths
-def rot_xyz(ax, ay, az):
-    """Matrix of Mat4f.RotateByXYZ (degrees): Rx * Ry * Rz."""
-    x, y, z = (math.radians(a) for a in (ax, ay, az))
-    cx, sx, cy, sy, cz, sz = math.cos(x), math.sin(x), math.cos(y), math.sin(y), math.cos(z), math.sin(z)
-    rx = np.array([[1, 0, 0], [0, cx, -sx], [0, sx, cx]])
-    ry = np.array([[cy, 0, sy], [0, 1, 0], [-sy, 0, cy]])
-    rz = np.array([[cz, -sz, 0], [sz, cz, 0], [0, 0, 1]])
-    return rx @ ry @ rz
-
-def decompose(m, near):
-    """Euler angles (degrees) for Rx*Ry*Rz, choosing the branch nearest `near`."""
-    sy = max(-1.0, min(1.0, m[0, 2]))
-    cands = []
-    for ay in (math.asin(sy), math.pi - math.asin(sy)):
-        cy = math.cos(ay)
-        if abs(cy) < 1e-9:
-            continue
-        ax = math.atan2(-m[1, 2] / cy, m[2, 2] / cy)
-        az = math.atan2(-m[0, 1] / cy, m[0, 0] / cy)
-        cands.append(tuple(math.degrees(a) for a in (ax, ay, az)))
-    def wrap(a, ref):
-        while a - ref > 180: a -= 360
-        while a - ref < -180: a += 360
-        return a
-    best = None
-    for c in cands:
-        c = tuple(wrap(a, r) for a, r in zip(c, near))
-        d = sum((a - r) ** 2 for a, r in zip(c, near))
-        if best is None or d < best[0]:
-            best = (d, c)
-    out = tuple(0.0 if abs(a) < 1e-6 else round(a, 3) for a in best[1])
-    assert np.allclose(rot_xyz(*out), m, atol=1e-4), "decomposition failed"
-    return out
-
-Q = rot_xyz(0, -90, 0)            # model rotation: -Z (face) -> +X (VS forward)
-assert np.allclose(Q @ [0, 0, -1], [1, 0, 0])
-
-def qp(p):
-    return [float(round(v, 4)) + 0.0 for v in (Q @ np.array(p, dtype=float))]
-
-def convert_angles(rx, ry, rz):
-    """Source absolute angles -> angles for the rotated model (sign fix + conjugation)."""
-    m = Q @ rot_xyz(-rx, ry, rz) @ Q.T
-    naive = (rz * -1.0, ry, -rx)   # mapping for single-axis rotations, used to pick the branch
-    return decompose(m, naive)
-
-FACE_MAP = {"north": "east", "east": "south", "south": "west", "west": "north", "up": "up", "down": "down"}
-
-# ---------------------------------------------------------------- shape conversion
-def convert_shape(src):
-    rest = {}
-    def conv_el(e, offset):
-        e = copy.deepcopy(e)
-        name = RENAME.get(e["name"], e["name"])
-        e["name"] = name
-        f_raw = np.array(qp(e["from"])) + offset
-        t_raw = np.array(qp(e["to"])) + offset
-        lo, hi = np.minimum(f_raw, t_raw), np.maximum(f_raw, t_raw)
-        e["from"], e["to"] = [round(float(v), 4) for v in lo], [round(float(v), 4) for v in hi]
-        if "rotationOrigin" in e:
-            e["rotationOrigin"] = [round(float(v), 4) for v in (np.array(qp(e["rotationOrigin"])) + offset)]
-        rx, ry, rz = (e.pop(k, 0) or 0 for k in ("rotationX", "rotationY", "rotationZ"))
-        rest[e["name"]] = (rx, ry, rz)
-        nx, ny, nz = convert_angles(rx, ry, rz)
-        for k, v in (("rotationX", nx), ("rotationY", ny), ("rotationZ", nz)):
-            if v: e[k] = v
-        e["faces"] = {FACE_MAP[f]: {"texture": "#" + TEX_KEY, "uv": [0, 0, 0, 0]} for f in e["faces"]}
-        child_offset = f_raw - lo
-        e["children"] = [conv_el(c, child_offset) for c in e.get("children", []) if c["name"] not in DROP]
-        if not e["children"]:
-            del e["children"]
-        return e
-
-    out = {
-        "editor": {"allAngles": False, "entityTextureMode": True},
-        "textureWidth": ATLAS, "textureHeight": ATLAS,
-        "textureSizes": {TEX_KEY: [ATLAS, ATLAS]},
-        "textures": {TEX_KEY: "seventhnightzombies:entity/zombie-normal"},
-        "elements": [conv_el(e, np.array([8.0, 0.0, 8.0])) for e in src["elements"] if e["name"] not in DROP],
-        "animations": [],
-    }
-    for a in src["animations"]:
-        na = {k: v for k, v in a.items() if k != "keyframes"}
-        na["keyframes"] = []
-        for kf in a["keyframes"]:
-            els = {}
-            for n, v in kf["elements"].items():
-                if n in DROP:
-                    continue
-                name = RENAME.get(n, n)
-                bx, by, bz = rest[name]
-                ax = v.get("rotationX", bx); ay = v.get("rotationY", by); az = v.get("rotationZ", bz)
-                rot = any(k in v for k in ("rotationX", "rotationY", "rotationZ"))
-                nv = {}
-                r1 = convert_angles(ax, ay, az)
-                if rot:
-                    r0 = convert_angles(bx, by, bz)
-                    # Keep every keyframe on the same Euler branch as the rest pose.
-                    r1 = decompose(rot_xyz(*r1), r0)
-                    d = [round(b - a, 3) + 0.0 for a, b in zip(r0, r1)]
-                    nv.update(rotationX=d[0], rotationY=d[1], rotationZ=d[2])
-                if any(k in v for k in ("offsetX", "offsetY", "offsetZ")):
-                    # The engine applies a keyframe offset inside the element's
-                    # rotated frame (translate after rotate). The source meant a
-                    # parent-space move (e.g. the corpse dropping 9.5 to the
-                    # ground), so undo this keyframe's rotation first.
-                    src_off = [v.get("offsetX", 0), v.get("offsetY", 0), v.get("offsetZ", 0)]
-                    src_off = OFFSET_OVERRIDE.get((a["code"], name, kf["frame"]), src_off)
-                    o = rot_xyz(*r1).T @ np.array(qp(src_off))
-                    nv.update(offsetX=round(float(o[0]), 4) + 0.0, offsetY=round(float(o[1]), 4) + 0.0, offsetZ=round(float(o[2]), 4) + 0.0)
-                els[name] = nv
-            na["keyframes"].append({"frame": kf["frame"], "elements": els})
-        out["animations"].append(na)
-    return out
-
-# ---------------------------------------------------------------- model geometry
-# The source shape supplies the element names, hierarchy and animations; its
-# proportions and pose are replaced here so the model matches the concept art
-# (owner feedback): a big head tilted forward and to one side, a hunched torso,
-# uneven arms (left reaching out, right bent across the belly), thick legs set
-# apart, a long apron and a wide, shaggy beard. All values are in the parent's
-# local frame (relative to the parent's "from"); the model faces +X.
-# rot = (rotationX, rotationY, rotationZ), applied by the engine as Rx*Ry*Rz.
-# Keyframes stay the source's offsets from the rest pose, so walking, attacking
-# and dying move the reshaped limbs the same way.
-GEOMETRY = {
-    "LowerTorso":      ([5.75, 11.5, 5.0], [10.25, 15.5, 11.0], [8.0, 11.5, 8.0], (0, 0, 0)),
-    "UpperTorso":      ([-0.25, 4.0, -0.5], [4.75, 12.0, 6.5], [2.25, 4.0, 3.0], (0, 0, -16)),
-    "Head":            ([-0.6, 7.6, 0.25], [5.9, 15.1, 6.75], [2.25, 7.8, 3.5], (9, 0, 9)),
-    "Apron":           ([4.9, -9.5, 0.4], [5.5, 5.5, 6.6], [5.2, 5.5, 3.5], (0, 0, 9)),
-    "LeftUpperArm":    ([1.1, 0.7, 6.8], [3.9, 7.2, 9.6], [2.5, 6.5, 8.2], (0, -14, 90)),
-    "LeftLowerArm":    ([0.0, -6.0, 0.0], [2.8, 0.0, 2.8], [1.4, 0.0, 1.4], (0, 0, 6)),
-    "LeftShoulderPad": ([-0.3, 4.7, -0.3], [3.1, 6.8, 3.1], None, (0, 0, 0)),
-    "RightUpperArm":   ([1.1, 0.7, -2.6], [3.9, 7.2, 0.2], [2.5, 6.5, -1.2], (0, 8, 50)),
-    "RightLowerArm":   ([0.0, -6.0, 0.0], [2.8, 0.0, 2.8], [1.4, 0.0, 1.4], (0, -50, 42)),
-    "RightShoulderPad":([-0.3, 4.7, -0.3], [3.1, 6.8, 3.1], None, (0, 0, 0)),
-    "LeftUpperLeg":    ([0.85, -5.75, 3.1], [3.65, 0.0, 5.9], [2.25, 0.0, 4.5], (-5, 0, 5)),
-    "LeftLowerLeg":    ([0.0, -5.75, 0.0], [2.8, 0.0, 2.8], [1.4, 0.0, 1.4], (5, 0, -5)),
-    "RightUpperLeg":   ([0.85, -5.75, 0.1], [3.65, 0.0, 2.9], [2.25, 0.0, 1.5], (5, 0, -3)),
-    "RightLowerLeg":   ([0.0, -5.75, 0.0], [2.8, 0.0, 2.8], [1.4, 0.0, 1.4], (-5, 0, 3)),
-}
-
-def reshape(shape):
-    seen = set()
-    for e in walk(shape["elements"]):
-        g = GEOMETRY.get(e["name"])
-        if g is None:
-            raise SystemExit(f"no geometry for source element {e['name']}")
-        f, t, origin, rot = g
-        e["from"], e["to"] = [float(v) for v in f], [float(v) for v in t]
-        e["rotationOrigin"] = [float(v) for v in (origin or [(a + b) / 2 for a, b in zip(f, t)])]
-        for k in ("rotationX", "rotationY", "rotationZ"):
-            e.pop(k, None)
-        for k, v in zip(("rotationX", "rotationY", "rotationZ"), rot):
-            if v: e[k] = float(v)
-        seen.add(e["name"])
-    missing = set(GEOMETRY) - seen
-    if missing:
-        raise SystemExit(f"source shape lacks {sorted(missing)}")
-    return retune_death(shape)
-
-# Keyframes are offsets from the rest pose. The new hunch, head tilt and raised
-# arms would otherwise carry into the corpse and push it into the ground, so the
-# final death frame cancels them: the body lies flat with the arms flung back.
-# (rotationX, rotationY, rotationZ) added on top of the rest pose at that frame.
-DEATH_POSE = {
-    "UpperTorso":    (0, 0, 16),
-    "Head":          (21, 0, -9),
-    "Apron":         (0, 0, -9),
-    "LeftUpperArm":  (-15, 14, -90),
-    "LeftLowerArm":  (0, 0, -6),
-    "RightUpperArm": (15, -8, -50),
-    "RightLowerArm": (0, 50, -42),
-}
-
-def retune_death(shape):
-    die = next(a for a in shape["animations"] if a["code"] == "die")
-    first, last = die["keyframes"][0], die["keyframes"][-1]
-    for name, (rx, ry, rz) in DEATH_POSE.items():
-        last["elements"].setdefault(name, {}).update(rotationX=float(rx), rotationY=float(ry), rotationZ=float(rz))
-        first["elements"].setdefault(name, {}).update(rotationX=0.0, rotationY=0.0, rotationZ=0.0)
-    return shape
-
-# A few extra child boxes where the concept art has them: big pale hands,
-# chunky shoes, a ragged split apron hem and a shaggy beard edge. Children move
-# with their animated parent, so they need no keyframes.
-def _box(name, f, t, rot=None, origin=None):
-    e = {"name": name, "from": [float(v) for v in f], "to": [float(v) for v in t],
-         "faces": {k: {"texture": "#" + TEX_KEY, "uv": [0, 0, 0, 0]}
-                   for k in ("north", "east", "south", "west", "up", "down")}}
-    if rot:
-        e["rotationOrigin"] = [float(v) for v in (origin or [(a + b) / 2 for a, b in zip(f, t)])]
-        for k, v in zip(("rotationX", "rotationY", "rotationZ"), rot):
-            if v: e[k] = float(v)
-    return e
-
-DETAILS = {
-    "Apron": [
-        _box("ApronFlap1", [0.0, -1.8, 0.0], [0.6, 0.0, 2.6], rot=(-6, 0, 0), origin=[0.3, 0.0, 1.3]),
-        _box("ApronFlap2", [0.0, -1.1, 3.4], [0.6, 0.0, 6.2], rot=(5, 0, 0), origin=[0.3, 0.0, 4.8]),
-    ],
-}
-for side in ("Left", "Right"):
-    DETAILS[side + "LowerArm"] = [_box(side + "Hand", [-0.3, -2.4, -0.3], [3.1, 0.6, 3.1])]
-    DETAILS[side + "LowerLeg"] = [_box(side + "Shoe", [-0.3, 0.0, -0.35], [3.7, 1.8, 3.15])]
-
-def add_details(shape):
-    by_name = {e["name"]: e for e in walk(shape["elements"])}
-    for parent, kids in DETAILS.items():
-        if parent not in by_name:
-            raise SystemExit(f"detail parent {parent} missing from the source shape")
-        by_name[parent].setdefault("children", []).extend(copy.deepcopy(kids))
-    return shape
-
-# ---------------------------------------------------------------- facing
-# Vintage Story creatures face -X: the vanilla wolf's head is at low X and its
-# tail at high X (checked in 1.22.7 assets; the 2.2.2 test suite checks it
-# too). Everything above is built facing +X, so the finished model is turned
-# 180 degrees about the vertical axis through the block centre. In each
-# element's parent frame (relative to the parent's "from", size W x D):
-# x -> W - x, z -> D - z, rotations (rx, ry, rz) -> (-rx, ry, -rz), keyframe
-# offsets (ox, oy, oz) -> (-ox, oy, -oz); faces swap east<->west and
-# north<->south, so the front is the "west" face.
-SWAP_FACE = {"east": "west", "west": "east", "north": "south", "south": "north", "up": "up", "down": "down"}
-
-def _turn(e, W, D):
-    f, t = e["from"], e["to"]
-    e["from"], e["to"] = [W - t[0], f[1], D - t[2]], [W - f[0], t[1], D - f[2]]
-    if "rotationOrigin" in e:
-        o = e["rotationOrigin"]
-        e["rotationOrigin"] = [W - o[0], o[1], D - o[2]]
-    for k in ("rotationX", "rotationZ"):
-        if e.get(k): e[k] = -e[k]
-    e["faces"] = {SWAP_FACE[k]: v for k, v in e["faces"].items()}
-    for c in e.get("children", []):
-        _turn(c, t[0] - f[0], t[2] - f[2])
-
-def turn_around(shape):
-    for e in shape["elements"]:
-        _turn(e, 16.0, 16.0)
-    for a in shape["animations"]:
-        for kf in a["keyframes"]:
-            for v in kf["elements"].values():
-                for k in ("rotationX", "rotationZ", "offsetX", "offsetZ"):
-                    if v.get(k): v[k] = -v[k]
-    return shape
-
-# ---------------------------------------------------------------- UV layout
-def half(v):
-    return max(0.5, round(v * 2) / 2)
+PX = 3              # texture pixels per UV unit: the 5-unit head gets a 15x15 face
+ATLAS_W = 32        # UV units across (96 px)
+FRONT, BACK = "west", "east"   # the model faces -X
 
 def walk(elements):
     for e in elements:
         yield e
         yield from walk(e.get("children", []))
 
-def layout_uvs(shape):
+def enabled(face):
+    return face.get("enabled", True) is not False
+
+# ---------------------------------------------------------------- UV layout
+# Laid out in whole texture pixels so every face starts and ends on a pixel.
+def relayout(shape):
     blocks = []
     for e in walk(shape["elements"]):
-        dx, dy, dz = (half(t - f) for f, t in zip(e["from"], e["to"]))
+        faces = e.get("faces", {})
+        for fd in faces.values():
+            fd["texture"] = "#" + TEX_KEY
+            if enabled(fd):
+                fd.pop("rotation", None)        # repainted, so no need to turn faces
+        if not any(enabled(fd) for fd in faces.values()):
+            for fd in faces.values():
+                fd["uv"] = [0, 0, 0, 0]
+            continue
+        dx, dy, dz = (max(1, round((t - f) * PX)) for f, t in zip(e["from"], e["to"]))
         blocks.append((e, dx, dy, dz, 2 * dx + 2 * dz, dz + dy))
-    blocks.sort(key=lambda b: -b[5])
-    x = y = shelf = 0.0
-    pad = 0.5
+    blocks.sort(key=lambda b: (-b[5], b[0]["name"]))
+    x = y = shelf = 0
+    W = ATLAS_W * PX
     for e, dx, dy, dz, w, h in blocks:
-        if x + w > ATLAS:
-            x, y, shelf = 0.0, y + shelf + pad, 0.0
-        if y + h > ATLAS:
-            raise SystemExit("UV atlas overflow")
+        if x + w > W:
+            x, y, shelf = 0, y + shelf + 1, 0
         f = e["faces"]
         def put(name, u, v, fw, fh):
-            if name in f:
-                f[name]["uv"] = [u, v, u + fw, v + fh]
+            if name in f and enabled(f[name]):
+                f[name]["uv"] = [u / PX, v / PX, (u + fw) / PX, (v + fh) / PX]
+            elif name in f:
+                f[name]["uv"] = [0, 0, 0, 0]
         put("up", x + dz, y, dx, dz)
         put("down", x + dz + dx, y, dx, dz)
-        put("west", x, y + dz, dz, dy)                 # front (the model faces -X)
+        put(FRONT, x, y + dz, dz, dy)
         put("north", x + dz, y + dz, dx, dy)
-        put("east", x + dz + dx, y + dz, dz, dy)       # back
+        put(BACK, x + dz + dx, y + dz, dz, dy)
         put("south", x + 2 * dz + dx, y + dz, dx, dy)
-        x += w + pad
+        x += w + 1
         shelf = max(shelf, h)
+    height = y + shelf
+    height += (-height) % PX
+    shape["textureWidth"], shape["textureHeight"] = ATLAS_W, height // PX
+    shape["textures"] = {TEX_KEY: "seventhnightzombies:entity/zombie-normal"}
+    shape["textureSizes"] = {TEX_KEY: [ATLAS_W, height // PX]}
     return shape
 
 # ---------------------------------------------------------------- painting
-# Painted at PX pixels per UV unit (2 -> a 128x128 PNG for the 64x64 UV atlas):
-# chunky pixels and soft, muddy shading like the concept art. Detail (skull
-# showing through, rips, grime) is in the paint, not in extra boxes.
+# Chunky pixels and soft, muddy shading like the concept art. Detail (skull
+# showing through, rips, grime, the apron, hands and shoes) is all paint.
 BASE = dict(
     skin=(142, 148, 134), skin_dark=(96, 102, 92), skin_light=(170, 174, 160), rot=(104, 80, 62),
     bruise=(120, 106, 116), bone=(198, 192, 172), bone_dark=(132, 124, 106),
@@ -472,153 +230,187 @@ def grime(t, p, amount=0.35):
     g = np.linspace(0, amount, t.h)[:, None, None]
     t.a = t.a * (1 - g) + np.array(p["grime_dark"], float) * g
 
+
+def paint_head(t, p, face):
+    front, back, side = face == FRONT, face == BACK, face in ("north", "south")
+    W, H, R = t.w, t.h, t.rng
+    t.base(p["skin"], 0.05, 0.18)
+    t.spots(p["skin_dark"], 4, 1, 0.45); t.spots(p["bruise"], 2, 1, 0.4)
+    if front:
+        ey = H // 4 + 1                                                 # eye row, high on the face
+        for i, ex in enumerate((1, W - 5)):                             # deep, bruised sockets
+            t.rect(ex - (i == 0), ey - 1, ex + 4 + (i == 1), ey + 3, tinted(p["skin_dark"], p["bruise"], 0.3), 0.08)
+            t.rect(ex, ey, ex + 4, ey + 3, p["socket"], 0.08)
+            t.rect(ex + 1, ey, ex + 3, ey + 2, p["eye"], 0.08)          # cloudy, staring eyeball
+            t.px(ex + 1 + i, ey + (1 - i), p["socket"], 0.9)            # mismatched pinprick pupils
+            t.px(ex + 2 - i, ey + 1, p["blood"], 0.45)                  # bloodshot
+            t.px(ex + int(R.integers(0, 4)), ey + 3, p["socket"], 0.8)  # ragged lower lid
+        for x in range(W):                                              # heavy dark brow
+            if R.random() < 0.8: t.px(x, ey - 2, p["skin_dark"], 0.8)
+            if R.random() < 0.25: t.px(x, ey - 2, p["bone"], 0.5)       # skull showing through
+        mid = W // 2
+        t.px(mid - 1, ey + 3, p["socket"]); t.px(mid, ey + 3, p["socket"])          # rotted-out nose
+        t.px(mid - 1, ey + 2, p["skin_dark"], 0.8); t.px(mid, ey + 2, p["skin_dark"], 0.8)
+        for x in (0, 1, W - 2, W - 1):                                  # sunken cheeks over cheekbone
+            t.px(x, ey + 4, p["skin_dark"], 0.7); t.px(x, ey + 3, p["bone"], 0.45)
+        my = ey + 5
+        t.rect(mid - 3, my, mid + 4, my + 4, p["mouth"], 0.06)          # wide gaping mouth
+        for x in range(mid - 3, mid + 4):
+            if (x - mid) % 2 == 0 or R.random() < 0.2:                  # gappy, crooked teeth
+                t.px(x, my, p["teeth"])
+                if R.random() < 0.3: t.px(x, my + 1, p["teeth"], 0.8)    # one hangs long
+            if (x - mid) % 2 == 1 and R.random() < 0.6: t.px(x, my + 3, p["teeth"], 0.85)
+        t.px(mid - 4, my + 1, p["blood"], 0.6); t.px(mid + 4, my + 2, p["blood"], 0.7)
+        for y in range(my + 4, H):                                      # drool of blood to the chin
+            t.px(mid + 3, y, p["blood_dark"], 0.6)
+        t.rect(0, 0, 3, ey - 2, p["rot"], 0.12)                         # rot down one temple
+        t.spots(p["grime_dark"], 3, 1, 0.35)
+        for x in range(W):                                              # thin, receding hairline
+            if R.random() < 0.4: t.px(x, 0, p["hair"], 0.8)
+    elif face == "up":
+        t.spots(p["hair"], 7, 1, 0.75); t.spots(p["bone"], 1, 1, 0.5); t.spots(p["rot"], 2, 1, 0.6)
+    else:
+        for x in range(W):                                              # stringy hair down the back and sides
+            if R.random() < (0.7 if back else 0.4):
+                for y in range(0, int(R.integers(2, H // 2 if back else H // 3))):
+                    t.px(x, y, p["hair"], 0.8)
+        if side:
+            t.rect(W // 2 - 1, H // 2 - 1, W // 2 + 1, H // 2 + 2, p["skin_dark"], 0.06)   # ear
+            t.px(W // 2 + 2, H // 4, p["bone"], 0.6)
+    t.shade(0.12)
+
+def u(n):
+    return int(round(n * PX))
+
 def paint_face(t, p, el, face):
-    """Paint one element face. Front is "west" (-X), back is "east"."""
+    """Paint one face of one part of the 2.0.9 zombie (front = west, -X)."""
     n = el["name"]
-    front, back, side = face == "west", face == "east", face in ("north", "south")   # model faces -X
+    front, back, side = face == FRONT, face == BACK, face in ("north", "south")
     W, H, R = t.w, t.h, t.rng
     if n == "Head":
-        t.base(p["skin"], 0.05, 0.18)
-        t.spots(p["skin_dark"], 4, 1, 0.45); t.spots(p["bruise"], 2, 1, 0.4)
+        paint_head(t, p, face)
+    elif n == "Neck":
+        t.base(p["skin"], 0.05, 0.18); t.spots(p["skin_dark"], 3, 1, 0.5)
         if front:
-            ey = H // 4 + 1                                                 # eye row, high on the face
-            for i, ex in enumerate((1, W - 5)):                             # deep, bruised sockets
-                t.rect(ex - (i == 0), ey - 1, ex + 4 + (i == 1), ey + 3, tinted(p["skin_dark"], p["bruise"], 0.3), 0.08)
-                t.rect(ex, ey, ex + 4, ey + 3, p["socket"], 0.08)
-                t.rect(ex + 1, ey, ex + 3, ey + 2, p["eye"], 0.08)          # cloudy, staring eyeball
-                t.px(ex + 1 + i, ey + (1 - i), p["socket"], 0.9)            # mismatched pinprick pupils
-                t.px(ex + 2 - i, ey + 1, p["blood"], 0.45)                  # bloodshot
-                t.px(ex + int(R.integers(0, 4)), ey + 3, p["socket"], 0.8)  # ragged lower lid
-            for x in range(W):                                              # heavy dark brow
-                if R.random() < 0.8: t.px(x, ey - 2, p["skin_dark"], 0.8)
-                if R.random() < 0.25: t.px(x, ey - 2, p["bone"], 0.5)       # skull showing through
-            mid = W // 2
-            t.px(mid - 1, ey + 3, p["socket"]); t.px(mid, ey + 3, p["socket"])          # rotted-out nose
-            t.px(mid - 1, ey + 2, p["skin_dark"], 0.8); t.px(mid, ey + 2, p["skin_dark"], 0.8)
-            for x in (0, 1, W - 2, W - 1):                                  # sunken cheeks over cheekbone
-                t.px(x, ey + 4, p["skin_dark"], 0.7); t.px(x, ey + 3, p["bone"], 0.45)
-            my = ey + 5
-            t.rect(mid - 3, my, mid + 4, my + 4, p["mouth"], 0.06)          # wide gaping mouth
-            for x in range(mid - 3, mid + 4):
-                if (x - mid) % 2 == 0 or R.random() < 0.2:                  # gappy, crooked teeth
-                    t.px(x, my, p["teeth"])
-                    if R.random() < 0.3: t.px(x, my + 1, p["teeth"], 0.8)    # one hangs long
-                if (x - mid) % 2 == 1 and R.random() < 0.6: t.px(x, my + 3, p["teeth"], 0.85)
-            t.px(mid - 4, my + 1, p["blood"], 0.6); t.px(mid + 4, my + 2, p["blood"], 0.7)
-            for y in range(my + 4, H):                                      # drool of blood to the chin
-                t.px(mid + 3, y, p["blood_dark"], 0.6)
-            t.rect(0, 0, 3, ey - 2, p["rot"], 0.12)                         # rot down one temple
-            t.spots(p["grime_dark"], 3, 1, 0.35)
-            for x in range(W):                                              # thin, receding hairline
-                if R.random() < 0.4: t.px(x, 0, p["hair"], 0.8)
-        elif face == "up":
-            t.spots(p["hair"], 7, 1, 0.75); t.spots(p["bone"], 1, 1, 0.5); t.spots(p["rot"], 2, 1, 0.6)
-        else:
-            for x in range(W):                                              # stringy hair down the back and sides
-                if R.random() < (0.7 if back else 0.4):
-                    for y in range(0, int(R.integers(2, H // 2 if back else H // 3))):
-                        t.px(x, y, p["hair"], 0.8)
-            if side:
-                t.rect(W // 2 - 1, H // 2 - 1, W // 2 + 1, H // 2 + 2, p["skin_dark"], 0.06)   # ear
-                t.px(W // 2 + 2, H // 4, p["bone"], 0.6)
-        t.shade(0.12)
-    elif n == "Beard" or n.startswith("BeardStrand"):
-        t.base(p["beard"], 0.07, 0.16)
-        for x in range(0, W, 2):                                            # matted strands
-            for y in range(H):
-                t.px(x, y, p["beard_dark"], 0.45)
-        for x in range(W):                                                  # ragged ends
-            for y in range(H - int(R.integers(0, 3)), H):
-                t.px(x, y, tinted(p["beard_dark"], (0, 0, 0), 0.3), 0.8)
-        t.shade(0.10)
+            for y in range(H // 2, H):                                      # blood run from the mouth
+                t.px(W // 2 + 1, y, p["blood_dark"], 0.55)
+        t.shade(0.16)
     elif n == "UpperTorso":
         t.base(p["shirt"], 0.05, 0.14); t.vstripes(p["stripe"], 2)
-        grime(t, p, 0.25)
+        grime(t, p, 0.2)
         if front:
-            t.rect(W // 2 - 2, 0, W // 2 + 2, 3, p["skin_dark"], 0.06)      # open collar
-            t.spots(p["blood_dark"], 1, 1, 0.6, (W // 2 - 2, 2, W // 2 + 2, 5))
+            t.rect(W // 2 - 2, 0, W // 2 + 2, u(1.2), p["skin_dark"], 0.06)  # open collar
+            t.rect(1, u(1.6), W - 1, H, p["apron"], 0.05)                    # apron bib
+            t.spots(p["grime"], 4, 1, 0.55, (1, u(1.6), W - 1, H))
+            t.spots(p["blood_dark"], 2, 1, 0.6, (1, u(1.6), W - 1, u(3.2)))
+            for x in (1, W - 2):                                            # bib straps up to the shoulders
+                for y in range(0, u(1.6)): t.px(x, y, p["apron"], 0.85)
+        elif back:
+            for y in range(H):                                              # apron straps crossing the back
+                x = int(round((W - 1) * y / max(1, H - 1)))
+                t.px(x, y, p["apron"], 0.8); t.px(W - 1 - x, y, p["apron"], 0.8)
         t.spots(p["grime_dark"], 3, 1, 0.5)
         t.shade(0.14)
-    elif n == "Apron" or n.startswith("ApronFlap"):
-        t.base(p["apron"], 0.05, 0.16)
-        grime(t, p, 0.5)
-        t.spots(p["grime"], 5, 1, 0.55); t.spots(p["grime_dark"], 3, 1, 0.5)
-        if n == "Apron" and front:
-            t.spots(p["blood_dark"], 1, 1, 0.55, (0, 0, W, H // 4))
-        for x in range(W):                                                  # tattered hem
-            for y in range(H - int(R.integers(0, 3)), H):
-                t.px(x, y, p["grime_dark"], 0.8)
-        t.shade(0.10)
-    elif "ShoulderPad" in n:
-        t.base(p["leather"], 0.05, 0.14)
-        t.rect(0, 0, W, 1, p["leather_light"], 0.05)
-        if face not in ("up", "down"):
-            t.px(W // 2, H // 2, p["skin_light"], 0.7)                      # rivet
-        t.shade(0.18)
-    elif "UpperArm" in n:
-        t.base(p["shirt"], 0.05, 0.14); t.vstripes(p["stripe"], 2)
-        t.spots(p["grime_dark"], 2, 1, 0.5)
-        t.shade(0.14)
-    elif "LowerArm" in n:
-        t.base(p["shirt"], 0.05, 0.14); t.vstripes(p["stripe"], 2)
-        for x in range(W):                                                  # ragged sleeve end
-            for y in range(H - int(R.integers(1, 4)), H):
-                t.px(x, y, p["skin"], 0.9)
-        t.spots(p["grime_dark"], 2, 1, 0.5)
-        t.shade(0.14)
-    elif n.endswith("Hand"):
-        t.base(p["skin"], 0.06, 0.2)
-        t.spots(p["skin_dark"], 3, 1, 0.5); t.spots(p["rot"], 1, 1, 0.55); t.spots(p["bone"], 1, 1, 0.5)
-        if face == "down":                                                  # knuckles / fingertips
-            for x in range(1, W - 1, 2):
-                for y in range(H): t.px(x, y, p["skin_dark"], 0.35)
-        t.shade(0.14)
     elif n == "LowerTorso":
-        t.base(p["trousers"], 0.05, 0.14)
-        if face not in ("up", "down"):
-            t.rect(0, 0, W, 2, p["leather"], 0.06)                          # belt
+        if front:
+            t.base(p["apron"], 0.05, 0.16); grime(t, p, 0.35)
+            t.spots(p["grime"], 4, 1, 0.55); t.spots(p["grime_dark"], 2, 1, 0.5)
+        else:
+            t.base(p["trousers"], 0.05, 0.14)
+            if face not in ("up", "down"):
+                t.rect(0, 0, W, u(0.8), p["leather"], 0.06)                 # belt
+                if side: t.rect(0, u(0.8), 1, H, p["apron"], 0.05)          # apron edge
         t.shade(0.12)
-    elif "UpperLeg" in n or "LowerLeg" in n:
+    elif n.startswith("UpperArm"):
+        t.base(p["shirt"], 0.05, 0.14); t.vstripes(p["stripe"], 2)
+        t.spots(p["grime_dark"], 2, 1, 0.5)
+        if face == "up":
+            t.base(p["leather"], 0.05, 0.14)
+        elif face != "down":
+            t.rect(0, 0, W, u(1.8), p["leather"], 0.06)                     # leather shoulder pad
+            t.rect(0, u(1.8) - 1, W, u(1.8), p["leather_light"], 0.05)
+            if not side: t.px(W // 2, u(0.9), p["skin_light"], 0.7)         # rivet
+        t.shade(0.14)
+    elif n.startswith("LowerArm"):
+        hand = u(2.6)
+        if face == "down":
+            t.base(p["skin"], 0.06, 0.2); t.spots(p["skin_dark"], 2, 1, 0.5)
+            for x in range(1, W - 1, 2):                                    # fingertips
+                for y in range(H): t.px(x, y, p["skin_dark"], 0.35)
+        else:
+            t.base(p["shirt"], 0.05, 0.14); t.vstripes(p["stripe"], 2)
+            t.spots(p["grime_dark"], 2, 1, 0.5)
+            if face != "up":
+                cut = H - hand
+                for x in range(W):                                          # ragged sleeve end
+                    for y in range(cut - int(R.integers(0, 3)), H):
+                        t.px(x, y, p["skin"], 1.0)
+                hs = Tile(W, hand, R).base(p["skin"], 0.06, 0.2)            # big pale hand
+                hs.spots(p["skin_dark"], 2, 1, 0.5); hs.spots(p["rot"], 1, 1, 0.5)
+                t.a[cut:, :] = hs.a
+                for x in range(1, W - 1, 2):                                # finger lines
+                    for y in range(H - u(1.2), H): t.px(x, y, p["skin_dark"], 0.4)
+        t.shade(0.14)
+    elif n.startswith("UpperFoot"):                                         # thigh
         t.base(p["trousers"], 0.05, 0.18)
         t.spots(p["trousers_light"], 2, 1, 0.4); t.spots(p["trousers_dark"], 3, 1, 0.5)
-        if face not in ("up", "down"):
-            if R.random() < 0.7:                                            # irregular rip showing grey skin
-                t.rip(p["skin_dark"], p["trousers_light"], 1, 3)
-            if "LowerLeg" in n:
-                grime(t, p, 0.35)
+        if front:
+            hem = H - u(2.5)                                                # apron to just above the knee
+            t.rect(0, 0, W, hem, p["apron"], 0.05); grime(t, p, 0.4)
+            t.spots(p["grime"], 3, 1, 0.55, (0, 0, W, hem))
+            for x in range(W):                                              # ragged split hem
+                for y in range(hem - int(R.integers(0, 4)), hem):
+                    t.px(x, y, p["grime_dark"], 0.85)
+        elif face not in ("up", "down") and R.random() < 0.8:
+            t.rip(p["skin_dark"], p["trousers_light"], 1, 3)
         t.shade(0.12)
-    elif n.endswith("Shoe"):
-        t.base(p["boot"], 0.05, 0.16); t.spots(p["boot_dark"], 3, 1, 0.5)
-        if face == "down": t.base(p["sole"], 0.05)
-        elif face != "up":
+    elif n.startswith("LowerFoot"):                                         # shin and shoe
+        shoe = u(2.2)
+        if face == "down":
+            t.base(p["sole"], 0.05)
+        elif face == "up":
+            t.base(p["trousers"], 0.05, 0.14)
+        else:
+            t.base(p["trousers"], 0.05, 0.18)
+            t.spots(p["trousers_light"], 2, 1, 0.4); t.spots(p["trousers_dark"], 3, 1, 0.5)
+            if R.random() < 0.7:
+                t.rip(p["skin_dark"], p["trousers_light"], 1, 3)            # grey skin through the rips
+            grime(t, p, 0.35)
+            cut = H - shoe
+            st = Tile(W, shoe, R).base(p["boot"], 0.05, 0.16)
+            st.spots(p["boot_dark"], 2, 1, 0.5)
+            t.a[cut:, :] = st.a
             t.rect(0, H - 1, W, H, p["sole"], 0.05)
-            t.rect(0, 1, W, 2, p["boot_dark"], 0.06)                        # cracked leather band
-        t.shade(0.16)
+            t.rect(0, cut, W, cut + 1, p["boot_dark"], 0.06)                # worn shoe top
+        t.shade(0.14)
     else:
         t.base(p["skin"]).shade()
 
 def paint(shape, pal, seed):
     rng = np.random.default_rng(seed)
-    img = np.zeros((ATLAS * PX, ATLAS * PX, 4), dtype=np.uint8)
+    tw, th = shape["textureWidth"] * PX, shape["textureHeight"] * PX
+    img = np.zeros((th, tw, 4), dtype=np.uint8)
+    img[..., :3] = 40; img[..., 3] = 255
     for e in walk(shape["elements"]):
-        for face in sorted(e["faces"]):
-            u0, v0, u1, v1 = (int(round(c * PX)) for c in e["faces"][face]["uv"])
-            w, h = max(1, u1 - u0), max(1, v1 - v0)
+        for face in sorted(e.get("faces", {})):
+            fd = e["faces"][face]
+            if not enabled(fd): continue
+            u0, v0, u1, v1 = (int(round(c * PX)) for c in fd["uv"])
+            w, h = u1 - u0, v1 - v0
+            if w <= 0 or h <= 0: continue
             t = Tile(w, h, rng)
             paint_face(t, pal, e, face)
-            img[v0:v0 + h, u0:u0 + w, :3] = np.clip(t.a, 0, 255).astype(np.uint8)
-            img[v0:v0 + h, u0:u0 + w, 3] = 255
+            img[v0:v1, u0:u1, :3] = np.clip(t.a, 0, 255).astype(np.uint8)
     return Image.fromarray(img, "RGBA")
 
 # ---------------------------------------------------------------- main
 def main():
-    if len(sys.argv) > 1:
-        src = json.loads(Path(sys.argv[1]).read_text())
-        shape = layout_uvs(turn_around(add_details(reshape(convert_shape(src)))))
-        SHAPE_OUT.write_text(json.dumps(shape, indent=2) + "\n")
-        print(f"wrote {SHAPE_OUT.relative_to(ROOT)}")
     shape = json.loads(SHAPE_OUT.read_text())
-    for i, (variant, pal) in enumerate(PALETTES.items()):
+    if "--relayout" in sys.argv[1:]:
+        shape = relayout(shape)
+        SHAPE_OUT.write_text(json.dumps(shape, indent=2) + "\n")
+        print(f"wrote {SHAPE_OUT.relative_to(ROOT)} (UVs {shape['textureWidth']}x{shape['textureHeight']})")
+    for variant, pal in PALETTES.items():
         img = paint(shape, pal, seed=1234)   # same seed: identical wear pattern, different colours
         out = TEX_DIR / f"zombie-{variant}.png"
         img.save(out, optimize=True)
