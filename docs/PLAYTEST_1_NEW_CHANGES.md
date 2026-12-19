@@ -513,6 +513,7 @@ animator in tests, and the creature spawned on a real 1.22.7 server.
 
 Back up the world first: once 2.5 saves, older versions refuse it.
 
+- [ ] **Stakes:** place sharpened stakes while facing north, east, south and west; each points the way you faced. Break one: you get a stake that stacks with crafted ones. Zombies are still caught by every facing.
 - [ ] **Rot Concentrate:** 6 Rot in each of the 4 cooking-pot slots makes one; 1 Rot per slot no longer works.
 - [ ] `/zombiepin add home safe` at your base. `/lastwatch` shows `Pin: Safe (home)`; the spawn status says Safe.
 - [ ] At night inside the Safe area: no new zombies appear, and stored zombies don't wake (`/snseed` next door, then walk in: they stay stored).

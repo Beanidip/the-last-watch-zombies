@@ -25,6 +25,11 @@ the version they were made against and do not change the packaged gameplay.
   no pins; a bad pin record stops the server instead of being dropped. Older
   builds refuse a v10 save, so back up worlds before testing.
 ### Changed
+- **Sharpened stakes face where you look:** vanilla palisade stakes have four
+  facings but no placement rule, so they always landed facing west. A patch
+  (`patches/palisadestakes-orientable.json`) adds the game's HorizontalOrientable
+  behaviour; broken stakes drop as the west stack so they merge with crafted ones.
+  The zombie trap already works with all four facings.
 - **Rot Concentrate costs 24 Rot again** (6 per pot slot), as in 2.0.9; the
   2.2.1 change to 4 Rot is reverted at the owner's request.
 ### Tests

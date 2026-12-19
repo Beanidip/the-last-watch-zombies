@@ -3,6 +3,7 @@
   marks the area around you. Safe areas get no new zombies, wake-ups or horde
   waves, and stored zombies can't wander in. Threat and Epicenter areas get more
   zombies, more special zombies and occasional Alphas. See `/zombiepin list`.
+- **Sharpened stakes** now face the direction you're looking when you place them.
 - **Rot Concentrate** costs 24 Rot again (6 in each pot slot), as in 2.0.9.
 - Back up your world first: 2.5 saves can't be opened by older versions.
 

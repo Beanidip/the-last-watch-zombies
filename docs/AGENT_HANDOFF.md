@@ -95,6 +95,9 @@ python3 scripts/gen-config-doc.py config-dump > docs/CONFIGURATION.md
 
 ## Dev log (newest first)
 
+### 2026-12-19 — stakes face the player (`feature/2.5-zone-pins`)
+- Owner: stakes only faced one way. Vanilla `palisadestakes` has `side` variants but no orientation behaviour; added `patches/palisadestakes-orientable.json` (HorizontalOrientable, dropBlockFace west) plus an asset check. Real-server load: "16 patches ... successfully applied 16 ... no errors". Not tried in a game client.
+
 ### 2026-12-17 — 2.5 zone pins and Rot Concentrate (`feature/2.5-zone-pins`)
 - Owner answers: "rot 24", pins 1C / 2A / 3A / 4A.
 - Pins: `ZonePinRecord`/`ZonePinEffect`/`ZonePins` (pure rules), `LastWatchZones` pin list + `PinEffect`, `AmbientLimit`, Safe gate in `CanReactivateDormant`, `PlanZoneMigration(..., blocked)` with `ZonePins.ClipMigration`, `RunEpicenterFeed` (finishDay only), rift-leak skip, `/zombiepin` (`PinCommand` is pure for tests), `/lastwatch` pin line; `SeventhNightSystem` scales the wake batch, keeps horde waves out of Safe zones, and promotes/boosts rolled spawns in `Spawn`. Map snapshot is now `{Zones, Pins}` (client and server must match versions, as before).

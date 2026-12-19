@@ -84,6 +84,20 @@ rot_per_slot = (tunic.get("ingredients", {}).get("R") or {}).get("quantity")
 rot_slots = (tunic.get("ingredientPattern") or "").count("R")
 if rot_per_slot and f"{rot_per_slot * rot_slots} Rot" not in lang.get("itemdesc-rotcoveredtunic", ""):
     fail(f"itemdesc-rotcoveredtunic should state {rot_per_slot * rot_slots} Rot")
+# 2.5: vanilla palisade stakes have four facings but no placement rule, so
+# they always land facing west. The mod patches in HorizontalOrientable
+# (faces the way the player looks; drops as the -west stack the recipe makes).
+stake_patch = parsed.get(ROOT / "assets/seventhnightzombies/patches/palisadestakes-orientable.json")
+ok = isinstance(stake_patch, list) and any(
+    p.get("file") == "game:blocktypes/wood/palisadestakes.json" and p.get("op") == "add" and p.get("path") == "/behaviors"
+    and any(b.get("name") == "HorizontalOrientable" and (b.get("properties") or {}).get("dropBlockFace") == "west"
+            for b in (p.get("value") or []))
+    for p in stake_patch)
+if not ok:
+    fail("palisadestakes-orientable.json must add HorizontalOrientable (dropBlockFace west) to game palisade stakes")
+stake_recipe = parsed.get(ROOT / "assets/seventhnightzombies/recipes/grid/sharpenedstakes.json", {})
+if (stake_recipe.get("output") or {}).get("code") != "game:palisadestakes-west":
+    fail("sharpened stakes recipe must output game:palisadestakes-west (the orientable drop face)")
 conc = parsed.get(ROOT / "assets/seventhnightzombies/recipes/cooking/rotconcentrate.json", {})
 conc_rot = (conc.get("ingredients") or [{}])[0]
 slots = conc_rot.get("minQuantity")
