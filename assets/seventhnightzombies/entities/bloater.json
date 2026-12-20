@@ -23,8 +23,8 @@
       "base": "seventhnightzombies:entity/bloater"
     },
     "textures": {
-      "afflicted4": {
-        "base": "seventhnightzombies:entity/afflicted4"
+      "zombie": {
+        "base": "seventhnightzombies:entity/zombie-bloater"
       }
     },
     "behaviors": [

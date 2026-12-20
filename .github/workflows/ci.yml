@@ -28,6 +28,10 @@ jobs:
       - uses: actions/checkout@v4
       - name: Validate JSON assets and version metadata
         run: python3 scripts/validate-assets.py
+      - name: Horde model is generated from the zombie model
+        run: python3 scripts/build-horde-model.py --check
+      - name: Special zombie models carry the zombie texture
+        run: python3 scripts/build-variant-models.py --check
 
   build-test:
     name: Build + regression tests (VS 1.22.7)
@@ -78,5 +82,5 @@ jobs:
       - name: Regression tests
         run: dotnet run --project tests/Regression.csproj -c Release "-p:VintageStoryPath=$RUNNER_TEMP/vs-server"
 
-      - name: Configuration defaults report (informational)
-        run: dotnet run --project tools/ConfigDump -c Release "-p:VintageStoryPath=$RUNNER_TEMP/vs-server" -- config-dump .
+      - name: Config artifacts match source (DEFAULT-*.json, CONFIG-REFERENCE.md, docs/CONFIGURATION.md)
+        run: bash scripts/refresh-config-files.sh --check "$RUNNER_TEMP/vs-server"

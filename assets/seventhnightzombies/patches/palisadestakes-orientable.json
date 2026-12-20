@@ -1,0 +1,10 @@
+[
+  {
+    "op": "add",
+    "path": "/behaviors",
+    "value": [
+      { "name": "HorizontalOrientable", "properties": { "dropBlockFace": "west" } }
+    ],
+    "file": "game:blocktypes/wood/palisadestakes.json"
+  }
+]

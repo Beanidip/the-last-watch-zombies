@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Vintagestory.API.Common;
 using Vintagestory.API.Common.Entities;
 using Vintagestory.API.Datastructures;
@@ -32,6 +33,31 @@ public sealed class BlockPitBonfire : Block, IIgnitable
             return true;
         }
         return false;
+    }
+
+    // All three bonfire blocks drop the plain, unlit starter. Without this
+    // the lit block dropped itself: a carryable light that never went out.
+    // Firewood already loaded into an unlit starter is returned; firewood in a
+    // burning one has burnt.
+    public override ItemStack[] GetDrops(IWorldAccessor world, BlockPos pos, IPlayer byPlayer, float dropQuantityMultiplier = 1f)
+    {
+        var pit = world.BlockAccessor.GetBlockEntity(pos) as BlockEntityPitBonfire;
+        return DropsFor(world.GetBlock(new AssetLocation(LastWatchZones.BonfireCode)),
+            world.GetItem(new AssetLocation("game", "firewood")), pit?.IsBurning == true, pit?.Kindling ?? 0);
+    }
+
+    public override ItemStack OnPickBlock(IWorldAccessor world, BlockPos pos)
+    {
+        var starter = world.GetBlock(new AssetLocation(LastWatchZones.BonfireCode));
+        return starter == null ? base.OnPickBlock(world, pos) : new ItemStack(starter);
+    }
+
+    internal static ItemStack[] DropsFor(Block starter, Item firewood, bool burning, int kindling)
+    {
+        var drops = new List<ItemStack>();
+        if (starter != null) drops.Add(new ItemStack(starter));
+        if (!burning && kindling > 0 && firewood != null) drops.Add(new ItemStack(firewood, kindling));
+        return drops.ToArray();
     }
 
     public EnumIgniteState OnTryIgniteStack(EntityAgent byEntity, BlockPos pos, ItemSlot slot, float secondsIgniting) =>
@@ -69,9 +95,9 @@ public sealed class BlockEntityPitBonfire : BlockEntity
     {
         base.Initialize(api);
         if (api.Side == EnumAppSide.Server)
-            tickId = RegisterGameTickListener(_ => ServerTick(), 2000);
+            tickId = RegisterGameTickListener(SafeCall.Tick(Api.Logger, "bonfire.serverTick", _ => ServerTick()), 2000);
         else
-            tickId = RegisterGameTickListener(_ => ClientEmbers(), 550);
+            tickId = RegisterGameTickListener(SafeCall.Tick(Api.Logger, "bonfire.embers", _ => ClientEmbers()), 550);
     }
 
     void ClientEmbers()

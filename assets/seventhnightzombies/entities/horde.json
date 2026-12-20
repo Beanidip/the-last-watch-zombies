@@ -1,0 +1,115 @@
+{
+  "code": "horde",
+  "class": "SeventhNightHorde",
+  "tags": [
+    "habitat-land"
+  ],
+  "weight": 700,
+  "canClimb": true,
+  "deadHitboxSize": {
+    "x": 1.7,
+    "y": 0.4
+  },
+  "eyeHeight": 1.65,
+  "attributes": {
+    "knockbackResistance": 0.9,
+    "isMechanical": true,
+    "deathByMultiplier": 1.0
+  },
+  "drops": [],
+  "client": {
+    "renderer": "Shape",
+    "shape": {
+      "base": "seventhnightzombies:entity/horde"
+    },
+    "textures": {
+      "zombie": {
+        "base": "seventhnightzombies:entity/zombie-normal"
+      }
+    },
+    "behaviors": [
+      {
+        "code": "repulseagents"
+      },
+      {
+        "code": "controlledphysics",
+        "stepHeight": 1.05,
+        "climbUpSpeed": 0.028,
+        "climbDownSpeed": 0.02
+      },
+      {
+        "code": "interpolateposition"
+      },
+      {
+        "code": "lastwatchhordebodies"
+      }
+    ],
+    "animations": [
+      {
+        "code": "idle",
+        "animation": "idle",
+        "blendMode": "Average",
+        "triggeredBy": {
+          "defaultAnim": true
+        }
+      },
+      {
+        "code": "walk",
+        "animation": "walk",
+        "animationSpeed": 0.55,
+        "blendMode": "Average",
+        "weight": 5
+      },
+      {
+        "code": "attack",
+        "animation": "attack",
+        "blendMode": "Add",
+        "weight": 8
+      },
+      {
+        "code": "die",
+        "animation": "die",
+        "blendMode": "Average",
+        "weight": 10,
+        "triggeredBy": {
+          "onControls": [
+            "dead"
+          ]
+        }
+      }
+    ]
+  },
+  "server": {
+    "behaviors": [
+      {
+        "code": "repulseagents"
+      },
+      {
+        "code": "controlledphysics",
+        "stepHeight": 1.05,
+        "climbUpSpeed": 0.028,
+        "climbDownSpeed": 0.02
+      },
+      {
+        "code": "health",
+        "currenthealth": 200,
+        "maxhealth": 200
+      },
+      {
+        "code": "deaddecay",
+        "hoursToDecay": 10000
+      }
+    ],
+    "attributes": {}
+  },
+  "collisionBoxSize": {
+    "x": 1.2,
+    "y": 1.85
+  },
+  "selectionBoxSize": {
+    "x": 2.8,
+    "y": 2.4
+  },
+  "canClimbAnywhere": false,
+  "climbTouchDistance": 0.65
+}

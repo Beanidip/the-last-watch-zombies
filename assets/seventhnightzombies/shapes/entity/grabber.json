@@ -5,27 +5,15 @@
     "entityTextureMode": true
   },
   "textureWidth": 32,
-  "textureHeight": 76,
+  "textureHeight": 77,
   "textureSizes": {
-    "seraph": [
+    "zombie": [
       32,
-      76
-    ],
-    "afflicted4": [
-      32,
-      76
-    ],
-    "afflicted42": [
-      32,
-      76
-    ],
-    "afflicted alpha": [
-      32,
-      76
+      77
     ]
   },
   "textures": {
-    "afflicted4": "seventhnightzombies:entity/afflicted4"
+    "zombie": "seventhnightzombies:entity/zombie-normal"
   },
   "elements": [
     {
@@ -51,62 +39,62 @@
       ],
       "faces": {
         "north": {
-          "texture": "#afflicted4",
+          "texture": "#zombie",
           "uv": [
-            0.0,
-            0.5,
-            0.5,
-            1.0
+            0,
+            0,
+            0,
+            0
           ],
           "enabled": false
         },
         "east": {
-          "texture": "#afflicted4",
+          "texture": "#zombie",
           "uv": [
-            0.5,
-            0.5,
-            1.0,
-            1.0
+            0,
+            0,
+            0,
+            0
           ],
           "enabled": false
         },
         "south": {
-          "texture": "#afflicted4",
+          "texture": "#zombie",
           "uv": [
-            1.0,
-            0.5,
-            1.5,
-            1.0
+            0,
+            0,
+            0,
+            0
           ],
           "enabled": false
         },
         "west": {
-          "texture": "#afflicted4",
+          "texture": "#zombie",
           "uv": [
-            1.5,
-            0.5,
-            2.0,
-            1.0
+            0,
+            0,
+            0,
+            0
           ],
           "enabled": false
         },
         "up": {
-          "texture": "#afflicted4",
+          "texture": "#zombie",
           "uv": [
-            0.0,
-            0.0,
-            0.5,
-            0.5
+            0,
+            0,
+            0,
+            0
           ],
           "enabled": false
         },
         "down": {
-          "texture": "#afflicted4",
+          "texture": "#zombie",
           "uv": [
-            0.5,
-            0.0,
-            1.0,
-            0.5
+            0,
+            0,
+            0,
+            0
           ],
           "enabled": false
         }
@@ -138,50 +126,49 @@
           "rotationZ": 3.0,
           "faces": {
             "north": {
-              "texture": "#afflicted4",
+              "texture": "#zombie",
               "uv": [
-                8.0,
-                22.0,
-                13.0,
-                27.0
+                6.0,
+                43.666666666666664,
+                11.0,
+                48.666666666666664
               ]
             },
             "east": {
-              "texture": "#afflicted4",
+              "texture": "#zombie",
               "uv": [
-                24.0,
-                22.0,
-                30.0,
-                27.0
+                11.0,
+                43.666666666666664,
+                17.0,
+                48.666666666666664
               ]
             },
             "south": {
-              "texture": "#afflicted4",
+              "texture": "#zombie",
               "uv": [
-                19.0,
+                17.0,
+                43.666666666666664,
                 22.0,
-                24.0,
-                27.0
+                48.666666666666664
               ]
             },
             "west": {
-              "texture": "#afflicted4",
+              "texture": "#zombie",
               "uv": [
-                13.0,
-                22.0,
-                19.0,
-                27.0
+                0.0,
+                43.666666666666664,
+                6.0,
+                48.666666666666664
               ]
             },
             "up": {
-              "texture": "#afflicted4",
+              "texture": "#zombie",
               "uv": [
-                0.5,
-                22.5,
-                6.5,
-                27.5
+                6.0,
+                37.666666666666664,
+                11.0,
+                43.666666666666664
               ],
-              "rotation": 90,
               "windMode": [
                 -1,
                 -1,
@@ -196,14 +183,13 @@
               ]
             },
             "down": {
-              "texture": "#afflicted4",
+              "texture": "#zombie",
               "uv": [
-                13.0,
-                27.0,
-                19.0,
-                32.0
+                11.0,
+                37.666666666666664,
+                16.0,
+                43.666666666666664
               ],
-              "rotation": 90,
               "windMode": [
                 -1,
                 -1,
@@ -239,60 +225,58 @@
               "rotationZ": 12,
               "faces": {
                 "north": {
-                  "texture": "#afflicted4",
+                  "texture": "#zombie",
                   "uv": [
-                    8.0,
-                    17.5,
-                    13.0,
-                    22.5
+                    6.333333333333333,
+                    32.333333333333336,
+                    11.333333333333334,
+                    37.333333333333336
                   ]
                 },
                 "east": {
-                  "texture": "#afflicted4",
+                  "texture": "#zombie",
                   "uv": [
-                    24.0,
-                    17.5,
-                    30.0,
-                    22.5
+                    11.333333333333334,
+                    32.333333333333336,
+                    17.666666666666668,
+                    37.333333333333336
                   ]
                 },
                 "south": {
-                  "texture": "#afflicted4",
+                  "texture": "#zombie",
                   "uv": [
-                    19.0,
-                    17.5,
-                    24.0,
-                    22.5
+                    17.666666666666668,
+                    32.333333333333336,
+                    22.666666666666668,
+                    37.333333333333336
                   ]
                 },
                 "west": {
-                  "texture": "#afflicted4",
+                  "texture": "#zombie",
                   "uv": [
-                    13.0,
-                    17.5,
-                    19.0,
-                    22.5
+                    0.0,
+                    32.333333333333336,
+                    6.333333333333333,
+                    37.333333333333336
                   ]
                 },
                 "up": {
-                  "texture": "#afflicted4",
+                  "texture": "#zombie",
                   "uv": [
-                    13.0,
-                    12.5,
-                    19.0,
-                    17.5
-                  ],
-                  "rotation": 90
+                    6.333333333333333,
+                    26.0,
+                    11.333333333333334,
+                    32.333333333333336
+                  ]
                 },
                 "down": {
-                  "texture": "#afflicted4",
+                  "texture": "#zombie",
                   "uv": [
-                    0.5,
-                    17.5,
-                    6.5,
-                    22.5
-                  ],
-                  "rotation": 90
+                    11.333333333333334,
+                    26.0,
+                    16.333333333333332,
+                    32.333333333333336
+                  ]
                 }
               },
               "children": [
@@ -323,60 +307,58 @@
                   "rotationZ": 7.0,
                   "faces": {
                     "north": {
-                      "texture": "#afflicted4",
+                      "texture": "#zombie",
                       "uv": [
-                        3.0,
-                        31.5,
-                        6.0,
-                        38.5
+                        22.0,
+                        61.333333333333336,
+                        25.0,
+                        68.33333333333333
                       ]
                     },
                     "east": {
-                      "texture": "#afflicted4",
+                      "texture": "#zombie",
                       "uv": [
-                        1.0,
-                        31.5,
-                        3.0,
-                        38.5
+                        25.0,
+                        61.333333333333336,
+                        27.0,
+                        68.33333333333333
                       ]
                     },
                     "south": {
-                      "texture": "#afflicted4",
+                      "texture": "#zombie",
                       "uv": [
-                        8.0,
-                        31.5,
-                        11.0,
-                        38.5
+                        27.0,
+                        61.333333333333336,
+                        30.0,
+                        68.33333333333333
                       ]
                     },
                     "west": {
-                      "texture": "#afflicted4",
+                      "texture": "#zombie",
                       "uv": [
-                        6.0,
-                        31.5,
-                        8.0,
-                        38.5
+                        20.0,
+                        61.333333333333336,
+                        22.0,
+                        68.33333333333333
                       ]
                     },
                     "up": {
-                      "texture": "#afflicted4",
+                      "texture": "#zombie",
                       "uv": [
-                        6.0,
-                        28.5,
-                        8.0,
-                        31.5
-                      ],
-                      "rotation": 90
+                        22.0,
+                        59.333333333333336,
+                        25.0,
+                        61.333333333333336
+                      ]
                     },
                     "down": {
-                      "texture": "#afflicted4",
+                      "texture": "#zombie",
                       "uv": [
-                        12.0,
-                        36.0,
-                        14.0,
-                        39.0
-                      ],
-                      "rotation": 90
+                        25.0,
+                        59.333333333333336,
+                        28.0,
+                        61.333333333333336
+                      ]
                     }
                   },
                   "children": [
@@ -407,60 +389,58 @@
                       "rotationZ": -6.0,
                       "faces": {
                         "north": {
-                          "texture": "#afflicted4",
+                          "texture": "#zombie",
                           "uv": [
-                            3.5,
-                            38.0,
-                            6.0,
-                            46.0
+                            2.0,
+                            61.333333333333336,
+                            4.666666666666667,
+                            69.33333333333333
                           ]
                         },
                         "east": {
-                          "texture": "#afflicted4",
+                          "texture": "#zombie",
                           "uv": [
-                            1.5,
-                            38.0,
-                            3.5,
-                            46.0
+                            4.666666666666667,
+                            61.333333333333336,
+                            6.666666666666667,
+                            69.33333333333333
                           ]
                         },
                         "south": {
-                          "texture": "#afflicted4",
+                          "texture": "#zombie",
                           "uv": [
-                            8.0,
-                            38.0,
-                            10.5,
-                            46.0
+                            6.666666666666667,
+                            61.333333333333336,
+                            9.333333333333334,
+                            69.33333333333333
                           ]
                         },
                         "west": {
-                          "texture": "#afflicted4",
+                          "texture": "#zombie",
                           "uv": [
-                            6.0,
-                            38.0,
-                            8.0,
-                            46.0
+                            0.0,
+                            61.333333333333336,
+                            2.0,
+                            69.33333333333333
                           ]
                         },
                         "up": {
-                          "texture": "#afflicted4",
+                          "texture": "#zombie",
                           "uv": [
-                            12.0,
-                            39.0,
-                            14.0,
-                            41.5
-                          ],
-                          "rotation": 90
+                            2.0,
+                            59.333333333333336,
+                            4.666666666666667,
+                            61.333333333333336
+                          ]
                         },
                         "down": {
-                          "texture": "#afflicted4",
+                          "texture": "#zombie",
                           "uv": [
-                            6.0,
-                            46.0,
-                            8.0,
-                            48.5
-                          ],
-                          "rotation": 90
+                            4.666666666666667,
+                            59.333333333333336,
+                            7.333333333333333,
+                            61.333333333333336
+                          ]
                         }
                       },
                       "children": [
@@ -487,62 +467,62 @@
                           ],
                           "faces": {
                             "north": {
-                              "texture": "#afflicted4",
+                              "texture": "#zombie",
                               "uv": [
-                                0.0,
-                                1.0,
-                                1.0,
-                                2.0
+                                0,
+                                0,
+                                0,
+                                0
                               ],
                               "enabled": false
                             },
                             "east": {
-                              "texture": "#afflicted4",
+                              "texture": "#zombie",
                               "uv": [
-                                1.0,
-                                1.0,
-                                2.0,
-                                2.0
+                                0,
+                                0,
+                                0,
+                                0
                               ],
                               "enabled": false
                             },
                             "south": {
-                              "texture": "#afflicted4",
+                              "texture": "#zombie",
                               "uv": [
-                                2.0,
-                                1.0,
-                                3.0,
-                                2.0
+                                0,
+                                0,
+                                0,
+                                0
                               ],
                               "enabled": false
                             },
                             "west": {
-                              "texture": "#afflicted4",
+                              "texture": "#zombie",
                               "uv": [
-                                3.0,
-                                1.0,
-                                4.0,
-                                2.0
+                                0,
+                                0,
+                                0,
+                                0
                               ],
                               "enabled": false
                             },
                             "up": {
-                              "texture": "#afflicted4",
+                              "texture": "#zombie",
                               "uv": [
-                                0.0,
-                                0.0,
-                                1.0,
-                                1.0
+                                0,
+                                0,
+                                0,
+                                0
                               ],
                               "enabled": false
                             },
                             "down": {
-                              "texture": "#afflicted4",
+                              "texture": "#zombie",
                               "uv": [
-                                1.0,
-                                0.0,
-                                2.0,
-                                1.0
+                                0,
+                                0,
+                                0,
+                                0
                               ],
                               "enabled": false
                             }
@@ -574,67 +554,67 @@
                               "rotationZ": 17.5,
                               "faces": {
                                 "north": {
-                                  "texture": "#afflicted4",
+                                  "texture": "#zombie",
                                   "uv": [
-                                    30.5,
-                                    6.0,
-                                    31.5,
-                                    16.0
+                                    0,
+                                    0,
+                                    0,
+                                    0
                                   ],
                                   "rotation": 270,
                                   "enabled": false
                                 },
                                 "east": {
-                                  "texture": "#afflicted4",
+                                  "texture": "#zombie",
                                   "uv": [
-                                    29.0,
-                                    5.5,
-                                    30.0,
-                                    6.0
+                                    0,
+                                    0,
+                                    0,
+                                    0
                                   ],
                                   "rotation": 90,
                                   "enabled": false
                                 },
                                 "south": {
-                                  "texture": "#afflicted4",
+                                  "texture": "#zombie",
                                   "uv": [
-                                    29.0,
-                                    6.0,
-                                    30.0,
-                                    16.0
+                                    0,
+                                    0,
+                                    0,
+                                    0
                                   ],
                                   "rotation": 90,
                                   "enabled": false
                                 },
                                 "west": {
-                                  "texture": "#afflicted4",
+                                  "texture": "#zombie",
                                   "uv": [
-                                    29.0,
-                                    16.0,
-                                    30.0,
-                                    16.5
+                                    0,
+                                    0,
+                                    0,
+                                    0
                                   ],
                                   "rotation": 90,
                                   "enabled": false
                                 },
                                 "up": {
-                                  "texture": "#afflicted4",
+                                  "texture": "#zombie",
                                   "uv": [
-                                    28.5,
-                                    6.0,
-                                    29.0,
-                                    16.0
+                                    0,
+                                    0,
+                                    0,
+                                    0
                                   ],
                                   "rotation": 90,
                                   "enabled": false
                                 },
                                 "down": {
-                                  "texture": "#afflicted4",
+                                  "texture": "#zombie",
                                   "uv": [
-                                    30.0,
-                                    6.0,
-                                    30.5,
-                                    16.0
+                                    0,
+                                    0,
+                                    0,
+                                    0
                                   ],
                                   "rotation": 270,
                                   "enabled": false
@@ -667,67 +647,67 @@
                               "rotationZ": 6.0,
                               "faces": {
                                 "north": {
-                                  "texture": "#afflicted4",
+                                  "texture": "#zombie",
                                   "uv": [
-                                    29.0,
-                                    3.5,
-                                    30.0,
-                                    17.0
+                                    0,
+                                    0,
+                                    0,
+                                    0
                                   ],
                                   "rotation": 90,
                                   "enabled": false
                                 },
                                 "east": {
-                                  "texture": "#afflicted4",
+                                  "texture": "#zombie",
                                   "uv": [
-                                    29.0,
-                                    17.0,
-                                    30.0,
-                                    18.0
+                                    0,
+                                    0,
+                                    0,
+                                    0
                                   ],
                                   "rotation": 90,
                                   "enabled": false
                                 },
                                 "south": {
-                                  "texture": "#afflicted4",
+                                  "texture": "#zombie",
                                   "uv": [
-                                    31.0,
-                                    3.5,
-                                    32.0,
-                                    17.0
+                                    0,
+                                    0,
+                                    0,
+                                    0
                                   ],
                                   "rotation": 270,
                                   "enabled": false
                                 },
                                 "west": {
-                                  "texture": "#afflicted4",
+                                  "texture": "#zombie",
                                   "uv": [
-                                    29.0,
-                                    2.5,
-                                    30.0,
-                                    3.5
+                                    0,
+                                    0,
+                                    0,
+                                    0
                                   ],
                                   "rotation": 90,
                                   "enabled": false
                                 },
                                 "up": {
-                                  "texture": "#afflicted4",
+                                  "texture": "#zombie",
                                   "uv": [
-                                    28.0,
-                                    3.5,
-                                    29.0,
-                                    17.0
+                                    0,
+                                    0,
+                                    0,
+                                    0
                                   ],
                                   "rotation": 270,
                                   "enabled": false
                                 },
                                 "down": {
-                                  "texture": "#afflicted4",
+                                  "texture": "#zombie",
                                   "uv": [
-                                    30.0,
-                                    3.5,
-                                    31.0,
-                                    17.0
+                                    0,
+                                    0,
+                                    0,
+                                    0
                                   ],
                                   "rotation": 90,
                                   "enabled": false
@@ -757,62 +737,62 @@
                                   ],
                                   "faces": {
                                     "north": {
-                                      "texture": "#afflicted4",
+                                      "texture": "#zombie",
                                       "uv": [
-                                        0.0,
-                                        1.0,
-                                        1.0,
-                                        7.0
+                                        0,
+                                        0,
+                                        0,
+                                        0
                                       ],
                                       "enabled": false
                                     },
                                     "east": {
-                                      "texture": "#afflicted4",
+                                      "texture": "#zombie",
                                       "uv": [
-                                        1.0,
-                                        1.0,
-                                        2.0,
-                                        7.0
+                                        0,
+                                        0,
+                                        0,
+                                        0
                                       ],
                                       "enabled": false
                                     },
                                     "south": {
-                                      "texture": "#afflicted4",
+                                      "texture": "#zombie",
                                       "uv": [
-                                        2.0,
-                                        1.0,
-                                        3.0,
-                                        7.0
+                                        0,
+                                        0,
+                                        0,
+                                        0
                                       ],
                                       "enabled": false
                                     },
                                     "west": {
-                                      "texture": "#afflicted4",
+                                      "texture": "#zombie",
                                       "uv": [
-                                        3.0,
-                                        1.0,
-                                        4.0,
-                                        7.0
+                                        0,
+                                        0,
+                                        0,
+                                        0
                                       ],
                                       "enabled": false
                                     },
                                     "up": {
-                                      "texture": "#afflicted4",
+                                      "texture": "#zombie",
                                       "uv": [
-                                        0.0,
-                                        0.0,
-                                        1.0,
-                                        1.0
+                                        0,
+                                        0,
+                                        0,
+                                        0
                                       ],
                                       "enabled": false
                                     },
                                     "down": {
-                                      "texture": "#afflicted4",
+                                      "texture": "#zombie",
                                       "uv": [
-                                        1.0,
-                                        0.0,
-                                        2.0,
-                                        1.0
+                                        0,
+                                        0,
+                                        0,
+                                        0
                                       ],
                                       "enabled": false
                                     }
@@ -841,62 +821,62 @@
                                   ],
                                   "faces": {
                                     "north": {
-                                      "texture": "#afflicted4",
+                                      "texture": "#zombie",
                                       "uv": [
-                                        0.0,
-                                        1.0,
-                                        1.0,
-                                        7.0
+                                        0,
+                                        0,
+                                        0,
+                                        0
                                       ],
                                       "enabled": false
                                     },
                                     "east": {
-                                      "texture": "#afflicted4",
+                                      "texture": "#zombie",
                                       "uv": [
-                                        1.0,
-                                        1.0,
-                                        2.0,
-                                        7.0
+                                        0,
+                                        0,
+                                        0,
+                                        0
                                       ],
                                       "enabled": false
                                     },
                                     "south": {
-                                      "texture": "#afflicted4",
+                                      "texture": "#zombie",
                                       "uv": [
-                                        2.0,
-                                        1.0,
-                                        3.0,
-                                        7.0
+                                        0,
+                                        0,
+                                        0,
+                                        0
                                       ],
                                       "enabled": false
                                     },
                                     "west": {
-                                      "texture": "#afflicted4",
+                                      "texture": "#zombie",
                                       "uv": [
-                                        3.0,
-                                        1.0,
-                                        4.0,
-                                        7.0
+                                        0,
+                                        0,
+                                        0,
+                                        0
                                       ],
                                       "enabled": false
                                     },
                                     "up": {
-                                      "texture": "#afflicted4",
+                                      "texture": "#zombie",
                                       "uv": [
-                                        0.0,
-                                        0.0,
-                                        1.0,
-                                        1.0
+                                        0,
+                                        0,
+                                        0,
+                                        0
                                       ],
                                       "enabled": false
                                     },
                                     "down": {
-                                      "texture": "#afflicted4",
+                                      "texture": "#zombie",
                                       "uv": [
-                                        1.0,
-                                        0.0,
-                                        2.0,
-                                        1.0
+                                        0,
+                                        0,
+                                        0,
+                                        0
                                       ],
                                       "enabled": false
                                     }
@@ -925,62 +905,62 @@
                                       ],
                                       "faces": {
                                         "north": {
-                                          "texture": "#afflicted4",
+                                          "texture": "#zombie",
                                           "uv": [
-                                            0.0,
-                                            1.0,
-                                            11.5,
-                                            2.0
+                                            0,
+                                            0,
+                                            0,
+                                            0
                                           ],
                                           "enabled": false
                                         },
                                         "east": {
-                                          "texture": "#afflicted4",
+                                          "texture": "#zombie",
                                           "uv": [
-                                            11.5,
-                                            1.0,
-                                            12.5,
-                                            2.0
+                                            0,
+                                            0,
+                                            0,
+                                            0
                                           ],
                                           "enabled": false
                                         },
                                         "south": {
-                                          "texture": "#afflicted4",
+                                          "texture": "#zombie",
                                           "uv": [
-                                            12.5,
-                                            1.0,
-                                            24.0,
-                                            2.0
+                                            0,
+                                            0,
+                                            0,
+                                            0
                                           ],
                                           "enabled": false
                                         },
                                         "west": {
-                                          "texture": "#afflicted4",
+                                          "texture": "#zombie",
                                           "uv": [
-                                            24.0,
-                                            1.0,
-                                            25.0,
-                                            2.0
+                                            0,
+                                            0,
+                                            0,
+                                            0
                                           ],
                                           "enabled": false
                                         },
                                         "up": {
-                                          "texture": "#afflicted4",
+                                          "texture": "#zombie",
                                           "uv": [
-                                            0.0,
-                                            0.0,
-                                            11.5,
-                                            1.0
+                                            0,
+                                            0,
+                                            0,
+                                            0
                                           ],
                                           "enabled": false
                                         },
                                         "down": {
-                                          "texture": "#afflicted4",
+                                          "texture": "#zombie",
                                           "uv": [
-                                            11.5,
-                                            0.0,
-                                            23.0,
-                                            1.0
+                                            0,
+                                            0,
+                                            0,
+                                            0
                                           ],
                                           "enabled": false
                                         }
@@ -1016,66 +996,66 @@
                               "rotationZ": 10.0,
                               "faces": {
                                 "north": {
-                                  "texture": "#afflicted4",
+                                  "texture": "#zombie",
                                   "uv": [
-                                    2.5,
-                                    22.0,
-                                    3.5,
-                                    38.0
+                                    0,
+                                    0,
+                                    0,
+                                    0
                                   ],
                                   "rotation": 270,
                                   "enabled": false
                                 },
                                 "east": {
-                                  "texture": "#afflicted4",
+                                  "texture": "#zombie",
                                   "uv": [
-                                    3.5,
-                                    21.0,
-                                    4.5,
-                                    22.0
+                                    0,
+                                    0,
+                                    0,
+                                    0
                                   ],
                                   "rotation": 180,
                                   "enabled": false
                                 },
                                 "south": {
-                                  "texture": "#afflicted4",
+                                  "texture": "#zombie",
                                   "uv": [
-                                    4.5,
-                                    22.0,
-                                    5.5,
-                                    38.0
+                                    0,
+                                    0,
+                                    0,
+                                    0
                                   ],
                                   "rotation": 90,
                                   "enabled": false
                                 },
                                 "west": {
-                                  "texture": "#afflicted4",
+                                  "texture": "#zombie",
                                   "uv": [
-                                    3.5,
-                                    38.0,
-                                    4.5,
-                                    39.0
+                                    0,
+                                    0,
+                                    0,
+                                    0
                                   ],
                                   "enabled": false
                                 },
                                 "up": {
-                                  "texture": "#afflicted4",
+                                  "texture": "#zombie",
                                   "uv": [
-                                    3.5,
-                                    22.0,
-                                    4.5,
-                                    38.0
+                                    0,
+                                    0,
+                                    0,
+                                    0
                                   ],
                                   "rotation": 90,
                                   "enabled": false
                                 },
                                 "down": {
-                                  "texture": "#afflicted4",
+                                  "texture": "#zombie",
                                   "uv": [
-                                    5.5,
-                                    22.0,
-                                    6.5,
-                                    38.0
+                                    0,
+                                    0,
+                                    0,
+                                    0
                                   ],
                                   "rotation": 270,
                                   "enabled": false
@@ -1107,66 +1087,66 @@
                                   ],
                                   "faces": {
                                     "north": {
-                                      "texture": "#afflicted4",
+                                      "texture": "#zombie",
                                       "uv": [
-                                        0.5,
-                                        18.0,
-                                        1.5,
-                                        28.0
+                                        0,
+                                        0,
+                                        0,
+                                        0
                                       ],
                                       "rotation": 270,
                                       "enabled": false
                                     },
                                     "east": {
-                                      "texture": "#afflicted4",
+                                      "texture": "#zombie",
                                       "uv": [
-                                        1.5,
-                                        17.0,
-                                        2.5,
-                                        18.0
+                                        0,
+                                        0,
+                                        0,
+                                        0
                                       ],
                                       "rotation": 180,
                                       "enabled": false
                                     },
                                     "south": {
-                                      "texture": "#afflicted4",
+                                      "texture": "#zombie",
                                       "uv": [
-                                        2.5,
-                                        18.0,
-                                        3.5,
-                                        28.0
+                                        0,
+                                        0,
+                                        0,
+                                        0
                                       ],
                                       "rotation": 90,
                                       "enabled": false
                                     },
                                     "west": {
-                                      "texture": "#afflicted4",
+                                      "texture": "#zombie",
                                       "uv": [
-                                        1.5,
-                                        28.0,
-                                        2.5,
-                                        29.0
+                                        0,
+                                        0,
+                                        0,
+                                        0
                                       ],
                                       "enabled": false
                                     },
                                     "up": {
-                                      "texture": "#afflicted4",
+                                      "texture": "#zombie",
                                       "uv": [
-                                        1.5,
-                                        18.0,
-                                        2.5,
-                                        28.0
+                                        0,
+                                        0,
+                                        0,
+                                        0
                                       ],
                                       "rotation": 90,
                                       "enabled": false
                                     },
                                     "down": {
-                                      "texture": "#afflicted4",
+                                      "texture": "#zombie",
                                       "uv": [
-                                        3.5,
-                                        18.0,
-                                        4.5,
-                                        28.0
+                                        0,
+                                        0,
+                                        0,
+                                        0
                                       ],
                                       "rotation": 270,
                                       "enabled": false
@@ -1219,60 +1199,58 @@
                   "rotationZ": 7.0,
                   "faces": {
                     "north": {
-                      "texture": "#afflicted4",
+                      "texture": "#zombie",
                       "uv": [
-                        21.0,
-                        31.5,
-                        24.0,
-                        38.5
+                        11.666666666666666,
+                        61.333333333333336,
+                        14.666666666666666,
+                        68.33333333333333
                       ]
                     },
                     "east": {
-                      "texture": "#afflicted4",
+                      "texture": "#zombie",
                       "uv": [
-                        29.0,
-                        31.5,
-                        31.0,
-                        38.5
+                        14.666666666666666,
+                        61.333333333333336,
+                        16.666666666666668,
+                        68.33333333333333
                       ]
                     },
                     "south": {
-                      "texture": "#afflicted4",
+                      "texture": "#zombie",
                       "uv": [
-                        26.0,
-                        31.5,
-                        29.0,
-                        38.5
+                        16.666666666666668,
+                        61.333333333333336,
+                        19.666666666666668,
+                        68.33333333333333
                       ]
                     },
                     "west": {
-                      "texture": "#afflicted4",
+                      "texture": "#zombie",
                       "uv": [
-                        24.0,
-                        31.5,
-                        26.0,
-                        38.5
+                        9.666666666666666,
+                        61.333333333333336,
+                        11.666666666666666,
+                        68.33333333333333
                       ]
                     },
                     "up": {
-                      "texture": "#afflicted4",
+                      "texture": "#zombie",
                       "uv": [
-                        24.0,
-                        28.5,
-                        26.0,
-                        31.5
-                      ],
-                      "rotation": 90
+                        11.666666666666666,
+                        59.333333333333336,
+                        14.666666666666666,
+                        61.333333333333336
+                      ]
                     },
                     "down": {
-                      "texture": "#afflicted4",
+                      "texture": "#zombie",
                       "uv": [
-                        18.0,
-                        36.0,
-                        20.0,
-                        39.0
-                      ],
-                      "rotation": 90
+                        14.666666666666666,
+                        59.333333333333336,
+                        17.666666666666668,
+                        61.333333333333336
+                      ]
                     }
                   },
                   "children": [
@@ -1303,60 +1281,58 @@
                       "rotationZ": -6.0,
                       "faces": {
                         "north": {
-                          "texture": "#afflicted4",
+                          "texture": "#zombie",
                           "uv": [
-                            21.5,
-                            38.0,
-                            24.0,
-                            46.0
+                            23.0,
+                            51.0,
+                            25.666666666666668,
+                            59.0
                           ]
                         },
                         "east": {
-                          "texture": "#afflicted4",
+                          "texture": "#zombie",
                           "uv": [
-                            28.5,
-                            38.0,
-                            30.5,
-                            46.0
+                            25.666666666666668,
+                            51.0,
+                            27.666666666666668,
+                            59.0
                           ]
                         },
                         "south": {
-                          "texture": "#afflicted4",
+                          "texture": "#zombie",
                           "uv": [
-                            26.0,
-                            38.0,
-                            28.5,
-                            46.0
+                            27.666666666666668,
+                            51.0,
+                            30.333333333333332,
+                            59.0
                           ]
                         },
                         "west": {
-                          "texture": "#afflicted4",
+                          "texture": "#zombie",
                           "uv": [
-                            24.0,
-                            38.0,
-                            26.0,
-                            46.0
+                            21.0,
+                            51.0,
+                            23.0,
+                            59.0
                           ]
                         },
                         "up": {
-                          "texture": "#afflicted4",
+                          "texture": "#zombie",
                           "uv": [
-                            18.0,
-                            39.0,
-                            20.0,
-                            41.5
-                          ],
-                          "rotation": 90
+                            23.0,
+                            49.0,
+                            25.666666666666668,
+                            51.0
+                          ]
                         },
                         "down": {
-                          "texture": "#afflicted4",
+                          "texture": "#zombie",
                           "uv": [
-                            24.0,
-                            46.0,
-                            26.0,
-                            48.5
-                          ],
-                          "rotation": 90
+                            25.666666666666668,
+                            49.0,
+                            28.333333333333332,
+                            51.0
+                          ]
                         }
                       },
                       "children": [
@@ -1383,62 +1359,62 @@
                           ],
                           "faces": {
                             "north": {
-                              "texture": "#afflicted4",
+                              "texture": "#zombie",
                               "uv": [
-                                0.0,
-                                1.0,
-                                1.0,
-                                2.0
+                                0,
+                                0,
+                                0,
+                                0
                               ],
                               "enabled": false
                             },
                             "east": {
-                              "texture": "#afflicted4",
+                              "texture": "#zombie",
                               "uv": [
-                                1.0,
-                                1.0,
-                                2.0,
-                                2.0
+                                0,
+                                0,
+                                0,
+                                0
                               ],
                               "enabled": false
                             },
                             "south": {
-                              "texture": "#afflicted4",
+                              "texture": "#zombie",
                               "uv": [
-                                2.0,
-                                1.0,
-                                3.0,
-                                2.0
+                                0,
+                                0,
+                                0,
+                                0
                               ],
                               "enabled": false
                             },
                             "west": {
-                              "texture": "#afflicted4",
+                              "texture": "#zombie",
                               "uv": [
-                                3.0,
-                                1.0,
-                                4.0,
-                                2.0
+                                0,
+                                0,
+                                0,
+                                0
                               ],
                               "enabled": false
                             },
                             "up": {
-                              "texture": "#afflicted4",
+                              "texture": "#zombie",
                               "uv": [
-                                0.0,
-                                0.0,
-                                1.0,
-                                1.0
+                                0,
+                                0,
+                                0,
+                                0
                               ],
                               "enabled": false
                             },
                             "down": {
-                              "texture": "#afflicted4",
+                              "texture": "#zombie",
                               "uv": [
-                                1.0,
-                                0.0,
-                                2.0,
-                                1.0
+                                0,
+                                0,
+                                0,
+                                0
                               ],
                               "enabled": false
                             }
@@ -1480,62 +1456,62 @@
                       ],
                       "faces": {
                         "north": {
-                          "texture": "#afflicted4",
+                          "texture": "#zombie",
                           "uv": [
-                            0.0,
-                            0.5,
-                            0.5,
-                            1.0
+                            0,
+                            0,
+                            0,
+                            0
                           ],
                           "enabled": false
                         },
                         "east": {
-                          "texture": "#afflicted4",
+                          "texture": "#zombie",
                           "uv": [
-                            0.5,
-                            0.5,
-                            1.0,
-                            1.0
+                            0,
+                            0,
+                            0,
+                            0
                           ],
                           "enabled": false
                         },
                         "south": {
-                          "texture": "#afflicted4",
+                          "texture": "#zombie",
                           "uv": [
-                            1.0,
-                            0.5,
-                            1.5,
-                            1.0
+                            0,
+                            0,
+                            0,
+                            0
                           ],
                           "enabled": false
                         },
                         "west": {
-                          "texture": "#afflicted4",
+                          "texture": "#zombie",
                           "uv": [
-                            1.5,
-                            0.5,
-                            2.0,
-                            1.0
+                            0,
+                            0,
+                            0,
+                            0
                           ],
                           "enabled": false
                         },
                         "up": {
-                          "texture": "#afflicted4",
+                          "texture": "#zombie",
                           "uv": [
-                            0.0,
-                            0.0,
-                            0.5,
-                            0.5
+                            0,
+                            0,
+                            0,
+                            0
                           ],
                           "enabled": false
                         },
                         "down": {
-                          "texture": "#afflicted4",
+                          "texture": "#zombie",
                           "uv": [
-                            0.5,
-                            0.0,
-                            1.0,
-                            0.5
+                            0,
+                            0,
+                            0,
+                            0
                           ],
                           "enabled": false
                         }
@@ -1568,59 +1544,59 @@
                   "rotationZ": 12.0,
                   "faces": {
                     "north": {
-                      "texture": "#afflicted4",
+                      "texture": "#zombie",
                       "uv": [
-                        13.0,
-                        1.0,
-                        16.0,
-                        5.0
+                        3.0,
+                        72.66666666666667,
+                        6.0,
+                        76.66666666666667
                       ]
                     },
                     "east": {
-                      "texture": "#afflicted4",
+                      "texture": "#zombie",
                       "uv": [
-                        22.0,
-                        1.0,
-                        25.0,
-                        5.0
+                        6.0,
+                        72.66666666666667,
+                        9.0,
+                        76.66666666666667
                       ]
                     },
                     "south": {
-                      "texture": "#afflicted4",
+                      "texture": "#zombie",
                       "uv": [
-                        19.0,
-                        1.0,
-                        22.0,
-                        5.0
+                        9.0,
+                        72.66666666666667,
+                        12.0,
+                        76.66666666666667
                       ]
                     },
                     "west": {
-                      "texture": "#afflicted4",
+                      "texture": "#zombie",
                       "uv": [
-                        16.0,
-                        1.0,
-                        19.0,
-                        5.0
+                        0.0,
+                        72.66666666666667,
+                        3.0,
+                        76.66666666666667
                       ]
                     },
                     "up": {
-                      "texture": "#afflicted4",
+                      "texture": "#zombie",
                       "uv": [
-                        16.0,
-                        1.0,
-                        19.0,
-                        4.0
+                        0,
+                        0,
+                        0,
+                        0
                       ],
                       "rotation": 90,
                       "enabled": false
                     },
                     "down": {
-                      "texture": "#afflicted4",
+                      "texture": "#zombie",
                       "uv": [
-                        16.0,
-                        8.0,
-                        19.0,
-                        11.0
+                        0,
+                        0,
+                        0,
+                        0
                       ],
                       "rotation": 90,
                       "enabled": false
@@ -1652,60 +1628,58 @@
                       "rotationZ": -7.0,
                       "faces": {
                         "north": {
-                          "texture": "#afflicted4",
+                          "texture": "#zombie",
                           "uv": [
-                            1.0,
-                            6.0,
-                            6.5,
-                            11.0
+                            5.0,
+                            54.0,
+                            10.333333333333334,
+                            59.0
                           ]
                         },
                         "east": {
-                          "texture": "#afflicted4",
+                          "texture": "#zombie",
                           "uv": [
-                            17.0,
-                            6.0,
-                            22.0,
-                            11.0
+                            10.333333333333334,
+                            54.0,
+                            15.333333333333334,
+                            59.0
                           ]
                         },
                         "south": {
-                          "texture": "#afflicted4",
+                          "texture": "#zombie",
                           "uv": [
-                            11.5,
-                            6.0,
-                            17.0,
-                            11.0
+                            15.333333333333334,
+                            54.0,
+                            20.666666666666668,
+                            59.0
                           ]
                         },
                         "west": {
-                          "texture": "#afflicted4",
+                          "texture": "#zombie",
                           "uv": [
-                            6.5,
-                            6.0,
-                            11.5,
-                            11.0
+                            0.0,
+                            54.0,
+                            5.0,
+                            59.0
                           ]
                         },
                         "up": {
-                          "texture": "#afflicted4",
+                          "texture": "#zombie",
                           "uv": [
-                            6.5,
-                            0.5,
-                            11.5,
-                            6.0
-                          ],
-                          "rotation": 90
+                            5.0,
+                            49.0,
+                            10.333333333333334,
+                            54.0
+                          ]
                         },
                         "down": {
-                          "texture": "#afflicted4",
+                          "texture": "#zombie",
                           "uv": [
-                            6.5,
-                            11.0,
-                            11.5,
-                            16.5
-                          ],
-                          "rotation": 90
+                            10.333333333333334,
+                            49.0,
+                            15.666666666666666,
+                            54.0
+                          ]
                         }
                       },
                       "attachmentpoints": [
@@ -1745,62 +1719,62 @@
                   ],
                   "faces": {
                     "north": {
-                      "texture": "#afflicted4",
+                      "texture": "#zombie",
                       "uv": [
-                        0.0,
-                        0.5,
-                        0.5,
-                        1.0
+                        0,
+                        0,
+                        0,
+                        0
                       ],
                       "enabled": false
                     },
                     "east": {
-                      "texture": "#afflicted4",
+                      "texture": "#zombie",
                       "uv": [
-                        0.5,
-                        0.5,
-                        1.0,
-                        1.0
+                        0,
+                        0,
+                        0,
+                        0
                       ],
                       "enabled": false
                     },
                     "south": {
-                      "texture": "#afflicted4",
+                      "texture": "#zombie",
                       "uv": [
-                        1.0,
-                        0.5,
-                        1.5,
-                        1.0
+                        0,
+                        0,
+                        0,
+                        0
                       ],
                       "enabled": false
                     },
                     "west": {
-                      "texture": "#afflicted4",
+                      "texture": "#zombie",
                       "uv": [
-                        1.5,
-                        0.5,
-                        2.0,
-                        1.0
+                        0,
+                        0,
+                        0,
+                        0
                       ],
                       "enabled": false
                     },
                     "up": {
-                      "texture": "#afflicted4",
+                      "texture": "#zombie",
                       "uv": [
-                        0.0,
-                        0.0,
-                        0.5,
-                        0.5
+                        0,
+                        0,
+                        0,
+                        0
                       ],
                       "enabled": false
                     },
                     "down": {
-                      "texture": "#afflicted4",
+                      "texture": "#zombie",
                       "uv": [
-                        0.5,
-                        0.0,
-                        1.0,
-                        0.5
+                        0,
+                        0,
+                        0,
+                        0
                       ],
                       "enabled": false
                     }
@@ -1846,12 +1820,12 @@
               "rotationZ": -5.0,
               "faces": {
                 "north": {
-                  "texture": "#afflicted4",
+                  "texture": "#zombie",
                   "uv": [
-                    16.5,
-                    53.0,
-                    20.5,
-                    62.0
+                    3.3333333333333335,
+                    16.666666666666668,
+                    7.666666666666667,
+                    25.666666666666668
                   ],
                   "windMode": [
                     -1,
@@ -1861,51 +1835,49 @@
                   ]
                 },
                 "east": {
-                  "texture": "#afflicted4",
+                  "texture": "#zombie",
                   "uv": [
-                    27.5,
-                    53.0,
-                    30.5,
-                    62.0
+                    7.666666666666667,
+                    16.666666666666668,
+                    11.0,
+                    25.666666666666668
                   ]
                 },
                 "south": {
-                  "texture": "#afflicted4",
+                  "texture": "#zombie",
                   "uv": [
-                    23.5,
-                    53.0,
-                    27.5,
-                    62.0
+                    11.0,
+                    16.666666666666668,
+                    15.333333333333334,
+                    25.666666666666668
                   ]
                 },
                 "west": {
-                  "texture": "#afflicted4",
+                  "texture": "#zombie",
                   "uv": [
-                    20.5,
-                    53.0,
-                    23.5,
-                    62.0
+                    0.0,
+                    16.666666666666668,
+                    3.3333333333333335,
+                    25.666666666666668
                   ]
                 },
                 "up": {
-                  "texture": "#afflicted4",
+                  "texture": "#zombie",
                   "uv": [
-                    20.5,
-                    49.0,
-                    23.5,
-                    53.0
-                  ],
-                  "rotation": 90
+                    3.3333333333333335,
+                    13.333333333333334,
+                    7.666666666666667,
+                    16.666666666666668
+                  ]
                 },
                 "down": {
-                  "texture": "#afflicted4",
+                  "texture": "#zombie",
                   "uv": [
-                    16.5,
-                    43.5,
-                    19.5,
-                    47.5
-                  ],
-                  "rotation": 90
+                    7.666666666666667,
+                    13.333333333333334,
+                    12.0,
+                    16.666666666666668
+                  ]
                 }
               },
               "children": [
@@ -1936,12 +1908,12 @@
                   "rotationZ": 2.0,
                   "faces": {
                     "north": {
-                      "texture": "#afflicted4",
+                      "texture": "#zombie",
                       "uv": [
-                        16.5,
-                        61.0,
-                        20.5,
-                        71.0
+                        3.0,
+                        3.0,
+                        7.0,
+                        13.0
                       ],
                       "windMode": [
                         -1,
@@ -1951,51 +1923,49 @@
                       ]
                     },
                     "east": {
-                      "texture": "#afflicted4",
+                      "texture": "#zombie",
                       "uv": [
-                        27.5,
-                        61.0,
-                        30.5,
-                        71.0
+                        7.0,
+                        3.0,
+                        10.0,
+                        13.0
                       ]
                     },
                     "south": {
-                      "texture": "#afflicted4",
+                      "texture": "#zombie",
                       "uv": [
-                        23.5,
-                        61.0,
-                        27.5,
-                        71.0
+                        10.0,
+                        3.0,
+                        14.0,
+                        13.0
                       ]
                     },
                     "west": {
-                      "texture": "#afflicted4",
+                      "texture": "#zombie",
                       "uv": [
-                        20.5,
-                        61.0,
-                        23.5,
-                        71.0
+                        0.0,
+                        3.0,
+                        3.0,
+                        13.0
                       ]
                     },
                     "up": {
-                      "texture": "#afflicted4",
+                      "texture": "#zombie",
                       "uv": [
-                        16.5,
-                        47.5,
-                        19.5,
-                        51.5
-                      ],
-                      "rotation": 90
+                        3.0,
+                        0.0,
+                        7.0,
+                        3.0
+                      ]
                     },
                     "down": {
-                      "texture": "#afflicted4",
+                      "texture": "#zombie",
                       "uv": [
-                        20.5,
-                        71.0,
-                        23.5,
-                        75.0
-                      ],
-                      "rotation": 90
+                        7.0,
+                        0.0,
+                        11.0,
+                        3.0
+                      ]
                     }
                   }
                 },
@@ -2022,62 +1992,62 @@
                   ],
                   "faces": {
                     "north": {
-                      "texture": "#afflicted4",
+                      "texture": "#zombie",
                       "uv": [
-                        0.0,
-                        0.5,
-                        0.5,
-                        1.0
+                        0,
+                        0,
+                        0,
+                        0
                       ],
                       "enabled": false
                     },
                     "east": {
-                      "texture": "#afflicted4",
+                      "texture": "#zombie",
                       "uv": [
-                        0.5,
-                        0.5,
-                        1.0,
-                        1.0
+                        0,
+                        0,
+                        0,
+                        0
                       ],
                       "enabled": false
                     },
                     "south": {
-                      "texture": "#afflicted4",
+                      "texture": "#zombie",
                       "uv": [
-                        1.0,
-                        0.5,
-                        1.5,
-                        1.0
+                        0,
+                        0,
+                        0,
+                        0
                       ],
                       "enabled": false
                     },
                     "west": {
-                      "texture": "#afflicted4",
+                      "texture": "#zombie",
                       "uv": [
-                        1.5,
-                        0.5,
-                        2.0,
-                        1.0
+                        0,
+                        0,
+                        0,
+                        0
                       ],
                       "enabled": false
                     },
                     "up": {
-                      "texture": "#afflicted4",
+                      "texture": "#zombie",
                       "uv": [
-                        0.0,
-                        0.0,
-                        0.5,
-                        0.5
+                        0,
+                        0,
+                        0,
+                        0
                       ],
                       "enabled": false
                     },
                     "down": {
-                      "texture": "#afflicted4",
+                      "texture": "#zombie",
                       "uv": [
-                        0.5,
-                        0.0,
-                        1.0,
-                        0.5
+                        0,
+                        0,
+                        0,
+                        0
                       ],
                       "enabled": false
                     }
@@ -2112,12 +2082,12 @@
               "rotationZ": -5.0,
               "faces": {
                 "north": {
-                  "texture": "#afflicted4",
+                  "texture": "#zombie",
                   "uv": [
-                    4.5,
-                    53.0,
-                    8.5,
-                    62.0
+                    19.0,
+                    16.666666666666668,
+                    23.333333333333332,
+                    25.666666666666668
                   ],
                   "windMode": [
                     -1,
@@ -2127,51 +2097,49 @@
                   ]
                 },
                 "east": {
-                  "texture": "#afflicted4",
+                  "texture": "#zombie",
                   "uv": [
-                    1.5,
-                    53.0,
-                    4.5,
-                    62.0
+                    23.333333333333332,
+                    16.666666666666668,
+                    26.666666666666668,
+                    25.666666666666668
                   ]
                 },
                 "south": {
-                  "texture": "#afflicted4",
+                  "texture": "#zombie",
                   "uv": [
-                    11.5,
-                    53.0,
-                    15.5,
-                    62.0
+                    26.666666666666668,
+                    16.666666666666668,
+                    31.0,
+                    25.666666666666668
                   ]
                 },
                 "west": {
-                  "texture": "#afflicted4",
+                  "texture": "#zombie",
                   "uv": [
-                    8.5,
-                    53.0,
-                    11.5,
-                    62.0
+                    15.666666666666666,
+                    16.666666666666668,
+                    19.0,
+                    25.666666666666668
                   ]
                 },
                 "up": {
-                  "texture": "#afflicted4",
+                  "texture": "#zombie",
                   "uv": [
-                    8.5,
-                    49.0,
-                    11.5,
-                    53.0
-                  ],
-                  "rotation": 90
+                    19.0,
+                    13.333333333333334,
+                    23.333333333333332,
+                    16.666666666666668
+                  ]
                 },
                 "down": {
-                  "texture": "#afflicted4",
+                  "texture": "#zombie",
                   "uv": [
-                    12.5,
-                    43.5,
-                    15.5,
-                    47.5
-                  ],
-                  "rotation": 90
+                    23.333333333333332,
+                    13.333333333333334,
+                    27.666666666666668,
+                    16.666666666666668
+                  ]
                 }
               },
               "children": [
@@ -2202,12 +2170,12 @@
                   "rotationZ": 2.0,
                   "faces": {
                     "north": {
-                      "texture": "#afflicted4",
+                      "texture": "#zombie",
                       "uv": [
-                        4.5,
-                        61.0,
-                        8.5,
-                        71.0
+                        17.333333333333332,
+                        3.0,
+                        21.333333333333332,
+                        13.0
                       ],
                       "windMode": [
                         -1,
@@ -2217,51 +2185,49 @@
                       ]
                     },
                     "east": {
-                      "texture": "#afflicted4",
+                      "texture": "#zombie",
                       "uv": [
-                        1.5,
-                        61.0,
-                        4.5,
-                        71.0
+                        21.333333333333332,
+                        3.0,
+                        24.333333333333332,
+                        13.0
                       ]
                     },
                     "south": {
-                      "texture": "#afflicted4",
+                      "texture": "#zombie",
                       "uv": [
-                        11.5,
-                        61.0,
-                        15.5,
-                        71.0
+                        24.333333333333332,
+                        3.0,
+                        28.333333333333332,
+                        13.0
                       ]
                     },
                     "west": {
-                      "texture": "#afflicted4",
+                      "texture": "#zombie",
                       "uv": [
-                        8.5,
-                        61.0,
-                        11.5,
-                        71.0
+                        14.333333333333334,
+                        3.0,
+                        17.333333333333332,
+                        13.0
                       ]
                     },
                     "up": {
-                      "texture": "#afflicted4",
+                      "texture": "#zombie",
                       "uv": [
-                        12.5,
-                        47.5,
-                        15.5,
-                        51.5
-                      ],
-                      "rotation": 90
+                        17.333333333333332,
+                        0.0,
+                        21.333333333333332,
+                        3.0
+                      ]
                     },
                     "down": {
-                      "texture": "#afflicted4",
+                      "texture": "#zombie",
                       "uv": [
-                        8.5,
-                        71.0,
-                        11.5,
-                        75.0
-                      ],
-                      "rotation": 90
+                        21.333333333333332,
+                        0.0,
+                        25.333333333333332,
+                        3.0
+                      ]
                     }
                   }
                 },
@@ -2288,62 +2254,62 @@
                   ],
                   "faces": {
                     "north": {
-                      "texture": "#afflicted4",
+                      "texture": "#zombie",
                       "uv": [
-                        0.0,
-                        0.5,
-                        0.5,
-                        1.0
+                        0,
+                        0,
+                        0,
+                        0
                       ],
                       "enabled": false
                     },
                     "east": {
-                      "texture": "#afflicted4",
+                      "texture": "#zombie",
                       "uv": [
-                        0.5,
-                        0.5,
-                        1.0,
-                        1.0
+                        0,
+                        0,
+                        0,
+                        0
                       ],
                       "enabled": false
                     },
                     "south": {
-                      "texture": "#afflicted4",
+                      "texture": "#zombie",
                       "uv": [
-                        1.0,
-                        0.5,
-                        1.5,
-                        1.0
+                        0,
+                        0,
+                        0,
+                        0
                       ],
                       "enabled": false
                     },
                     "west": {
-                      "texture": "#afflicted4",
+                      "texture": "#zombie",
                       "uv": [
-                        1.5,
-                        0.5,
-                        2.0,
-                        1.0
+                        0,
+                        0,
+                        0,
+                        0
                       ],
                       "enabled": false
                     },
                     "up": {
-                      "texture": "#afflicted4",
+                      "texture": "#zombie",
                       "uv": [
-                        0.0,
-                        0.0,
-                        0.5,
-                        0.5
+                        0,
+                        0,
+                        0,
+                        0
                       ],
                       "enabled": false
                     },
                     "down": {
-                      "texture": "#afflicted4",
+                      "texture": "#zombie",
                       "uv": [
-                        0.5,
-                        0.0,
-                        1.0,
-                        0.5
+                        0,
+                        0,
+                        0,
+                        0
                       ],
                       "enabled": false
                     }
@@ -2374,62 +2340,62 @@
               ],
               "faces": {
                 "north": {
-                  "texture": "#afflicted4",
+                  "texture": "#zombie",
                   "uv": [
-                    0.0,
-                    0.5,
-                    0.5,
-                    1.0
+                    0,
+                    0,
+                    0,
+                    0
                   ],
                   "enabled": false
                 },
                 "east": {
-                  "texture": "#afflicted4",
+                  "texture": "#zombie",
                   "uv": [
-                    0.5,
-                    0.5,
-                    1.0,
-                    1.0
+                    0,
+                    0,
+                    0,
+                    0
                   ],
                   "enabled": false
                 },
                 "south": {
-                  "texture": "#afflicted4",
+                  "texture": "#zombie",
                   "uv": [
-                    1.0,
-                    0.5,
-                    1.5,
-                    1.0
+                    0,
+                    0,
+                    0,
+                    0
                   ],
                   "enabled": false
                 },
                 "west": {
-                  "texture": "#afflicted4",
+                  "texture": "#zombie",
                   "uv": [
-                    1.5,
-                    0.5,
-                    2.0,
-                    1.0
+                    0,
+                    0,
+                    0,
+                    0
                   ],
                   "enabled": false
                 },
                 "up": {
-                  "texture": "#afflicted4",
+                  "texture": "#zombie",
                   "uv": [
-                    0.0,
-                    0.0,
-                    0.5,
-                    0.5
+                    0,
+                    0,
+                    0,
+                    0
                   ],
                   "enabled": false
                 },
                 "down": {
-                  "texture": "#afflicted4",
+                  "texture": "#zombie",
                   "uv": [
-                    0.5,
-                    0.0,
-                    1.0,
-                    0.5
+                    0,
+                    0,
+                    0,
+                    0
                   ],
                   "enabled": false
                 }

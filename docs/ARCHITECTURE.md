@@ -1,4 +1,4 @@
-# Architecture — The Last Watch Zombies v2.0.9
+# Architecture — The Last Watch Zombies v2.0.10
 
 Verified against the v2.0.9 source (`baseline/v2.0.9` branch / commit `b1f4675`).
 Line references are to that commit. Everything here was read from code; nothing
@@ -10,7 +10,7 @@ was verified in a running game unless stated.
 |---|---|
 | Mod ID (`modinfo.json`) | `seventhnightzombies` — deliberately kept from the pre-merge mod so saved item/entity codes keep working |
 | Display name | The Last Watch Zombies |
-| Version | 2.0.9 (`modinfo.json` and `<Version>` in the csproj must match; CI checks this) |
+| Version | 2.0.10 on `fix/2.0.10-stability` (`modinfo.json` and `<Version>` in the csproj must match; CI checks this) |
 | Game | Vintage Story **1.22.7**, `side: Universal`, required on client and server |
 | C# namespace | `SeventhNightZombies` |
 | Target framework | `net10.0` (VS 1.22 runs on .NET 10) |
@@ -43,12 +43,17 @@ Non-ModSystem services owned by `SeventhNightSystem`:
 | `ZombiePopulation : IZombiePopulation` | `src/ZombiePopulation.cs` | Dormant pool (per-chunk counts), zone index, corpse registry, dormancy on despawn, reactivation, migration transaction |
 | `Config` / `Rules` | `src/Config.cs` | All settings, validation/clamping, pure rule helpers (night, horde calendar, infection, light, target patterns) |
 | `StandaloneConfigStorage` | `src/StandaloneConfigStorage.cs` | Splits `Config` into main/advanced ModConfig JSON; retired keys |
-| `AdminConfiguration` | `src/AdminConfiguration.cs` | `/zombieconfig`, `/zombiediagnostics` (edit saved config; restart to apply) |
+| `AdminConfiguration` | `src/AdminConfiguration.cs` | `/zombieconfig`, `/zombiediagnostics` (validate, save, and apply live via `ApplyLive`) |
 | `WorkBudget`, `WorkProfiler` | `src/WorkBudget.cs` | Shared per-second budgets for AI scans/routes; optional timing counters |
 | `SpawnRetryBackoff` | `src/SpawnRetryBackoff.cs` | Per-zone 15/30/60 s backoff after repeated placement failures |
 | `ZombieMaskService` | `src/ZombieMaskService.cs` | Funeral-mask camouflage + durability drain |
 | `RotCoveredTunicService` | `src/RotCoveredTunicService.cs` | Tunic camouflage, durability drain, first-wear sickness |
-| `CompatibilityHooks` | `src/CompatibilityHooks.cs` | Harmony prefix on `EntityPlayer.PlayEntitySound` to mute pain sounds while an eye bandage is worn |
+| `CompatibilityHooks` | `src/CompatibilityHooks.cs` | Harmony prefix on `EntityPlayer.PlayEntitySound` (mute pain sounds with an eye bandage); postfix on `CharacterSystem.getClassTraitText` (client) appending the infection line from `InfectionTrait` |
+| `ReinforcementWear`, `IReinforcementAccess` | `src/ReinforcementWear.cs` | Owner/group-preserving reinforcement wear shared by siege strikes and Bloater deaths (2.1) |
+| `BlockWatchtowerBell`, `BellReport` | `src/WatchtowerBell.cs` | Bell right-click inspection from the dormant pool (2.1) |
+| `IEnvironmentProbe`, `VanillaEnvironmentProbe`, `NeutralEnvironment` | `src/EnvironmentProbe.cs` | Precipitation, temporal stability and storm state with safe fallbacks; tests use `FakeEnvironment` (2.2) |
+| `ItemBitterPoultice` | `src/ItemBitterPoultice.cs` | Bitter Poultice right-click → `SeventhNightSystem.TryUseStabilizer` (2.2) |
+| `InfectionTrait` | `src/InfectionTrait.cs` | Formats the Traits-tab infection line from watched attributes the server publishes (`SyncInfectionDisplay`) |
 | `RotTunicVisuals` | `src/RotTunicVisuals.cs` | `AssetsFinalize`: copies vanilla grass-shirt shape/attachment data onto the tunic |
 
 Registered classes (`Start`): entity `SeventhNightZombie` → `Zombie`; entity
@@ -134,7 +139,7 @@ migration** when the calendar passes `ZoneMigrationHour` on a new day.
 | SaveGame key | Owner | Format | Contents |
 |---|---|---|---|
 | `seventhnightzombies-dormant-population-v1` | `ZombiePopulation` | JSON `PopulationSnapshot` v2 | Dormant chunk counts |
-| `seventhnightzombies-lastwatch-zones-v1` | `LastWatchZones` | JSON `LastWatchSave` v8 | Zone states, `LastDailyRoll`, explored-zone ledger |
+| `seventhnightzombies-lastwatch-zones-v1` | `LastWatchZones` | JSON `LastWatchSave` v9 (2.1 adds `NoiseScore`; v1–9 load) | Zone states, `LastDailyRoll`, explored-zone ledger |
 | `thelastwatch-stake-timers` | `SeventhNightSystem` | JSON list | Triggered stake countdowns |
 | `seventhnight-day-origin` | `SeventhNightSystem` | 8-byte double | Day origin for the horde calendar (`OutbreakDays`) |
 | `seventhnight-last-natural-horde-night` | `SeventhNightSystem` | 8-byte long | Last scheduled horde night already run |
@@ -161,7 +166,7 @@ pending death Alphas, hit queues for infection.
 `…configadvanced.json`. Load = defaults ← advanced ← main (JSON populate), then
 `Validate()` clamps every field. The server **rewrites both files at every start**
 with all non-retired fields, so unknown/retired keys are dropped and values are
-normalized. `/zombieconfig` edits the saved file only (restart required). The
+normalized. `/zombieconfig` saves to the file and applies the value to the running `Settings` immediately (2.0.10). The
 client loads its own local copy only to set funeral-mask durability for display.
 See `CONFIGURATION.md`.
 
@@ -170,7 +175,7 @@ See `CONFIGURATION.md`.
 There are no custom network channels. Client-visible state travels via entity
 `WatchedAttributes` (infection markers, `psychedelic`, quiet-bandage flag, mask
 tier, corpse age) and the vanilla world-map data channel (`SendMapDataToClient`)
-for the admin overlay. Clients render variant tint (`RenderColor`), bonfire
+for the admin overlay. Clients render each type's own texture (shared model, 2.2.2), bonfire
 particles and the map layer.
 
 ## 9. External engine dependencies
@@ -195,9 +200,9 @@ the vanilla bee entity (via `seventhnightzombies:zombiebees`).
 | Direct-pursuit ray (≤15 block samples) | `CanDirectPursue` | every 0.55 s while chasing | per zombie |
 | Stake proximity scan (≈6×6×6 blocks) | `TickPalisadeTrap` | every 1 s per zombie | `StakeScanBudget` 64/s |
 | Bait nearest-pile search | `RotBaitSystem.Nearest` | every ~1 s per idle zombie | O(loaded bait piles) |
-| Bait pile refresh listener | `RotBaitBehavior` | every 2 s **per loaded ground-storage pile (any contents)** | unbounded |
+| Bait pile index | `RotBaitBehavior` / `RotBaitSystem.Prune` | on inventory `SlotModified` events; 10 s sweep of indexed bait piles only | O(bait piles) (2.0.10; was a 2 s timer per ground pile) |
 | Spawn placement search | `TrySpawnNear` | ≤1 per occupied zone per second | `SpawnPositionAttempts`=64 × ≤11 heights |
-| Industry block scan (96×96×33 = ~304k `GetBlock`) | `ScanIndustryInLoadedZone` | once per sunset per player/stronghold zone | stops early when all 3 found |
+| Industry scan over loaded chunks' block entities (≤72 chunk lookups) | `ScanIndustryInLoadedZone` | once per sunset per player/stronghold zone | O(block entities); stops early when all 3 found (2.0.10; was ~304k `GetBlock`) |
 | Migration | `RunMigration` | once per sunset | O(dormant individuals) RNG draws + O(chunks) |
 | `/lastwatch` dormant count | `SnapshotAt` → `MigrationSnapshot()` | per command | copies the entire dormant pool |
 

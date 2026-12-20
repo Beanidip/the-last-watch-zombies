@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework><ImplicitUsings>enable</ImplicitUsings><Nullable>disable</Nullable>
-    <Version>2.0.9</Version><AssemblyName>TheLastWatchZombies</AssemblyName><EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <Version>2.7.0</Version><AssemblyName>TheLastWatchZombies</AssemblyName><EnableDefaultCompileItems>false</EnableDefaultCompileItems>
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="src/**/*.cs" />
@@ -20,7 +20,7 @@
     <ItemGroup><Assets Include="$(MSBuildProjectDirectory)/assets/**/*" /></ItemGroup>
     <Copy SourceFiles="@(Assets)" DestinationFiles="@(Assets->'$(Stage)/assets/%(RecursiveDir)%(Filename)%(Extension)')" />
     <Copy SourceFiles="$(TargetPath);$(MSBuildProjectDirectory)/modinfo.json;$(MSBuildProjectDirectory)/modicon.png;$(MSBuildProjectDirectory)/LICENSE;$(MSBuildProjectDirectory)/README.md" DestinationFolder="$(Stage)" />
-    <Copy SourceFiles="$(MSBuildProjectDirectory)/UPDATE-NOTES.md;$(MSBuildProjectDirectory)/RELEASE-REVIEW.md;$(MSBuildProjectDirectory)/RELEASE-PLAYTEST.md;$(MSBuildProjectDirectory)/CONFIG-REFERENCE.md" DestinationFolder="$(Stage)" />
+    <Copy SourceFiles="$(MSBuildProjectDirectory)/UPDATE-NOTES.md;$(MSBuildProjectDirectory)/RELEASE-REVIEW.md;$(MSBuildProjectDirectory)/RELEASE-PLAYTEST.md;$(MSBuildProjectDirectory)/CONFIG-REFERENCE.md;$(MSBuildProjectDirectory)/QUICKSTART.md" DestinationFolder="$(Stage)" />
     <ZipDirectory SourceDirectory="$(Stage)" DestinationFile="$(MSBuildProjectDirectory)/dist/thelastwatchzombies_$(Version).zip" Overwrite="true" />
   </Target>
 </Project>

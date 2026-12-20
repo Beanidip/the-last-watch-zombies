@@ -25,16 +25,23 @@ public static class SurvivorRules
     public static string FallbackName(string owner) =>
         string.IsNullOrWhiteSpace(owner) ? "Survivor Zombie" : "Turned " + owner;
 
-    // Belongings must never be destroyed by a removal path. Chunk unloads and
-    // disconnects keep the entity (and its inventory) saved in its chunk.
-    public static bool DropsOnDespawn(EnumDespawnReason? reason) => reason switch
+    // What happens to a survivor's belongings when the entity goes away.
+    public enum DespawnOutcome { Keep, Store, Drop }
+
+    // Belongings are never destroyed. Chunk unloads and disconnects keep the
+    // entity (and its inventory) saved in its chunk. Idle expiry and leaving the
+    // simulation range store the whole survivor as dormant, to wake again later.
+    // Death drops are handled in Die(). Anything else (/entity remove, a deleted
+    // chunk) drops the belongings where it stood.
+    public static DespawnOutcome OnDespawn(EnumDespawnReason? reason) => reason switch
     {
-        null => false,
-        EnumDespawnReason.Unload => false,
-        EnumDespawnReason.Disconnect => false,
-        // Death drops are handled in Die(); by despawn time the inventory is empty.
-        EnumDespawnReason.Death => false,
-        _ => true
+        null => DespawnOutcome.Keep,
+        EnumDespawnReason.Unload => DespawnOutcome.Keep,
+        EnumDespawnReason.Disconnect => DespawnOutcome.Keep,
+        EnumDespawnReason.Death => DespawnOutcome.Keep,
+        EnumDespawnReason.Expire => DespawnOutcome.Store,
+        EnumDespawnReason.OutOfRange => DespawnOutcome.Store,
+        _ => DespawnOutcome.Drop
     };
 }
 
@@ -166,8 +173,11 @@ public class EntityBehaviorSurvivorInventory : EntityBehaviorTexturedClothing
         SurvivorLoadout.IsRenderedGear(inventory.GetSlotId(slot));
 }
 
-public class SurvivorZombie : Zombie
+public class SurvivorZombie : Zombie, IBelongingsCarrier
 {
+    public const string IdKey = "seventhnight-survivor-id";
+    // Server-only: this entity is a shell whose belongings live elsewhere (stored record).
+    public const string SuppressDropsKey = "seventhnight-survivor-suppress-drops";
     public const string OwnerUidKey = "seventhnight-survivor-owner";
     public const string OwnerNameKey = "seventhnight-survivor-name";
     public const string CosmeticKey = "seventhnight-survivor-cosmetic";
@@ -175,6 +185,8 @@ public class SurvivorZombie : Zombie
     public const string InfectedKey = "seventhnight-survivor-infected";
     // Server-only (Attributes): seconds until the body gets up. Persisted with the entity.
     public const string RiseKey = "seventhnight-survivor-rise-seconds";
+    // Server-only (Attributes): which dormant-record generation this entity is.
+    public const string GenerationKey = "seventhnight-survivor-generation";
     const string LieAnimation = "lie";
     // Subtle grey-green so a survivor reads as "turned" while keeping the player's colours.
     const int SurvivorTint = unchecked((int)0xFFC9D6C0u);
@@ -227,6 +239,45 @@ public class SurvivorZombie : Zombie
     }
 
     public bool IsRising => Attributes.GetDouble(RiseKey) > 0;
+    public int Generation
+    {
+        get => Attributes.GetInt(GenerationKey);
+        set => Attributes.SetInt(GenerationKey, value);
+    }
+    public string SurvivorId => WatchedAttributes.GetString(IdKey);
+    public string OwnerUid => WatchedAttributes.GetString(OwnerUidKey);
+    public string OwnerName => WatchedAttributes.GetString(OwnerNameKey);
+    public int CarriedStacks
+    {
+        get
+        {
+            var gear = Gear;
+            if (gear == null || WatchedAttributes.GetBool(CosmeticKey)) return 0;
+            bool copies = WatchedAttributes.GetBool(CosmeticClothingKey);
+            int n = 0;
+            for (int i = 0; i < gear.Count; i++)
+                if (gear[i]?.Itemstack != null && SurvivorLoadout.Drops(i, false, copies)) n++;
+            return n;
+        }
+    }
+
+    // Called before SpawnEntity.
+    public void Prepare(string id, string ownerUid, string ownerName, bool infected, bool cosmeticAll,
+        bool cosmeticClothing, double riseSeconds)
+    {
+        WatchedAttributes.SetString(IdKey, id ?? "");
+        WatchedAttributes.SetString(OwnerUidKey, ownerUid ?? "");
+        WatchedAttributes.SetString(OwnerNameKey, ownerName ?? "");
+        WatchedAttributes.SetBool(InfectedKey, infected);
+        WatchedAttributes.SetBool(CosmeticKey, cosmeticAll);
+        WatchedAttributes.SetBool(CosmeticClothingKey, cosmeticClothing);
+        if (riseSeconds > 0) Attributes.SetDouble(RiseKey, riseSeconds);
+    }
+
+    // Never a stored COUNT, never removed by /zombiepause; but idle expiry
+    // stores the whole survivor (look and belongings) to wake again later.
+    public override bool CanBeStored => false;
+    protected override bool IdleExpires => true;
 
     // The body lies where the player fell until it rises; AI stays off meanwhile.
     protected override bool AiSuspended(float dt)
@@ -246,23 +297,32 @@ public class SurvivorZombie : Zombie
         return true;
     }
 
-    // Never expire into the dormant pool: the pool stores counts, not belongings.
-    protected override bool MayIdleExpire => false;
-
     public override void Die(EnumDespawnReason reason = EnumDespawnReason.Death, DamageSource damageSourceForDeath = null)
     {
-        if (Alive && reason == EnumDespawnReason.Death && Api?.Side == EnumAppSide.Server)
+        if (Alive && reason == EnumDespawnReason.Death && Api?.Side == EnumAppSide.Server &&
+            !Attributes.GetBool(SuppressDropsKey))
         {
             Attributes.RemoveAttribute(RiseKey);
             DropBelongings();
+            system?.OnSurvivorBelongingsDropped(this);
         }
         base.Die(reason, damageSourceForDeath);
     }
 
     public override void OnEntityDespawn(EntityDespawnData reason)
     {
-        if (Api?.Side == EnumAppSide.Server && SurvivorRules.DropsOnDespawn(reason?.Reason))
-            DropBelongings();
+        if (Api?.Side == EnumAppSide.Server && !Attributes.GetBool(SuppressDropsKey))
+        {
+            var outcome = SurvivorRules.OnDespawn(reason?.Reason);
+            if (outcome == SurvivorRules.DespawnOutcome.Store && system?.StoreSurvivor(this) != true)
+                outcome = SurvivorRules.DespawnOutcome.Drop;
+            if (outcome == SurvivorRules.DespawnOutcome.Drop)
+            {
+                DropBelongings();
+                system?.OnSurvivorBelongingsDropped(this);
+            }
+        }
+        if (Api?.Side == EnumAppSide.Server) system?.OnTurnedZombieGone(this, reason);
         base.OnEntityDespawn(reason);
     }
 
@@ -279,7 +339,14 @@ public class SurvivorZombie : Zombie
             if (slot?.Itemstack == null) continue;
             if (SurvivorLoadout.Drops(i, cosmeticAll, cosmeticClothing))
             {
-                World.SpawnItemEntity(slot.Itemstack, Pos.XYZ.AddCopy(0, .5, 0));
+                var item = World.SpawnItemEntity(slot.Itemstack, Pos.XYZ.AddCopy(0, .5, 0));
+                if (item != null)
+                {
+                    // Same lifetime as vanilla death drops (600 s by default).
+                    item.Attributes.SetInt("minsecondsToDespawn", GlobalConstants.TimeToDespawnPlayerInventoryDrops);
+                    if (item.GetBehavior("timeddespawn") is ITimedDespawn timed)
+                        timed.DespawnSeconds = GlobalConstants.TimeToDespawnPlayerInventoryDrops;
+                }
                 dropped++;
             }
             slot.Itemstack = null;

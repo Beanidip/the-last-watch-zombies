@@ -1,0 +1,81 @@
+{
+  "code": "bitterpoultice",
+  "class": "SeventhNightBitterPoultice",
+  "maxstacksize": 16,
+  "creativeinventory": {
+    "general": [
+      "*"
+    ]
+  },
+  "shape": {
+    "base": "game:item/medicine/poultice-reed"
+  },
+  "textures": {
+    "agent": {
+      "base": "seventhnightzombies:item/rotconcentrate"
+    },
+    "material": {
+      "base": "seventhnightzombies:item/mycobiotic"
+    }
+  },
+  "attributes": {
+    "handbook": {
+      "groupBy": "recipe"
+    }
+  },
+  "materialDensity": 600,
+  "guiTransform": {
+    "translation": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+    },
+    "rotation": {
+      "x": 120,
+      "y": 41,
+      "z": 7
+    },
+    "origin": {
+      "x": 0.5,
+      "y": 0.11,
+      "z": 0.47
+    },
+    "scale": 2.15
+  },
+  "groundTransform": {
+    "translation": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+    },
+    "rotation": {
+      "x": 180,
+      "y": 33,
+      "z": -180
+    },
+    "origin": {
+      "x": 0.5,
+      "y": 0,
+      "z": 0.5
+    },
+    "scale": 2.5
+  },
+  "tpHandTransform": {
+    "translation": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+    },
+    "rotation": {
+      "x": 5,
+      "y": 41,
+      "z": -31
+    },
+    "origin": {
+      "x": 0.16,
+      "y": 0.05,
+      "z": 0.08
+    },
+    "scale": 0.44
+  }
+}

@@ -26,13 +26,21 @@ public partial class SeventhNightSystem
             .WithDescription("Resume normal zombie spawning immediately")
             .HandleWith(_ => { SetSpawnsPaused(false); return TextCommandResult.Success("Zombie spawning RESUMED. Normal quotas, lighting and caps apply."); });
         api.ChatCommands.Create("zombiespawn").RequiresPrivilege("controlserver")
-            .WithDescription("Spawn a test variant: normal, alpha, grabber, hive, screamer or bloater")
+            .WithDescription("Spawn a test variant: normal, alpha, grabber, hive, screamer, bloater or horde")
             .WithArgs(api.ChatCommands.Parsers.Word("variant"))
             .HandleWith(args =>
             {
                 if (SpawnsPaused) return TextCommandResult.Error("Spawning is paused. Use /zombieunpause first.");
+                if (string.Equals(args[0] as string, "horde", StringComparison.OrdinalIgnoreCase))
+                {
+                    var admin = args.Caller.Player?.Entity;
+                    if (admin == null) return TextCommandResult.Error("Run this command in-game.");
+                    return TrySpawnHordeNear(LocalPosition(admin.Pos), admin.Pos.Dimension)
+                        ? TextCommandResult.Success($"Spawned a zombie horde ({Settings.HordeEntityMembers} bodies, {Settings.HordeEntityHealth:0} health). It is not taken from storage.")
+                        : TextCommandResult.Error($"No safe 2x2 space nearby, or the active cap has no room for {Settings.HordeEntityMembers} more.");
+                }
                 if (!Enum.TryParse<ZombieVariant>((args[0] as string) ?? "", true, out var kind) || !Enum.IsDefined(kind))
-                    return TextCommandResult.Error("Use normal, alpha, grabber, hive, screamer or bloater.");
+                    return TextCommandResult.Error("Use normal, alpha, grabber, hive, screamer, bloater or horde.");
                 var player = args.Caller.Player?.Entity;
                 if (player == null) return TextCommandResult.Error("Run this command in-game.");
                 return TrySpawnSpecialNear(LocalPosition(player.Pos), player.Pos.Dimension, kind)
@@ -43,13 +51,11 @@ public partial class SeventhNightSystem
     void OnNewZombie(Entity entity)
     {
         // Covers creative spawn items / other mods; loading existing saved zombies is separate.
-        // Survivor zombies carry a dead player's belongings and are created only
-        // when spawning is allowed; never silently delete one.
-        if (SpawnsPaused && entity is Zombie z && z is not SurvivorZombie)
+        if (SpawnsPaused && entity is Zombie z && z.CanBeStored)
         {
             z.IsDormant = true;
-            Server.Event.RegisterCallback(_ => Server.World.DespawnEntity(z,
-                new EntityDespawnData { Reason = EnumDespawnReason.Removed }), 0);
+            Server.Event.RegisterCallback(SafeCall.Tick(Server.Logger, "variants.despawn", _ => Server.World.DespawnEntity(z,
+                new EntityDespawnData { Reason = EnumDespawnReason.Removed })), 0);
             return;
         }
         TrackZombie(entity);

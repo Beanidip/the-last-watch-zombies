@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using Vintagestory.API.Server;
@@ -39,7 +40,14 @@ public static class StandaloneConfigStorage
         nameof(Config.ZoneHotspotBonus),
         nameof(Config.ZoneHotspotBlocksChanged),
         nameof(Config.ZoneAttractionMinBlocksChanged),
+        // 2.6 turned players were replaced by survivor zombies (2.7).
+        nameof(Config.TurnedPlayersEnabled),
+        nameof(Config.TurnedPlayerTakesWornGear),
+        // Removed fields: a saved value is ignored (or migrated, see Load).
+        LegacyCorpseSmallHidesKey,
     };
+    // Corpses dropped small raw hides until 2.0.10; rusty gears replaced them.
+    public const string LegacyCorpseSmallHidesKey = "CorpseSmallHides";
     public static bool IsRetired(string name) => RetiredKeys.Contains(name);
 
     // Unified setting ownership for the user-facing main/advanced JSON files.
@@ -47,7 +55,6 @@ public static class StandaloneConfigStorage
     {
         nameof(Config.ZombiePopDailyAddLimit),
         nameof(Config.DormantPopulationCap),
-        nameof(Config.DormantWakeOnlyInSameZone),
         nameof(Config.DormantReactivationPerZonePerDay),
         nameof(Config.DormantWakeBatchSize),
         nameof(Config.DormantWakeIntervalSeconds),
@@ -133,7 +140,7 @@ public static class StandaloneConfigStorage
         nameof(Config.CorpseDelaySeconds),
         nameof(Config.CorpseRot),
         nameof(Config.CorpseBones),
-        nameof(Config.CorpseSmallHides),
+        nameof(Config.CorpseRustyGears),
         nameof(Config.AlphaFuneralMaskChanceDenominator),
         nameof(Config.AlphaFuneralMaskItemCodes),
         nameof(Config.FuneralMask1Durability),
@@ -147,6 +154,23 @@ public static class StandaloneConfigStorage
         nameof(Config.InfectionFatalDays),
         nameof(Config.CureDosesRequired),
         nameof(Config.CureDoseIntervalDays),
+        nameof(Config.CureStartWindowDays),
+        nameof(Config.InfectionPauseWhileOffline),
+        nameof(Config.StabilizerExtensionDays),
+        nameof(Config.StabilizerMaxUses),
+        nameof(Config.HordeEntityEnabled),
+        nameof(Config.HordeEntityMembers),
+        nameof(Config.HordeEntityHealth),
+        nameof(Config.HordeEntityDormantThreshold),
+        nameof(Config.HordeEntityMaxActive),
+        nameof(Config.RainDetectionRangeMultiplier),
+        nameof(Config.TemporalStormDetectionBonus),
+        nameof(Config.TemporalStormWakesDormantAnytime),
+        nameof(Config.UnstableZoneMaxVariantMultiplier),
+        nameof(Config.UnstableZoneRiftLeakEnabled),
+        nameof(Config.HordeSpawnIgnoreSunLight),
+        nameof(Config.DormantWakeBeforeAmbient),
+        nameof(Config.BloaterReinforcementDamage),
         nameof(Config.TreatedInfectionTickSeconds),
         nameof(Config.CurePsychedelicEnabled),
         nameof(Config.SurvivorZombieOnPlayerDeath),
@@ -166,12 +190,77 @@ public static class StandaloneConfigStorage
 
     // Starting with v1.6.18, admins delete old config files before updating.
     // Never import settings from the obsolete monolithic config.
-    public static Config Load(ICoreServerAPI api)
+    public static Config Load(ICoreServerAPI api) => Load(api, out _);
+
+    // A config file that cannot be read (bad JSON, a wrong value type, a locked
+    // file) must never stop the mod: an unstarted mod system makes every zombie
+    // entity fail to initialize and the engine then deletes them from their
+    // chunks. Unreadable files are skipped (defaults used instead) and reported
+    // through `failedFiles`; the caller must not rewrite them, so the admin's
+    // edits survive until the typo is fixed.
+    public static Config Load(ICoreServerAPI api, out List<string> failedFiles)
     {
+        failedFiles = new List<string>();
+        var advanced = TryRead(api, AdvancedFile, failedFiles);
+        var main = TryRead(api, MainFile, failedFiles);
         var settings = new Config();
-        Overlay(settings, api.LoadModConfig<JObject>(AdvancedFile));
-        Overlay(settings, api.LoadModConfig<JObject>(MainFile));
+        Overlay(settings, advanced);
+        Overlay(settings, main);
+        MigrateCorpseDrops(settings, advanced, main);
+        MigrateInstabilityDefaults(settings, advanced, main);
         return settings;
+    }
+
+    // 2.2.0 measured instability from 0 stability, which surface ground never
+    // reaches, so its defaults (0.85 / 0.7) made the feature inert. Files
+    // written by 2.2.0 have no UnstableZoneStabilityFloor key: there, values
+    // still equal to the 2.2.0 defaults move to the 2.2.1 defaults. Any other
+    // value is the admin's choice and is kept. Once saved, the floor key
+    // exists and this never runs again.
+    public static void MigrateInstabilityDefaults(Config settings, params JObject[] files)
+    {
+        if (files.Any(f => f?.Properties().Any(p => p.Name.Equals(nameof(Config.UnstableZoneStabilityFloor),
+                StringComparison.OrdinalIgnoreCase)) == true)) return;
+        var defaults = new Config();
+        if (settings.UnstableZoneStabilityThreshold == 0.85)
+            settings.UnstableZoneStabilityThreshold = defaults.UnstableZoneStabilityThreshold;
+        if (settings.UnstableZoneRiftLeakThreshold == 0.7)
+            settings.UnstableZoneRiftLeakThreshold = defaults.UnstableZoneRiftLeakThreshold;
+    }
+
+    static JObject TryRead(ICoreServerAPI api, string file, List<string> failed)
+    {
+        try
+        {
+            var json = api.LoadModConfig<JObject>(file);
+            // Prove every value fits its field before accepting the file.
+            if (json != null) JsonConvert.PopulateObject(json.ToString(), new Config());
+            return json;
+        }
+        catch (Exception ex)
+        {
+            failed.Add(file);
+            api.Logger.Error("The Last Watch Zombies: could not read ModConfig/{0} ({1}). Using default values for every setting in that file " +
+                "and leaving the file untouched; fix it and restart the server.", file, ex.Message);
+            return null;
+        }
+    }
+
+    // One-time carry-over: an admin-chosen small-hide count becomes the rusty
+    // gear count, unless the new key is already present. The old key is then
+    // dropped by Save because it is retired.
+    public static void MigrateCorpseDrops(Config settings, params JObject[] files)
+    {
+        if (files.Any(f => f?.Properties().Any(p => p.Name.Equals(nameof(Config.CorpseRustyGears),
+                StringComparison.OrdinalIgnoreCase)) == true)) return;
+        foreach (var file in files.Reverse())
+        {
+            var legacy = file?.Properties().FirstOrDefault(p =>
+                p.Name.Equals(LegacyCorpseSmallHidesKey, StringComparison.OrdinalIgnoreCase));
+            if (legacy == null || legacy.Value.Type != JTokenType.Integer) continue;
+            settings.CorpseRustyGears = (int)legacy.Value;
+            return;
+        }
     }
 
     public static Config LoadClient(ICoreClientAPI api)

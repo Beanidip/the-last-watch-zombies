@@ -35,12 +35,14 @@ than `ZoneFarmAnimalThreshold` loaded farm animals.
 | Unmasked Survival players present at sunset | `+0.10` each | a player wearing a usable funeral mask (crouching not required) is not counted |
 | Livestock | `+0.12` if > 10 loaded sheep/goat/pig/chicken/cow… | loaded entities only |
 | Forge | `+0.08` | industry scan, see below |
-| Charcoal pit / pile | `+0.10` | |
+| Active charcoal pit | `+0.10` | |
 | Anvil | `+0.06` | |
 
-Industry is found by a once-per-sunset scan of **loaded** columns in zones that
-contain a Survival player or a stronghold, from 8 below to 24 above the
-heightmap surface (block code contains `forge`, `charcoalpit/pile`, `anvil`).
+Industry is found by a once-per-sunset scan of the **block entities** in
+**loaded** chunks of zones that contain a Survival player or a stronghold,
+counting only those from 8 below to 24 above the heightmap surface (block code
+contains `forge`, `charcoalpit`, `anvil`). Since 2.0.10 finished charcoal piles
+(plain blocks) no longer count; an active charcoal pit does.
 
 Score → attraction **radius (zone rings)** via `AttractionTierRadius`:
 
@@ -51,6 +53,16 @@ Score → attraction **radius (zone rings)** via `AttractionTierRadius`:
 | ≥ 0.40 | 6 |
 | ≥ 0.65 | 8 |
 | ≥ 0.90 | 10 |
+
+### Zone noise (2.1)
+
+Each zone also carries an event-driven `NoiseScore` (saved, `LastWatchSave` v9):
++0.002 per block a player places, +0.003 per block a player breaks, +0.08 per
+bell ring, capped at `ZoneMaxNoiseScore` (0.35). Zones with noise are scoring
+candidates; the noise is added to the zone's attraction score at the daily roll
+and then multiplied by `ZoneNoiseDecayMultiplier` (0.5; values below 0.01
+become 0). Bells ring after the roll, so a ring counts toward the next sunset.
+No world scans: only existing place/break events and bell announcements.
 
 ## 3. Pit bonfires (independent lure)
 
@@ -100,6 +112,15 @@ validation fails nothing moves and an error is logged).
 * **Big bonfire** (12 stacks) 3 rings away: 0.72/√3 ≈ 0.42 per zombie per night,
   and the bonfire's own zone keeps everything it has.
 
+### Alpha-led packs (2.1)
+
+Planning is done per origin zone (`PlanZoneMigration`). Dormant Alphas roll
+first; each Alpha that moves pulls up to `AlphaMigrationPackSize` (5) dormant
+normals from the same zone (its own chunk first, keeping each source chunk's
+height band) along the same step to the same landing chunk. The remaining
+normals then roll independently. The pack only adds transfers to the same
+atomic transaction, so validation and conservation are unchanged.
+
 ## 5. Watchtower bells
 
 After a committed migration, for every zone with a bell (only loaded bells
@@ -113,7 +134,12 @@ ring; a loaded position that is no longer a bell is removed):
 
 Players within `ZoneBellRangeZones` (1) zone rings hear the sound and get a
 chat message. A global chat line announces the total moved if
-`ZoneMigrationChatAnnouncement` is on.
+`ZoneMigrationChatAnnouncement` is on. Each ring adds noise to the bell's zone.
+
+**Inspection (2.1):** right-clicking a bell (2 s per-player cooldown) gives a
+qualitative reading of the bell's zone (quiet, restless, gathering, overrun) and
+the direction of the heaviest adjacent zone, read from the dormant pool — no
+raw numbers.
 
 ## 6. How players influence migration
 
@@ -129,14 +155,17 @@ chat message. A global chat line announces the total moved if
 * Strongholds both attract (+0.40) and protect (auto-reinforce newly placed
   blocks in their zone at 5/50/300 strength for wood/copper/iron).
 
-## 7. Inert migration settings
+## 7. Removed settings (2.0.10)
 
-These exist in `Config` and are written to the advanced config file but are not
-read by v2.0.9 migration code: `ZoneSettlementThresholdChanges`,
-`ZoneSettlementAttractionRadiusZones`, `ZoneBlockChangeAttractionRadiusZones`,
-`ZonePlayerDeathAttractionRadiusZones`, `ZoneStrongholdAttractionRadiusZones`,
-`ZoneHotspotAttractionRadiusZones`, `ZoneStonePathAttractionRadiusZones`,
-`ZonePlayerPresenceAttractionRadiusZones`, `ZoneHighAttractionRadiusZones`,
+v2.0.9 wrote 13 migration settings that no code read
+(`ZoneSettlementThresholdChanges`, the eight `Zone*AttractionRadiusZones` keys,
 `ZoneHighAttractionThreshold`, `ZoneRandomDirectionWeightMultiplier`,
-`ZoneFuneralMaskPresenceReduction` (masks remove the whole presence bonus
-instead), `ZoneStrongholdReinforcement` (tiers are fixed constants).
+`ZoneFuneralMaskPresenceReduction`, `ZoneStrongholdReinforcement`). They were
+removed in 2.0.10; saved values are ignored. Masks still remove the whole
+presence bonus, and stronghold tiers remain the fixed 5/50/300.
+
+## 8. Building records
+
+Stronghold, bell and bonfire records are validated against the world
+(loaded chunks only) before every roll, on placement in stronghold zones and
+for `/lastwatch`; blocks broken by zombies are forgotten immediately.

@@ -15,7 +15,6 @@ public interface IZombiePopulation
     void OnZombieDied(Zombie zombie);
     Zombie[] DeadCorpses();
     void AddPending(Vec3d pos, int dimension, bool alpha);
-    void ForceWakeCheck();
     bool HasDormantInZone(WatchZone zone);
     bool TryReactivateAtZone(WatchZone zone, Vec3d pos, int dimension);
 }
@@ -27,5 +26,8 @@ public interface IZombieWorldDirector
     bool CanAddAmbientPopulationSpawn(WatchZone zone, string playerUid);
     void RecordAmbientPopulationSpawn(WatchZone zone, string playerUid);
     bool CanReactivateDormant(WatchZone zone);
+    // Dormant-first: true while this zone should wake stored zombies instead of
+    // creating new ambient ones.
+    bool AmbientWaitsForDormant(WatchZone zone);
     void RecordDormantReactivation(WatchZone zone);
 }

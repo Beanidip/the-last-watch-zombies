@@ -10,7 +10,7 @@
     "x": 1.7,
     "y": 0.4
   },
-  "eyeHeight": 1.95,
+  "eyeHeight": 1.65,
   "attributes": {
     "knockbackResistance": 0.3,
     "isMechanical": true,
@@ -23,8 +23,8 @@
       "base": "seventhnightzombies:entity/grabber"
     },
     "textures": {
-      "afflicted4": {
-        "base": "seventhnightzombies:entity/afflicted4"
+      "zombie": {
+        "base": "seventhnightzombies:entity/zombie-grabber"
       }
     },
     "behaviors": [
@@ -101,11 +101,11 @@
   },
   "collisionBoxSize": {
     "x": 0.65,
-    "y": 2.25
+    "y": 1.85
   },
   "selectionBoxSize": {
     "x": 1.25,
-    "y": 2.6
+    "y": 2.4
   },
   "canClimbAnywhere": false,
   "climbTouchDistance": 0.65

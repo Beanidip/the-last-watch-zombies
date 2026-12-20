@@ -20,11 +20,11 @@
   "client": {
     "renderer": "Shape",
     "shape": {
-      "base": "seventhnightzombies:entity/alphazombie"
+      "base": "seventhnightzombies:entity/zombie"
     },
     "textures": {
-      "afflicted4": {
-        "base": "seventhnightzombies:entity/afflicted-alpha"
+      "zombie": {
+        "base": "seventhnightzombies:entity/zombie-alpha"
       }
     },
     "behaviors": [

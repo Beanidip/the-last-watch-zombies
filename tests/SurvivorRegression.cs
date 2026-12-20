@@ -27,11 +27,13 @@ public static partial class VariantRegression
         check(!SurvivorRules.ShouldRise(c, true, true) && !SurvivorRules.ShouldRise(c, false, true), "admin spawn pause blocks survivors");
 
         // --- Belongings are never deleted by a removal path ---
-        check(!SurvivorRules.DropsOnDespawn(EnumDespawnReason.Unload) && !SurvivorRules.DropsOnDespawn(EnumDespawnReason.Disconnect),
+        check(SurvivorRules.OnDespawn(EnumDespawnReason.Unload) == SurvivorRules.DespawnOutcome.Keep &&
+              SurvivorRules.OnDespawn(EnumDespawnReason.Disconnect) == SurvivorRules.DespawnOutcome.Keep,
             "chunk unload keeps belongings inside the saved zombie");
-        check(!SurvivorRules.DropsOnDespawn(EnumDespawnReason.Death) && !SurvivorRules.DropsOnDespawn(null), "death drops are handled once in Die");
-        foreach (var reason in new[] { EnumDespawnReason.Removed, EnumDespawnReason.Expire, EnumDespawnReason.OutOfRange, EnumDespawnReason.Combusted })
-            check(SurvivorRules.DropsOnDespawn(reason), "removal drops belongings instead of deleting them: " + reason);
+        foreach (var reason in new[] { EnumDespawnReason.Expire, EnumDespawnReason.OutOfRange })
+            check(SurvivorRules.OnDespawn(reason) == SurvivorRules.DespawnOutcome.Store, "despawning stores the survivor whole: " + reason);
+        foreach (var reason in new[] { EnumDespawnReason.Removed, EnumDespawnReason.Combusted })
+            check(SurvivorRules.OnDespawn(reason) == SurvivorRules.DespawnOutcome.Drop, "removal drops belongings instead of deleting them: " + reason);
 
         // --- Config bounds and ownership ---
         var bounds = new Config { SurvivorZombieRiseSeconds = double.NaN }; bounds.Validate();
@@ -129,9 +131,9 @@ public static partial class VariantRegression
         check((bool)Call(survivor, "AiSuspended", 1f) && survivor.IsRising, "body lies still while rising");
         check(!(bool)Call(survivor, "AiSuspended", 1.5f) && !survivor.IsRising, "body rises after the delay");
         check(!(bool)Call(survivor, "AiSuspended", 1f), "risen survivor keeps its AI");
-        check(!(bool)survivor.GetType().GetProperty("MayIdleExpire", Hidden)!.GetValue(survivor)! &&
-              (bool)typeof(Zombie).GetProperty("MayIdleExpire", Hidden)!.GetValue(f.Zombie("zombie"))!,
-            "survivors never expire into the dormant pool; ordinary zombies still do");
+        check(!survivor.CanBeStored && (bool)typeof(Zombie).GetProperty("IdleExpires", Hidden)!.GetValue(survivor)! &&
+              f.Zombie("zombie").CanBeStored,
+            "survivors go dormant whole when idle, never as an anonymous count; ordinary zombies still pool");
         f.Core.SetSpawnsPaused(true);
         int removedBefore = f.Removed, callbacksBefore = f.Callbacks.Count;
         Call(f.Core, "OnNewZombie", survivor);

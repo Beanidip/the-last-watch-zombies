@@ -106,7 +106,7 @@ public static class StakesRegression
         atStake=stake;wrong.Pos.Dimension=1;now+=2000;
         check(!(bool)Call(wrong,"TickPalisadeTrap",.1f),"other dimension harmless");
         now+=2000;
-        for(int i=0;i<64;i++)check(core.StakeScanBudget.TakeScan(now,64),"bounded scan slot");
+        for(int i=0;i<WorkBudget.BurstFor(64);i++)check(core.StakeScanBudget.TakeScan(now,64),"bounded scan slot");
         var deferred=Make("zombie");Set(deferred,"nextPalisadeScanMs",0L);int beforeDeferred=reads;
         check(!(bool)Call(deferred,"TickPalisadeTrap",.1f) && reads==beforeDeferred,"global scan limit prevents work");
     }

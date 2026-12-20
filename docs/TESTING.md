@@ -37,13 +37,13 @@ wrong.
 
 | Check | Command | What it covers |
 |---|---|---|
-| Static assets | `python3 scripts/validate-assets.py` | 50 JSON files parse; modinfo/csproj version match; game = 1.22.7; lang + entity files for all seven zombie codes |
-| Regression suite | `dotnet run --project tests/Regression.csproj -c Release -p:VintageStoryPath=…` | 1,874 assertions: night/horde calendar, light limit, infection/cure rules, hit windows, target patterns, zone math incl. negative coords, migration steps/conservation, daily resets, budgets, config validation and `/zombieconfig` parsing, dormant pool seed/migrate/cap, stake trap rules (`StakesRegression.cs`), bonfire rules (`BonfireRegression.cs`), variant rules & bait rules (`VariantRegression.cs`), survivor zombie rules and inventory transfer (`SurvivorRegression.cs`) |
-| Config report | `dotnet run --project tools/ConfigDump -c Release -p:VintageStoryPath=… -- config-dump .` | Source defaults; drift vs `DEFAULT-*.json` |
+| Static assets | `python3 scripts/validate-assets.py` | JSON files parse; modinfo/csproj version match; game = 1.22.7; lang + entity files for every zombie code |
+| Regression suite | `dotnet run --project tests/Regression.csproj -c Release -p:VintageStoryPath=…` | 2,760 assertions (2.7.0): night/horde calendar, light limit, infection/cure rules, hit windows, target patterns, zone math incl. negative coords, migration steps/conservation, daily resets, budgets, config validation and `/zombieconfig` parsing, dormant pool seed/migrate/cap, stake trap rules (`StakesRegression.cs`), bonfire rules (`BonfireRegression.cs`), variant rules & bait rules (`VariantRegression.cs`), survivor zombies, dormancy and crash recovery (`SurvivorRegression.cs`, `TurnedPlayerRegression.cs`) |
+| Config artifacts | `bash scripts/refresh-config-files.sh [--check] vs-server` | Regenerates (or checks) `DEFAULT-*.json`, `CONFIG-REFERENCE.md`, `docs/CONFIGURATION.md` from source |
 | CI | `.github/workflows/ci.yml` | All of the above on every push/PR + "package contains no game assemblies" audit |
 
 The tests are a single console program (`tests/Program.cs` calls
-`VariantRegression.Run/RunRelease5/RunSurvivor`, `StakesRegression.Run`,
+`VariantRegression.Run/RunRelease5`, `StakesRegression.Run`,
 `BonfireRegression.Run`); any failed assertion throws `FAIL: <name>` and exits
 non-zero. They compile `src/**` directly and run without a game. Pure rules are
 tested directly; selected server paths (spawn pause, variant abilities, screamer
@@ -63,31 +63,23 @@ harness.
 
 | Date | Commit | Build | Tests | Notes |
 |---|---|---|---|---|
+| 2026-12-20 | `claude/project-thread-u86g11` (2.7.0, survivor zombies on 2.6.1) | ✅ 0 warnings / 0 errors (.NET 10.0.116, Linux, VS 1.22.7) | ✅ 2760/2760 | Local. Static asset check ✅, config artifacts up to date. Owner saw the 2.0.9-based survivor build work in single player; this build and dormancy/restart behaviour **not run** in game or on a dedicated server |
 | 2026-11-24 | `b1f4675` (v2.0.9 baseline) | ✅ 0 warnings / 0 errors (.NET 10.0.115, Linux, VS 1.22.7 server assemblies) | ✅ 1825/1825 | Local, this audit |
 | 2026-11-24 | `808aa6a` | ✅ | ✅ 1825/1825 | GitHub Actions run 1 (first valid workflow) |
 | 2026-11-24 | — | — | — | Dedicated-server load test **not run** (blocked in the audit environment) |
-| 2026-12-20 | branch `claude/project-thread-u86g11` (survivor zombies) | ✅ 0 warnings / 0 errors (.NET 10.0.116, Linux, VS 1.22.7) | ✅ 1874/1874 | Local. Static asset check ✅. Dedicated server / in-game **not run** |
-
-### Survivor zombie manual check (to do in game)
-
-1. `/zombiesurvivortest` as an admin in Survival: a copy of you with your skin,
-   hair, clothes, backpack and held item lies down, rises after 3 s, attacks.
-   Kill it: it must drop **nothing** (cosmetic copy). Check the client log for
-   tesselation/texture errors.
-2. Die in Survival with clothes, a backpack with contents and a full hotbar:
-   a "Turned <name>" body lies next to yours and rises after 15 s; your
-   respawned character has no clothes/backpack/hotbar; no vanilla item pile
-   except mouse-cursor/crafting-grid items. Kill it: everything drops once.
-3. Get infected, set `survivorzombies` off, die: you still turn.
-4. Leave a risen survivor, walk away until its chunk unloads, return: it is
-   still there with its gear (save/reload too).
-5. `/zombiepause`, die: no survivor, vanilla drop, no death Alpha.
-6. World with `deathPunishment: keep`: survivor looks like you, you keep your
-   items, killing it drops nothing.
+| 2026-12-13 | `feature/2.2-weather-instability` (2.2.0) | ✅ 0 warnings / 0 errors | ✅ 2056/2056 | Local. 64 new assertions; 11 feature mutations each caught. Not run in game |
+| 2026-12-13 | `feature/2.1-counterplay-ecology` (2.1.0) | ✅ 0 warnings / 0 errors | ✅ 1992/1992 | Local. 89 new assertions; 10 feature mutations each caught by a named failure. Not run in game |
+| 2026-11-24 | `fix/2.0.10-stability` + live `/zombieconfig`, quick start | ✅ 0 warnings / 0 errors | ✅ 1903/1903 | Local. Live apply tested against the fake server API, not in game |
+| 2026-11-24 | `fix/2.0.10-stability` + single infection message | ✅ 0 warnings / 0 errors | ✅ 1888/1888 | Local. Owner confirmed poultice recipe and Traits tab work in game |
+| 2026-11-24 | `fix/2.0.10-stability` + poultice recipe & Traits tab | ✅ 0 warnings / 0 errors | ✅ 1885/1885 | Local. Harmony target signature asserted against 1.22.7. Owner confirmed the earlier 2.0.10 build works in game (screenshot); Traits tab and poultice recipe not yet seen in game |
+| 2026-11-24 | `fix/2.0.10-stability` (2.0.10) | ✅ 0 warnings / 0 errors | ✅ 1875/1875 | Local. All 49 repo JSON files parse; config artifacts match source (drift 0); new tests mutation-checked (re-adding the hide drop / disabling stronghold validation makes them fail). No in-game test |
 
 Never record a test as passed unless it was executed. Append rows here.
 
 ## 4. Manual multiplayer regression plan
+
+Step-by-step owner guides with every command: `PLAYTEST_1_NEW_CHANGES.md`
+(2.0.10, 2.1, 2.2) and `PLAYTEST_2_CORE_FEATURES.md` (everything older).
 
 Run on a **copy** of a world, Vintage Story 1.22.7 dedicated server, the freshly
 built ZIP on the server and two clients (P1 admin, P2 normal). Use
@@ -135,8 +127,12 @@ excerpts and `/lastwatch` output for each row.
 3. Dose again within <1 in-game day → refused, item not consumed.
 4. Complete 6 doses on consecutive days → cured; psychedelic strength increments.
 5. Leave untreated 7 in-game days → death ("turned" announcement); respawn clears infection.
-6. Start treatment on day 3 → confirm the player cannot finish (KNOWN_ISSUES #3) and record.
-7. Relog while infected → state persists; P2 sees no desync.
+6. Try the first dose at 2.1 days → refused, item kept, `/zombieinfection` says too late. First dose at 1.9 days, then daily → cured on day ~6.9 without dying.
+7. Corpse loot: 3 rot, 2 bones, 1 rusty gear (no hide).
+8. Craft the cure with Mycobiotic + clean bandage, and with Mycobiotic + horsetail poultice (reed and linen); honey-sulfur poultice must not work.
+9. While infected, open the character dialog → Traits: a red "Zombie infection" line with start window / doses / next dose / fatal countdown; it disappears after the cure or respawn. Check on a remote client (not only single-player).
+10. `/zombieconfig activecap 5` while zombies spawn → spawning stops at 5 without a restart; `/zombieconfig activecap` shows running = saved; restart keeps 5.
+11. Relog while infected → state persists; P2 sees no desync.
 
 ### G. Siege, strongholds and claims
 1. Wall yourself in with dirt; zombie stuck 5 s → strikes and breaks blocks between it and you; never ceilings/floors.
@@ -144,11 +140,11 @@ excerpts and `/lastwatch` output for each row.
 3. Claimed land: no block damage, no door opening, no spawning.
 4. Chests/doors/BE blocks never broken.
 5. Place each stronghold tier; newly placed blocks in the zone get 5/50/300 reinforcement.
-6. Let zombies break an unclaimed stronghold → check whether `/lastwatch` still lists it (KNOWN_ISSUES #4).
+6. Let zombies break an unclaimed stronghold → `/lastwatch` no longer lists it; new blocks in the zone are not auto-reinforced.
 
 ### H. Traps, bait, equipment, variants
 1. Stakes: zombie within 2 blocks held 3–20 s, 5 damage; stake becomes a loose stick 30 s after first trigger; survives save/reload.
-2. Bait: sneak-place concentrate; zombies within 32 divert, eat 1 per 2 s, resume chasing after; bait behind a sealed wall (KNOWN_ISSUES #5).
+2. Bait: sneak-place concentrate; zombies within 32 divert, eat 1 per 2 s, resume chasing after; bait behind a sealed wall → zombies give up within ~15 s and hunt players again.
 3. Mask crouch → untargeted, durability drains; tunic → untargeted, −30% speed, sickness once per item.
 4. `/zombiespawn grabber|hive|screamer|bloater|alpha` → abilities as in FEATURES.md; bloater burst only on kill.
 5. Alpha funeral-mask drop rate (spawn many alphas; expect ≈10%).
@@ -159,6 +155,45 @@ excerpts and `/lastwatch` output for each row.
 3. Each online player +2 cures; full inventory → ground drop; inventory with one free space (KNOWN_ISSUES #2).
 4. Save/restart → counts and explored ledger persist.
 5. Natural wakes afterwards still obey night/light/claims/cap.
+
+### K. 2.1 counterplay and zone ecology
+1. Get infected (4 bites), note `/zombieinfection`, log out for ~1 in-game day (server keeps running), log back in → deadlines in Traits and `/zombieinfection` moved forward by the time away; `/zombieconfig infectionpauseoffline off` → no shift.
+2. Seventh night: at 17:55 on open ground in twilight, the opening wave appears within seconds; standing in a torch-lit (block light > 12) area, no horde zombie spawns there.
+3. Seed a zone (`/snseed`), stand in it at night → dormant zombies wake before any new ambient spawns (`/lastwatch` shows ambient 0/5 while dormant drops); `/zombieconfig dormantfirst off` → old order.
+4. `/zombiespawn screamer` in view: it screams and stands still ~2 s; kill it in that window → no summons. Let it finish → 10 summons over time.
+5. Reinforce walls (copper stronghold zone), kill a Bloater beside them → reinforcement drops by 30 (check with plumb and square), no block destroyed; claimed walls unaffected; `protectreinforced on` → no change.
+6. Build/dig a lot in one zone, then `/zombiecycle` (or wait for sunset) → that zone attracts migration; noise fades over following sunsets.
+7. `/snseed` plus an Alpha in a neighbouring zone, run `/zombiecycle` repeatedly → Alpha arrivals bring groups of normals; global dormant total unchanged.
+8. Right-click a watchtower bell in quiet, seeded and overrun zones → wording changes (quiet / restless / gathering / overrun) and points toward the busiest neighbouring zone; no numbers shown.
+9. Upgrade a 2.0.x world: zone data loads, then saves as v9; downgrade is not supported (v9 saves are rejected by older versions' fail-closed loader).
+
+### L. 2.2 weather and temporal instability
+1. Craft a Bitter Poultice both ways (charcoal; sulfur powder). Infected, untreated: use it → Traits deadlines +1.5 days, strong drunk effects; second use refused and kept; after one cure dose, use refused; while healthy, refused.
+2. Same zombie, clear weather vs heavy rain (`/weather` commands): notice distance shrinks in rain.
+3. During a temporal storm at midday, stand in a zone with stored zombies (`/snseed`): they wake (not in torch light); `/zombiepause` stops it.
+4. Find a low-stability area (vanilla stability meter): `/zombiespawn` is unchanged, but natural spawns there show more Grabbers/Hives/Screamers/Bloaters; after a few sunsets, `/lastwatch` in that zone shows rift-leaked dormant zombies (max 10).
+
+### M. 2.7 survivor zombies
+1. `/zombiesurvivortest` as an admin in Survival: a copy of you with your skin,
+   hair, clothes, backpack and held item lies down, rises after 3 s, attacks.
+   Kill it: it drops **nothing** (cosmetic copy).
+2. Die in Survival with clothes, a filled backpack and a full hotbar: a
+   "Turned <name>" body lies next to yours and rises after 15 s; you respawn
+   without them; no vanilla pile except cursor/crafting-grid items. Kill it:
+   everything drops once. No death Alpha.
+3. Get infected, `/zombieconfig survivorzombies off`, die: you still turn.
+4. Leave a risen survivor, walk away until its chunk unloads, return: it is
+   still there with its gear.
+5. Dormancy: `/zombieconfig despawndelay 30`, leave it idle out of sight until
+   it despawns: the server log says it went dormant and `/zombieturned` lists it
+   as DORMANT. Come back within 96 blocks during the dormant wake window: it
+   wakes at the same place with the same look and items.
+6. Restart the server (and, separately, kill the server process) while one is
+   dormant and while one just woke: after start it is still listed / wakes
+   again; killing it drops each item exactly once.
+7. `/zombiepause`, die: no survivor, vanilla drop, no death Alpha.
+8. World with `deathPunishment: keep`: survivor looks like you, you keep your
+   items, killing it drops nothing.
 
 ### J. Performance / stress
 1. 250 active zombies (`/snseed` + night, or repeated `/zombiespawn`) around two players: record `/zombieperf` (`system.tick`, `ai.entityTick` max/avg, `ai.routes.deferred`) and server TPS over 10 minutes.

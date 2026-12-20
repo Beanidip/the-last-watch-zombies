@@ -11,7 +11,7 @@ public partial class Zombie : EntityAgent
 {
     // Three inexpensive choices: chase prey, follow an Alpha, or idle in the last direction.
     // Navigation uses Vintage Story's WaypointsTraverser; no custom player motion.
-    SeventhNightSystem system;
+    protected SeventhNightSystem system;
     WaypointsTraverser path;
     Entity target;
     Zombie alphaLeader;
@@ -53,6 +53,11 @@ public partial class Zombie : EntityAgent
         long now = World.ElapsedMilliseconds;
         if (routePending && now - pendingRouteSince > 5000) StopNavigation();
         if (routePending) return false;
+        // The engine's shared path queue runs searches on the MAIN thread when
+        // more than one is waiting at its 20 ms check ("ai-pathfinding-overflow"),
+        // so never add to a queue that is already backed up.
+        if (system.PathQueueDepth() >= C.AiMaxQueuedPathSearches)
+        { system.Profiler.Count("ai.routes.queueFull"); return false; }
         if (!system.AiBudget.TakeRoute(now, C.AiRouteRequestsPerSecond))
         { system.Profiler.Count("ai.routes.deferred"); return false; }
         long request = ++routeEpoch;
@@ -85,6 +90,23 @@ public partial class Zombie : EntityAgent
     public const string LootDroppedKey = "seventhnight-loot-dropped";
     public bool IsDormant { get; set; }
     public bool IsAlpha => Properties?.Code?.Path == "alphazombie";
+    // Slots this creature uses toward MaxActiveZombies, and stored zombies it
+    // returns when it settles. A horde (2.3) counts its bodies still standing.
+    public virtual int ActiveWeight => 1;
+    public virtual int StoredCount => 1;
+    // False for a creature that must stay a real entity: a turned player (2.6)
+    // carries someone's belongings, so it never becomes a stored count, is
+    // never removed by /zombiepause and never expires when idle.
+    public virtual bool CanBeStored => true;
+    // Whether an idle zombie expires (Die(Expire)). A survivor zombie expires
+    // too, but into its own stored record (with its belongings), not a count.
+    protected virtual bool IdleExpires => CanBeStored;
+    // True skips this tick's AI; physics still runs (a survivor body lying down).
+    protected virtual bool AiSuspended(float dt) => false;
+    // Combat hooks; the horde entity scales them with its bodies left.
+    protected virtual float MeleeDamage() => C.AttackDamage * (IsAlpha ? C.AlphaAttackDamageMultiplier : 1f);
+    protected virtual double MeleeReachSquared => 2.4;
+    protected virtual double StrikeChance => system.Horde ? C.HordeBlockBreakChance : C.BlockBreakChance;
     // Explicit display name avoids fallback to raw asset codes in hover info,
     // combat feedback, and entity selection. Both strings are localizable.
     public override string GetName()
@@ -106,8 +128,10 @@ public partial class Zombie : EntityAgent
         {
             hurtSoundCooldown = C.ZombieHurtSoundCooldownSeconds;
             int soundIndex = 1 + World.Rand.Next(2);
+            // Overload (location, entity, player, pitch, range, volume): the
+            // setting is the VOLUME. Before 2.2.1 it was passed as the pitch.
             World.PlaySoundAt(new AssetLocation($"seventhnightzombies:sounds/hurt{soundIndex}"),
-                this, null, C.ZombieHurtSoundVolume, 24, .7f);
+                this, null, HurtSoundPitch, 24, C.ZombieHurtSoundVolume);
         }
         return received;
     }
@@ -165,7 +189,7 @@ public partial class Zombie : EntityAgent
         }
         Drop("game:rot", C.CorpseRot);
         Drop("game:bone", C.CorpseBones);
-        Drop("game:hide-raw-small", C.CorpseSmallHides);
+        Drop("game:gear-rusty", C.CorpseRustyGears);
         if (IsAlpha)
         {
             if (World.Rand.Next(C.AlphaFuneralMaskChanceDenominator) == 0)
@@ -214,15 +238,27 @@ public partial class Zombie : EntityAgent
         WatchedAttributes.SetDouble(CorpseAgeKey, age);
         if (age >= C.CorpseDelaySeconds) PoofIntoDustAndDropLoot();
     }
-    Config C => system.Settings;
+    // Defaults stand in if the mod system failed to start, so an entity load
+    // never throws (the engine deletes entities whose Initialize throws).
+    static readonly Config FallbackSettings = new();
+    static bool missingSystemLogged;
+    protected Config C => system?.Settings ?? FallbackSettings;
     public override void Initialize(EntityProperties properties, ICoreAPI api, long chunkIndex)
     {
         base.Initialize(properties, api, chunkIndex);
-        // Reuse the same texture and atlas entry. Set once on each client load;
-        // the vanilla shape renderer applies this subtle RGB tint while drawing.
-        if (api.Side == EnumAppSide.Client) RenderColor = ZombieVariantRules.Tint(VariantKind);
         if (api.Side != EnumAppSide.Server) return;
         system = api.ModLoader.GetModSystem<SeventhNightSystem>();
+        if (system == null)
+        {
+            // Keep the entity saved in its chunk but inert (no AI: path stays
+            // null) rather than throwing and losing it.
+            if (!missingSystemLogged)
+            {
+                missingSystemLogged = true;
+                api.Logger.Error("The Last Watch Zombies: mod system is not running (see earlier errors); zombies are kept but inactive.");
+            }
+            return;
+        }
         path = new WaypointsTraverser(this);
         LoadPalisadeTrap();
         idleDirection = RandomHorizontalDirection();
@@ -304,12 +340,6 @@ public partial class Zombie : EntityAgent
 
     // Deliberately simple server-side decision loop. A normal VS waypoint
     // traverser handles walking; only one route request is issued per interval.
-    // Subclass hooks (survivor zombies). Defaults keep ordinary zombie behaviour unchanged.
-    // AiSuspended: true skips this tick's AI (physics still runs through the base tick).
-    protected virtual bool AiSuspended(float dt) => false;
-    // MayIdleExpire: false keeps the zombie from expiring into the dormant pool.
-    protected virtual bool MayIdleExpire => true;
-
     public override void OnGameTick(float dt)
     {
         if (Api?.Side == EnumAppSide.Server && path != null && Alive && !IsDormant && AiSuspended(dt))
@@ -327,6 +357,13 @@ public partial class Zombie : EntityAgent
         }
         base.OnGameTick(dt);
         if (Api?.Side != EnumAppSide.Server || path == null) return;
+        // The engine already catches entity tick exceptions, but it logs a full
+        // stack trace on every tick; one broken zombie would flood the log.
+        try { TickBrain(dt); }
+        catch (Exception e) { SafeCall.Report(Api.Logger, "zombie.ai", e); StopNavigation(); }
+    }
+    void TickBrain(float dt)
+    {
         using var tickTiming = system.Profiler.Measure("ai.entityTick");
         if (!Alive || IsDormant) { StopNavigation(); return; }
         if (TickVariant(dt)) return;
@@ -402,7 +439,7 @@ public partial class Zombie : EntityAgent
                 Pos.Dimension, C.ZombieKeepActiveRadiusBlocks);
             nextPresenceCheckMs = now + (long)(C.ZombiePresenceCheckSeconds * 1000);
         }
-        if (AdvanceIdleTimer(dt, C.ZombieStayActiveNearPlayers && nearbySurvivalPlayer) && MayIdleExpire)
+        if (AdvanceIdleTimer(dt, C.ZombieStayActiveNearPlayers && nearbySurvivalPlayer) && IdleExpires)
         {
             StopNavigation();
             Die(EnumDespawnReason.Expire);
@@ -455,7 +492,8 @@ public partial class Zombie : EntityAgent
 
     Entity FindPrey()
     {
-        float range = system.DetectionRange(IsAlpha);
+        // Rain shortens and temporal storms extend detection (sampled per scan).
+        float range = system.EffectiveDetectionRange(IsAlpha, Pos.X, Pos.Y, Pos.Z);
         // Usually ONE nearest-entity scan. Only make a second query when an
         // eligible NPC or other non-player is actually nearer than the player;
         // players have priority if detected, so NPC interest can be renewed
@@ -537,7 +575,7 @@ public partial class Zombie : EntityAgent
     // Navigation and collision continue to be handled by the vanilla game.
     void ChasePrey(float dt, long now)
     {
-        bool inMeleeReach = Pos.SquareDistanceTo(target.Pos.XYZ) < 2.4 && ClearAttackLine(target);
+        bool inMeleeReach = Pos.SquareDistanceTo(target.Pos.XYZ) < MeleeReachSquared && ClearAttackLine(target);
         float speed = C.MoveSpeed * VariantSpeedMultiplier;
         Vec3d destination = target.Pos.XYZ.Clone();
         bool direct = !inMeleeReach && DirectPursuit(now, destination, speed);
@@ -585,9 +623,7 @@ public partial class Zombie : EntityAgent
                     breakTimer = C.BlockBreakIntervalSeconds;
                     // The obstruction search checks the ray toward the target,
                     // block reach, land claims, tile entities and reinforcement.
-                    if (World.Rand.NextDouble() <
-                        (system.Horde ? C.HordeBlockBreakChance : C.BlockBreakChance) &&
-                        TryBreakObstructingBlock())
+                    if (World.Rand.NextDouble() < StrikeChance && TryBreakObstructingBlock())
                     {
                         nextRouteMs = now + World.Rand.Next(250);
                         ResetProgress();
@@ -611,7 +647,7 @@ public partial class Zombie : EntityAgent
                 bool received = target.ReceiveDamage(new DamageSource {
                     Source = EnumDamageSource.Entity, SourceEntity = this,
                     Type = EnumDamageType.BluntAttack
-                }, C.AttackDamage * (IsAlpha ? C.AlphaAttackDamageMultiplier : 1f));
+                }, MeleeDamage());
                 if (received && target is EntityPlayer playerTarget && playerTarget.Alive &&
                     health != null && health.Health < before)
                     system.Hit(playerTarget, IsAlpha);
@@ -741,8 +777,10 @@ public partial class Zombie : EntityAgent
     {
         if (!Alive || Api?.Side != EnumAppSide.Server) return;
         World.PlaySoundAt(new AssetLocation("seventhnightzombies:sounds/moan" + (1 + World.Rand.Next(3))),
-            this, null, C.ZombieMoanVolume, 28, .65f);
+            this, null, MoanPitch, 28, C.ZombieMoanVolume);
     }
+    // The pitch players have heard since 2.0 (the old default "volumes").
+    internal const float MoanPitch = 0.9f, HurtSoundPitch = 0.85f;
 
     // The system calls this once when a timed or manual horde starts. Zombies then
     // stay quiet unless they acquire a player or remain actively engaged.
@@ -790,6 +828,10 @@ public partial class Zombie : EntityAgent
     {
         if (C.ProtectClaims && (World.Claims.Get(pos)?.Length ?? 0) > 0) return false;
         if (World.BlockAccessor.GetBlockEntity(pos) != null) return false;
+        // The extra cells of 2-wide gates, trunks and other multiblocks are
+        // BlockMultiblock parts with no block entity of their own; breaking one
+        // breaks the whole structure (and spills a trunk). Never siege them.
+        if (block is BlockMultiblock) return false;
         string code = block.Code?.Path?.ToLowerInvariant() ?? "";
         if (code.Contains("bedrock") || code.Contains("mantle") || code.Contains("barrier") ||
             code.Contains("admin") || code.Contains("creative") || code.Contains("unbreakable") ||
@@ -813,62 +855,30 @@ public partial class Zombie : EntityAgent
 
         // This switch consistently protects reinforced walls AND doors.
         // Test here before any reinforcement mutation or block damage.
-        if (C.ProtectReinforcedBlocks &&
-            Api.ModLoader.GetModSystem<ModSystemBlockReinforcement>()?.IsReinforced(pos) == true)
+        var reinforcement = system.Reinforcement;
+        if (C.ProtectReinforcedBlocks && reinforcement?.IsReinforced(pos) == true)
             return false;
-
-        var reinforcement = Api.ModLoader.GetModSystem<ModSystemBlockReinforcement>();
+        // Reinforced: wear strength under the original owner/group (outside and
+        // during hordes use independent damage settings). The final point is
+        // removed without breaking; a later strike can break the block.
         if (reinforcement != null)
         {
-            var data = reinforcement.GetReinforcment(pos);
-            if (data != null && data.Strength > 0)
+            var wear = ReinforcementWear.Wear(reinforcement, pos,
+                system.Horde ? C.HordeBlockReinforcementDamage : C.NonHordeBlockReinforcementDamage,
+                Api.Logger);
+            if (wear != ReinforcementWear.Result.NotReinforced)
             {
-                // During and outside hordes use independent damage settings.
-                // Never change owner/group identity or bypass claim protection.
-                int strikeDamage = system.Horde
-                    ? C.HordeBlockReinforcementDamage
-                    : C.NonHordeBlockReinforcementDamage;
-                int newStrength = data.Strength - strikeDamage;
-                if (newStrength > 0)
-                {
-                    var owner = !string.IsNullOrEmpty(data.PlayerUID)
-                        ? World.PlayerByUid(data.PlayerUID)
-                        : null;
-                    owner ??= World.AllPlayers.FirstOrDefault(p => p.PlayerName == data.LastPlayername);
-                    // If owner data cannot be restored, fail closed: a zombie
-                    // must not strip somebody else's reinforcement ownership.
-                    if (owner == null) return false;
-                    try
-                    {
-                        reinforcement.ClearReinforcement(pos);
-                        reinforcement.StrengthenBlock(pos, owner, newStrength, data.GroupUid);
-                    }
-                    catch (Exception ex)
-                    {
-                        Api.Logger.Warning("Seventh Night Zombies: unable to adjust reinforcement at " + pos + ": " + ex.Message);
-                        // ClearReinforcement may have succeeded before the error.
-                        // Best-effort restore the previous ownership and strength;
-                        // never continue to breaking a block after this failure.
-                        try
-                        {
-                            if (!reinforcement.IsReinforced(pos))
-                                reinforcement.StrengthenBlock(pos, owner, data.Strength, data.GroupUid);
-                        }
-                        catch (Exception restoreEx)
-                        {
-                            Api.Logger.Error("Seventh Night Zombies: reinforcement restoration failed at " + pos + ": " + restoreEx.Message);
-                        }
-                    }
-                    return false;
-                }
-                reinforcement.ClearReinforcement(pos);
-                // Consumes the FINAL strength point now. A future successful
-                // attack can break the block, never this same hit.
+                // The block took damage but still stands: let players hear it.
+                if (SiegeSounds.ShouldPlay(wear)) SiegeSounds.PlayDamage(World, block, pos);
                 return false;
             }
         }
-        // Vanilla BreakBlock applies ordinary block drops/neighbor updates.
+        // Vanilla BreakBlock applies ordinary block drops/neighbor updates and
+        // plays the block's break sound (Block.OnBlockBroken).
         World.BlockAccessor.BreakBlock(pos, null);
+        // No player break event fires for a zombie strike: tell the zone
+        // controller so stronghold/bell/path records do not outlive the block.
+        (system.WorldDirector as LastWatchZones)?.ForgetBlock(pos, block);
         return true;
     }
 
@@ -876,6 +886,8 @@ public partial class Zombie : EntityAgent
     void TryOpenDoorAhead()
     {
         if (target == null || !target.Alive) return;
+        // Hordes open doors only while hunting a player (unchanged rule).
+        if (target is not EntityPlayer playerTarget || playerTarget.Player == null) return;
         var origin = Pos.AsBlockPos;
         // Scan adjacent door cells, prioritizing cells in the direction of the target.
         for (int dx = -1; dx <= 1; dx++)
@@ -888,17 +900,33 @@ public partial class Zombie : EntityAgent
                     var pos = new BlockPos(origin.X + dx, origin.Y + height, origin.Z + dz, Pos.Dimension);
                     if (World.BlockAccessor.GetChunkAtBlockPos(pos) == null) continue;
                     if (C.ProtectClaims && (World.Claims.Get(pos)?.Length ?? 0) > 0) continue;
-                    if (C.ProtectReinforcedBlocks &&
-                        Api.ModLoader.GetModSystem<ModSystemBlockReinforcement>()?.IsReinforced(pos) == true) continue;
                     var door = World.BlockAccessor.GetBlock(pos).GetBEBehavior<BEBehaviorDoor>(pos);
                     if (door == null || door.Opened) continue;
-                    if (target is not EntityPlayer playerTarget || playerTarget.Player == null) continue;
-                    door.ToggleDoorState(playerTarget.Player, true);
+                    // Locks are enforced by vanilla only on player interaction,
+                    // which ToggleDoorState skips; check them here, at the
+                    // door's own (origin) position.
+                    var doorPos = door.Pos ?? pos;
+                    var reinforcement = system.Reinforcement?.Get(doorPos);
+                    if (C.ProtectReinforcedBlocks && reinforcement != null) continue;
+                    if (C.ProtectClaims && (World.Claims.Get(doorPos)?.Length ?? 0) > 0) continue;
+                    if (DoorLockedAgainstZombies(door.StoryLockedCode, door.doorBh?.handopenable ?? true,
+                        door.Blockentity?.GetBehavior<BEBehaviorDoorBarLock>()?.IsLocked == true, reinforcement)) continue;
+                    // Open as nobody, so the door sound reaches everyone,
+                    // including the hunted player. Doors that can break when
+                    // used need a player for vanilla's game-mode check.
+                    bool fragile = door.Block?.Attributes?["breakOnTriggerChance"].AsFloat(0) > 0;
+                    door.ToggleDoorState(fragile ? playerTarget.Player : null, true);
                     nextRouteMs = 0;
                     return;
                 }
             }
     }
+
+    // A horde zombie never opens a story-locked, bar-locked or padlocked door,
+    // nor one that cannot be opened by hand (vanilla's own interaction rules).
+    internal static bool DoorLockedAgainstZombies(string storyLockedCode, bool handOpenable, bool barLocked,
+        BlockReinforcement reinforcement) =>
+        storyLockedCode != null || !handOpenable || barLocked || reinforcement?.Locked == true;
 
     public override void OnEntityDespawn(EntityDespawnData reason)
     {

@@ -23,22 +23,68 @@ public partial class SeventhNightSystem : ModSystem
     public const string InfectionStartDayKey = "seventhnight-infected-at-day";
     public const string CureDosesKey = "seventhnight-cure-doses";
     public const string CureLastDoseDayKey = "seventhnight-last-cure-dose-day";
+    // Added in 2.0.10. Older saves with doses but no record are estimated from
+    // the last dose (see FirstDoseDay), never backdated past infection.
+    public const string CureFirstDoseDayKey = "seventhnight-first-cure-dose-day";
+    // Server-only (Entity.Attributes): calendar day the infected player was last
+    // online. Used to pause infection deadlines while offline (2.1).
+    public const string InfectionLastSeenDayKey = "seventhnight-infection-last-seen-day";
+    // Server-only bool: a Bitter Poultice was used on the current infection.
+    // Pre-2.2.2 saves: one-use flag. Still read (counts as one use) and cleared.
+    public const string StabilizerUsedKey = "seventhnight-stabilizer-used";
+    public const string StabilizerUsesKey = "seventhnight-stabilizer-uses";
+    public const string StabilizerLastDayKey = "seventhnight-stabilizer-last-day";
+    // Weather / temporal-stability lookups (vanilla on a live server, neutral
+    // otherwise); tests substitute a fake.
+    IEnvironmentProbe environment;
+    public IEnvironmentProbe Environment
+    {
+        get => environment ??= Server?.ModLoader != null
+            ? new VanillaEnvironmentProbe(Server) : NeutralEnvironment.Instance;
+        set => environment = value;
+    }
+    // Cached once per 1 s core tick (RefreshTemporalStorm).
+    public bool TemporalStormActive { get; private set; }
+    public void RefreshTemporalStorm() => TemporalStormActive = Environment.TemporalStormActive;
+    // A temporal storm may let dormant zombies wake outside the normal schedule.
+    public bool StormWakeBypassActive => TemporalStormActive && Settings.TemporalStormWakesDormantAnytime;
+    // Window for dormant reactivation: the automatic schedule, or an active
+    // temporal storm (TemporalStormWakesDormantAnytime). Pause always wins.
+    public bool DormantWakeWindowOpen() => Server != null && !SpawnsPaused &&
+        (AutomaticSpawnWindowOpen() || StormWakeBypassActive);
+    // Players whose offline shift has been applied this session.
+    readonly HashSet<string> infectionClockResumed = new();
     public const string QuietBandageKey = "seventhnight-quiet-bandage";
     public Config Settings = new();
     public readonly WorkProfiler Profiler = new();
     public readonly WorkBudget AiBudget = new();
+    // Number of path searches waiting in the engine's shared async queue.
+    // 0 when the engine system is missing (tests, unusual servers).
+    internal Func<int> PathQueueDepth = () => 0;
     readonly ZombieMaskService masks = new();
     readonly RotCoveredTunicService tunics = new();
     public ICoreServerAPI Server;
     public IZombiePopulation Population { get; private set; }
     public IZombieWorldDirector WorldDirector { get; private set; }
+    // Vanilla reinforcement registry (lazily resolved); tests may substitute it.
+    IReinforcementAccess reinforcementAccess;
+    public IReinforcementAccess Reinforcement
+    {
+        get
+        {
+            if (reinforcementAccess == null && Server?.ModLoader?.GetModSystem<ModSystemBlockReinforcement>() is { } vanilla)
+                reinforcementAccess = new VanillaReinforcementAccess(vanilla);
+            return reinforcementAccess;
+        }
+        set => reinforcementAccess = value;
+    }
     // One zone director owns all ambient and dormant population accounting.
     IZombieWorldDirector AmbientDirector => WorldDirector;
     public override double ExecuteOrder() => 0.2;
     bool populationLoaded;
     void LoadPopulation()
     {
-        try { LoadStakeTimers(); Population.Load(); RebuildActiveZombieRegistry(); populationLoaded = true; }
+        try { LoadStakeTimers(); Population.Load(); LoadTurned(); LoadStoredSurvivors(); RebuildActiveZombieRegistry(); populationLoaded = true; }
         catch
         {
             // Event callbacks can be caught and ignored by the engine. Explicitly
@@ -54,32 +100,77 @@ public partial class SeventhNightSystem : ModSystem
         if (!populationLoaded) return;
         SaveStakeTimers();
         Population.Save();
+        // Informational list; never let it block the population save above.
+        try { SaveTurned(); }
+        catch (Exception ex) { Server.Logger.Error("The Last Watch Zombies: saving the turned-player list failed: " + ex.Message); }
+        // Dormant survivors carry belongings: a failure here must be loud.
+        try { SaveStoredSurvivors(); }
+        catch (Exception ex) { Server.Logger.Error("The Last Watch Zombies: saving dormant survivor zombies failed: " + ex); }
     }
 
     // O(1) active cap ledger. No per-second living-entity recount.
     // We rebuild once at world load and update via spawn/load/death/despawn.
-    readonly HashSet<long> activeZombieIds = new();
-    public int ActiveZombieCount => activeZombieIds.Count;
+    // Each entry is the creature's weight: 1 for a zombie, the bodies still
+    // standing for a horde (2.3), so a full horde uses 10 of the cap.
+    readonly Dictionary<long, int> activeZombieWeights = new();
+    readonly HashSet<long> activeHordeIds = new();
+    int activeZombieWeightSum;
+    public int ActiveZombieCount => activeZombieWeightSum;
+    public int ActiveHordeCount => activeHordeIds.Count;
     public bool ActiveZombieCapReached => Settings.MaxActiveZombies > 0 &&
-        activeZombieIds.Count >= Settings.MaxActiveZombies;
+        activeZombieWeightSum >= Settings.MaxActiveZombies;
+    // Whether `weight` more active slots fit under the cap.
+    public bool ActiveZombieRoomFor(int weight) => Settings.MaxActiveZombies <= 0 ||
+        activeZombieWeightSum + weight <= Settings.MaxActiveZombies;
+    void SetActiveWeight(Zombie z)
+    {
+        int weight = Math.Max(1, z.ActiveWeight);
+        if (activeZombieWeights.TryGetValue(z.EntityId, out int old)) activeZombieWeightSum -= old;
+        activeZombieWeights[z.EntityId] = weight;
+        activeZombieWeightSum += weight;
+        if (z is HordeZombie) activeHordeIds.Add(z.EntityId);
+    }
+    void ClearActiveLedger()
+    {
+        activeZombieWeights.Clear();
+        activeHordeIds.Clear();
+        activeZombieWeightSum = 0;
+    }
     void TrackZombie(Entity entity)
     {
         if (entity is Zombie z && z.EntityId > 0 && z.Alive && !z.IsDormant)
-            activeZombieIds.Add(z.EntityId);
+            SetActiveWeight(z);
         Population.OnLoaded(entity);
+        DedupeLoadedSurvivor(entity);
+        TrackTurned(entity);
     }
     public void UntrackActiveZombie(Zombie zombie)
     {
-        if (zombie != null) activeZombieIds.Remove(zombie.EntityId);
+        if (zombie == null) return;
+        if (activeZombieWeights.Remove(zombie.EntityId, out int old)) activeZombieWeightSum -= old;
+        activeHordeIds.Remove(zombie.EntityId);
+    }
+    // A horde losing bodies frees active slots straight away.
+    public void RefreshActiveWeight(Zombie zombie)
+    {
+        if (zombie != null && activeZombieWeights.ContainsKey(zombie.EntityId)) SetActiveWeight(zombie);
+    }
+    // Loaded, living hordes (a handful at most, HordeEntityMaxActive).
+    public IEnumerable<HordeZombie> ActiveHordes()
+    {
+        var loaded = Server?.World?.LoadedEntities;
+        if (loaded == null) yield break;
+        foreach (long id in activeHordeIds)
+            if (loaded.TryGetValue(id, out var e) && e is HordeZombie h && h.Alive) yield return h;
     }
     void RebuildActiveZombieRegistry()
     {
-        activeZombieIds.Clear();
+        ClearActiveLedger();
         var loaded = Server.World.LoadedEntities;
         if (loaded == null) return;
         foreach (var zombie in loaded.Values.OfType<Zombie>())
             if (zombie.Alive && !zombie.IsDormant && zombie.EntityId > 0)
-                activeZombieIds.Add(zombie.EntityId);
+                SetActiveWeight(zombie);
     }
     // Schedule options are centralized so standalone and Last Watch share rules.
     public bool AutomaticSpawnWindowOpen()
@@ -90,6 +181,11 @@ public partial class SeventhNightSystem : ModSystem
     }
     bool AmbientSpawnWindowOpen() => AutomaticSpawnWindowOpen() &&
         (!Settings.AmbientSpawnRequiresNight || Rules.IsNight(Server.World.Calendar.TotalDays, Settings));
+    // Detection with weather: rain at the zombie shortens it, a temporal storm
+    // extends it. Precipitation is sampled only here (budgeted prey scans).
+    public float EffectiveDetectionRange(bool alpha, double x, double y, double z) =>
+        (float)Rules.WeatherDetectionRange(DetectionRange(alpha), Environment.Precipitation(x, y, z),
+            TemporalStormActive, Settings);
     public float DetectionRange(bool alpha) => (Horde ? Settings.HordeDetectionRange : Settings.DetectionRange)
         + (alpha ? Settings.AlphaDetectionRangeBonus : 0);
     // The Last Watch stores dormant populations; loaded zombie entities are
@@ -109,11 +205,17 @@ public partial class SeventhNightSystem : ModSystem
     public string ZoneSpawnStatus(WatchZone zone)
     {
         if (SpawnsPaused) return "all zombie spawns PAUSED; /zombieunpause to resume";
-        if (!AutomaticSpawnWindowOpen()) return "automatic schedule closed (night/horde settings)";
+        if (!AutomaticSpawnWindowOpen())
+            return StormWakeBypassActive ? "temporal storm: dormant zombies may wake at any hour (block light still protects)"
+                : "automatic schedule closed (night/horde settings)";
         if (ActiveZombieCapReached) return "active population cap reached";
         long now = Server.World.ElapsedMilliseconds;
         string retry = spawnRetry.RemainingSeconds(zone, now) is var seconds && seconds > 0
             ? $"; placement retry in {seconds}s" : "";
+        if (WorldDirector is LastWatchZones pinned && pinned.PinEffect(zone).IsSafe)
+            return "Safe zone pin: no ambient spawns, wakes or horde waves here";
+        if (WorldDirector?.AmbientWaitsForDormant(zone) == true)
+            return "dormant first: stored zombies wake before new ambient ones; light/terrain/claims checked at placement" + retry;
         if (WorldDirector is LastWatchZones zones && zones.AmbientSlotsRemaining(zone) > 0)
         {
             if (Settings.AmbientSpawnRequiresNight && !Rules.IsNight(Server.World.Calendar.TotalDays, Settings))
@@ -186,10 +288,14 @@ public partial class SeventhNightSystem : ModSystem
     public override void Start(ICoreAPI api)
     {
         api.RegisterEntity("SeventhNightZombie", typeof(Zombie));
+        api.RegisterEntity("SeventhNightHorde", typeof(HordeZombie));
+        api.RegisterEntity("SeventhNightTurnedZombie", typeof(TurnedZombie));
         api.RegisterEntity("SeventhNightSurvivorZombie", typeof(SurvivorZombie));
         api.RegisterEntityBehaviorClass("survivorinventory", typeof(EntityBehaviorSurvivorInventory));
+        api.RegisterEntityBehaviorClass("lastwatchhordebodies", typeof(HordeBodiesBehavior));
         api.RegisterEntityBehaviorClass("lastwatchtemporaryswarm", typeof(TemporaryZombieSwarm));
         api.RegisterItemClass("SeventhNightInfectionCure", typeof(ItemInfectionCure));
+        api.RegisterItemClass("SeventhNightBitterPoultice", typeof(ItemBitterPoultice));
         CompatibilityHooks.Install(api);
     }
     public override void AssetsFinalize(ICoreAPI api)
@@ -201,6 +307,7 @@ public partial class SeventhNightSystem : ModSystem
     {
         // Use the locally configured values for client-side durability display.
         // The server's config remains authoritative for wear and camouflage.
+        CompatibilityHooks.ClientApi = api;
         var localSettings = StandaloneConfigStorage.LoadClient(api);
         localSettings.Validate();
         ZombieMaskService.SetMaskDurabilities(api, localSettings.FuneralMask1Durability, localSettings.OtherFuneralMaskDurability);
@@ -208,6 +315,8 @@ public partial class SeventhNightSystem : ModSystem
     public override void StartServerSide(ICoreServerAPI api)
     {
         Server = api;
+        var pathfinder = api.ModLoader.GetModSystem<Vintagestory.Essentials.PathfindingAsync>();
+        if (pathfinder != null) PathQueueDepth = () => pathfinder.PathfinderTasks.Count;
         SharpenedStakeBlockIds.Clear();
         foreach (var block in api.World.Blocks)
             if (PalisadeTrapRules.Matches(block?.Code)) SharpenedStakeBlockIds.Add(block.Id);
@@ -219,7 +328,7 @@ public partial class SeventhNightSystem : ModSystem
         var lastNight = api.WorldManager.SaveGame.GetData("seventhnight-last-natural-horde-night");
         if (lastNight?.Length == sizeof(long)) lastNaturalHordeNight = BitConverter.ToInt64(lastNight, 0);
         // Standalone server owners use only the two current configuration files.
-        Settings = StandaloneConfigStorage.Load(api);
+        Settings = StandaloneConfigStorage.Load(api, out var unreadableConfigFiles);
         // One unified mod: zones and dormant populations are mandatory, never an optional handoff.
         Settings.LastWatchEnabled = true;
         // Merged config values are authoritative; do not run split-mod migrations.
@@ -228,29 +337,35 @@ public partial class SeventhNightSystem : ModSystem
         Profiler.Enabled = Settings.PerformanceDiagnostics;
         ZombieMaskService.SetMaskDurabilities(api, Settings.FuneralMask1Durability, Settings.OtherFuneralMaskDurability);
         // Both subsystems are now shipped together and share two unified config files.
-        StandaloneConfigStorage.Save(api, Settings);
+        // Rewrite (normalize) the files only when both were read; an unreadable
+        // file is left exactly as the admin wrote it.
+        if (unreadableConfigFiles.Count == 0) StandaloneConfigStorage.Save(api, Settings);
+        else api.Logger.Error("The Last Watch Zombies: running with default values for {0}. The file(s) were not rewritten.",
+            string.Join(", ", unreadableConfigFiles));
         WorldDirector = api.ModLoader.GetModSystem<LastWatchZones>()
             ?? throw new InvalidOperationException("The Last Watch Zombies: zone controller missing; cannot start.");
         Population = new ZombiePopulation(this);
         api.Logger.Notification($"The Last Watch Zombies: unified zone spawning ready (new ambient limit {Settings.ZombiePopDailyAddLimit}/zone/cycle; dormant {Settings.DormantPopulationCap} seeded globally).");
         api.Event.SaveGameLoaded += LoadPopulation;
         api.Event.GameWorldSave += SavePopulation;
-        api.Event.OnEntityLoaded += TrackZombie;
-        api.Event.OnEntitySpawn += OnNewZombie;
-        tickId = api.Event.RegisterGameTickListener(Tick, 1000);
-        api.Event.PlayerDeath += OnDeath;
-        api.Event.OnEntityDeath += OnEntityDeathForSurvivor;
+        api.Event.OnEntityLoaded += e => SafeCall.Run(api.Logger, "core.entityLoaded", () => TrackZombie(e));
+        api.Event.OnEntitySpawn += e => SafeCall.Run(api.Logger, "core.entitySpawn", () => OnNewZombie(e));
+        tickId = api.Event.RegisterGameTickListener(SafeCall.Tick(api.Logger, "core.tick", Tick), 1000);
+        api.Event.PlayerDeath += (p, d) => SafeCall.Run(api.Logger, "core.playerDeath", () => OnDeath(p, d));
+        // Fires inside Entity.Die, before vanilla queues the player's item drop.
+        api.Event.OnEntityDeath += (e, d) => SafeCall.Run(api.Logger, "core.turnedPlayer", () => OnPlayerEntityDeath(e, d));
+        RegisterTurnedCommand(api);
         RegisterSurvivorCommands(api);
-        api.Event.PlayerDisconnect += OnDisconnect;
-        api.Event.PlayerRespawn += OnRespawn;
+        api.Event.PlayerDisconnect += p => SafeCall.Run(api.Logger, "core.playerDisconnect", () => OnDisconnect(p));
+        api.Event.PlayerRespawn += p => SafeCall.Run(api.Logger, "core.playerRespawn", () => OnRespawn(p));
         // PlayerReady runs after the client has finished loading and selected its character.
-        api.Event.PlayerReady += OnPlayerReady;
+        api.Event.PlayerReady += p => SafeCall.Run(api.Logger, "core.playerReady", () => OnPlayerReady(p));
         // Diagnostic spawn exercises the same terrain, light, claims and
         // zone ambient quota checks as normal spawning.
         // It is not a force-spawn command; success increments the daily count.
         AdminConfiguration.Register(api, this);
         api.ChatCommands.Create("zombieperf")
-            .WithDescription("Admin: performance counters since world load; use /zombiediagnostics on, then restart")
+            .WithDescription("Admin: performance counters since diagnostics were enabled (/zombiediagnostics on)")
             .RequiresPrivilege("controlserver").HandleWith(_ => TextCommandResult.Success(Profiler.Report()));
         api.ChatCommands.Create("snambienttest")
             .WithDescription("Admin: attempt one real ambient zombie spawn near your survival character")
@@ -271,6 +386,8 @@ public partial class SeventhNightSystem : ModSystem
                         (int)Math.Floor(player.Pos.Z), player.Pos.Dimension);
                     if (!lastWatch.CanAddAmbientPopulationSpawn(playerZone, args.Caller.Player?.PlayerUID))
                         return TextCommandResult.Error("No new ambient slots remain in this Last Watch zone this cycle (or The Last Watch is disabled). Check /lastwatch; dormant reactivation uses a separate allowance.");
+                    if (lastWatch.AmbientWaitsForDormant(playerZone))
+                        return TextCommandResult.Error("This zone wakes its stored (dormant) zombies before creating new ambient ones (DormantWakeBeforeAmbient). Check /lastwatch, or /zombieconfig dormantfirst off.");
                 }
                 var debug = new SpawnAttemptDiagnostics();
                 if (TrySpawnNear(player, Settings.SpawnMinDistance, Settings.SpawnMaxDistance,
@@ -322,7 +439,7 @@ public partial class SeventhNightSystem : ModSystem
                 return TextCommandResult.Success(
                     $"Spawns paused={SpawnsPaused}; Survival eligible={eligible}; clock={hour:0.00}h; " +
                     $"schedule open={schedule}; ambient night open={ambientWindow}; " +
-                    $"active loaded zombies={activeZombieIds.Count}/{Settings.MaxActiveZombies} " +
+                    $"active loaded zombies={activeZombieWeightSum}/{Settings.MaxActiveZombies} (hordes {activeHordeIds.Count}, each counts its bodies) " +
                     $"(0 cap means unlimited); {allowance}; light <= {Settings.SpawnMaxLightLevel}; " +
                     $"spawn ring {Settings.SpawnMinDistance}-{Settings.SpawnMaxDistance} blocks; " +
                     $"chance per second={Settings.AmbientSpawnChancePerSecond:0.###}. " +
@@ -364,7 +481,8 @@ public partial class SeventhNightSystem : ModSystem
         int mm = (int)Math.Round((hour - hh) * 60);
         if (mm == 60) { hh++; mm = 0; }
         string cap = Settings.MaxActiveZombies == 0 ? "unlimited" : Settings.MaxActiveZombies.ToString();
-        return $"Next horde: night {nextNightNumber} at {hh:00}:{mm:00}, in {until} (in-game). Every {Settings.HordeEveryDays} in-game days. Active zombies: {ActiveZombieCount}/{cap}.";
+        return $"Next horde: night {nextNightNumber} at {hh:00}:{mm:00}, in {until} (in-game). Every {Settings.HordeEveryDays} in-game days. Active zombies: {ActiveZombieCount}/{cap}." +
+            (ActiveHordeCount > 0 ? $" Horde creatures: {ActiveHordeCount}/{Settings.HordeEntityMaxActive} (each counts its standing bodies)." : "");
     }
 
     string BuildInfectionStatus(EntityPlayer entity)
@@ -378,9 +496,14 @@ public partial class SeventhNightSystem : ModSystem
         double lastDose = entity.WatchedAttributes.GetDouble(CureLastDoseDayKey, now);
         double remaining = taken == 0 ? 0 : Math.Max(0, Settings.CureDoseIntervalDays - (now - lastDose));
         string nextDose = remaining > 0 ? $"next dose in {Rules.FormatGameTimeUntil(remaining)}" : "next dose ready";
+        double deadline = Rules.FatalDeadlineDay(infectedAt, taken, FirstDoseDay(entity, taken, infectedAt), Settings);
         string fatal = Settings.InfectionFatalEnabled
-            ? $"fatal in {Rules.FormatGameTimeUntil(Math.Max(0, Settings.InfectionFatalDays - elapsed))}"
+            ? $"fatal in {Rules.FormatGameTimeUntil(Math.Max(0, deadline - now))}"
             : "fatality disabled";
+        if (taken == 0)
+            nextDose = Rules.CanStartCure(infectedAt, now, Settings)
+                ? $"start the cure within {Rules.FormatGameTimeUntil(Math.Max(0, infectedAt + Settings.CureStartWindowDays - now))}"
+                : "too late to start the cure";
         return $"Infection status: INFECTED for {Rules.FormatGameTimeUntil(elapsed)} (in-game). " +
             $"Poison: {Rules.PoisonDamage(Settings):0.##} HP every {Rules.PoisonIntervalSeconds(taken, Settings):0.##} real seconds. " +
             $"Cure doses: {taken}/{Settings.CureDosesRequired}; {nextDose}. {fatal}.";
@@ -389,6 +512,7 @@ public partial class SeventhNightSystem : ModSystem
     void OnPlayerReady(IServerPlayer player)
     {
         if (Server == null || player?.Entity == null) return;
+        ResumeInfectionClock(player.Entity);
         player.SendMessage(0,
             $"<font color=\"#FF4040\"><strong>[Seventh Night Zombies]</strong> {BuildHordeStatus()}</font>",
             EnumChatType.Notification);
@@ -460,11 +584,18 @@ public partial class SeventhNightSystem : ModSystem
             p.WatchedAttributes.SetDouble(InfectionStartDayKey, Server.World.Calendar.TotalDays);
             p.WatchedAttributes.SetInt(CureDosesKey, 0);
             p.WatchedAttributes.RemoveAttribute(CureLastDoseDayKey);
+            p.WatchedAttributes.RemoveAttribute(CureFirstDoseDayKey);
             p.WatchedAttributes.RemoveAttribute(LegacyPoulticeKey);
+            p.Attributes.SetDouble(InfectionLastSeenDayKey, Server.World.Calendar.TotalDays);
+            ClearStabilizer(p);
+            infectionClockResumed.Add(uid);
             ClearHits(uid);
-            Tell(p, $"The wound burns. Infection is fatal after {Settings.InfectionFatalDays:0.##} in-game days unless cured. Take {Settings.CureDosesRequired} Mycobiotic Cure doses, one every {Settings.CureDoseIntervalDays:0.##} in-game day(s).");
+            SyncInfectionDisplay(p);
+            // The only infection chat line; details live in Character > Traits.
+            Tell(p, Text("seventhnightzombies:infected-acquired",
+                "You have acquired the trait: Zombie infection. See Character > Traits."));
         }
-        else Tell(p, $"{(alpha ? "Alpha Zombie" : "Zombie")} wound: {recent.Count}/{required} hits within {Settings.HitWindowSeconds:0} seconds.");
+        // Bites before infection are counted silently.
     }
     // Called ONLY on the server by the cure item's right-click. Return true to
     // consume one item. Invalid/early uses do not consume supplies.
@@ -478,12 +609,17 @@ public partial class SeventhNightSystem : ModSystem
         }
         double now = Server.World.Calendar.TotalDays;
         double infectedAt = player.WatchedAttributes.GetDouble(InfectionStartDayKey, now);
-        if (Rules.IsFatalInfection(infectedAt, now, Settings))
+        int doses = player.WatchedAttributes.GetInt(CureDosesKey);
+        if (Rules.IsFatalInfection(infectedAt, now, doses, FirstDoseDay(player, doses, infectedAt), Settings))
         {
             KillFromInfection(player);
             return false;
         }
-        int doses = player.WatchedAttributes.GetInt(CureDosesKey);
+        if (doses <= 0 && !Rules.CanStartCure(infectedAt, now, Settings))
+        {
+            Tell(player, $"Too late: the infection took hold more than {Settings.CureStartWindowDays:0.##} in-game day(s) ago. The Mycobiotic Cure can no longer stop it.");
+            return false;
+        }
         if (doses > 0)
         {
             double last = player.WatchedAttributes.GetDouble(CureLastDoseDayKey, -1);
@@ -506,6 +642,10 @@ public partial class SeventhNightSystem : ModSystem
             player.WatchedAttributes.RemoveAttribute(InfectionStartDayKey);
             player.WatchedAttributes.RemoveAttribute(CureDosesKey);
             player.WatchedAttributes.RemoveAttribute(CureLastDoseDayKey);
+            player.WatchedAttributes.RemoveAttribute(CureFirstDoseDayKey);
+            player.Attributes.RemoveAttribute(InfectionLastSeenDayKey);
+            ClearStabilizer(player);
+            ClearInfectionDisplay(player);
             ClearHits(player.Player.PlayerUID);
             Tell(player, "The Mycobiotic Cure has worked. The infection has been eliminated!");
         }
@@ -515,11 +655,13 @@ public partial class SeventhNightSystem : ModSystem
             player.WatchedAttributes.SetDouble(CureLastDoseDayKey, now);
             if (doses == 1)
             {
+                player.WatchedAttributes.SetDouble(CureFirstDoseDayKey, now);
                 // Make the first treatment grant a full longer interval immediately.
                 player.Attributes.SetDouble(InfectionServerClockKey, 0);
                 player.WatchedAttributes.SetDouble(InfectionKey, 0);
                 Tell(player, $"First Mycobiotic Cure dose received. Poison now strikes every {Rules.PoisonIntervalSeconds(doses, Settings):0} seconds.");
             }
+            SyncInfectionDisplay(player);
             Tell(player, $"Mycobiotic Cure dose {doses}/{Settings.CureDosesRequired} applied. Take the next dose after {Settings.CureDoseIntervalDays:0.##} in-game day(s).");
         }
         // ONLY after an accepted dose, while the player is alive. This is the
@@ -560,19 +702,179 @@ public partial class SeventhNightSystem : ModSystem
     {
         if (!player.Alive || !player.WatchedAttributes.HasAttribute(InfectionKey)) return;
         Tell(player, "The infection has overcome you. You have turned.");
-        var health = player.GetBehavior<EntityBehaviorHealth>();
-        float lethalDamage = Math.Max(1000f, (health?.Health ?? 0f) + 100f);
-        player.ReceiveDamage(new DamageSource
+        // Same value EntityBehaviorHealth.Health reads (watched "health" tree),
+        // without requiring the behaviour instance.
+        float currentHealth = player.WatchedAttributes.GetTreeAttribute("health")?.GetFloat("currenthealth") ?? 0f;
+        float lethalDamage = Math.Max(1000f, currentHealth + 100f);
+        InfectionBlow(player, new DamageSource
         {
             Source = EnumDamageSource.Internal,
             Type = EnumDamageType.Poison,
             IgnoreInvFrames = true
         }, lethalDamage);
     }
+    // Temporal instability at a spawn site scales special-variant chances.
+    // One stability sample per rolled spawn; skipped when it cannot matter.
+    internal double SpawnVariantMultiplier(Vec3d pos, int dimension)
+    {
+        if (dimension != 0 || Settings.UnstableZoneStabilityThreshold <= 0 ||
+            Settings.UnstableZoneMaxVariantMultiplier <= 1) return 1;
+        return Rules.UnstableVariantMultiplier(Environment.TemporalStability(pos.X, pos.Y, pos.Z), Settings);
+    }
+
+    // Bitter Poultice (emergency stabilizer). Called only on the server by the
+    // item's right-click; returns true to consume one item.
+    public bool TryUseStabilizer(EntityPlayer player)
+    {
+        if (Server == null || player?.Player == null || !player.Alive) return false;
+        var w = player.WatchedAttributes;
+        if (!w.HasAttribute(InfectionKey))
+        {
+            Tell(player, "You are not infected.");
+            return false;
+        }
+        double now = Server.World.Calendar.TotalDays;
+        double infectedAt = w.GetDouble(InfectionStartDayKey, now);
+        int doses = w.GetInt(CureDosesKey);
+        if (Rules.IsFatalInfection(infectedAt, now, doses, FirstDoseDay(player, doses, infectedAt), Settings))
+        {
+            KillFromInfection(player);
+            return false;
+        }
+        if (doses > 0)
+        {
+            Tell(player, "Treatment has already begun; a stabilizer will not help now.");
+            return false;
+        }
+        int uses = StabilizerUses(player);
+        if (uses >= Settings.StabilizerMaxUses)
+        {
+            Tell(player, "Your body cannot take another stabilizer for this infection.");
+            return false;
+        }
+        double waitDays = Rules.StabilizerWaitDays(uses, player.Attributes.HasAttribute(StabilizerLastDayKey)
+            ? player.Attributes.GetDouble(StabilizerLastDayKey) : (double?)null, now, Settings);
+        if (waitDays > 0)
+        {
+            Tell(player, $"Your body is still reeling from the last stabilizer. Wait about {Math.Max(1, Math.Ceiling(waitDays * 24)):0} more in-game hour(s).");
+            return false;
+        }
+        // Pushing the infection day forward extends both the cure start window
+        // and the untreated fatal deadline by the same amount.
+        w.SetDouble(InfectionStartDayKey, infectedAt + Settings.StabilizerExtensionDays);
+        uses++;
+        player.Attributes.SetInt(StabilizerUsesKey, uses);
+        player.Attributes.SetDouble(StabilizerLastDayKey, now);
+        player.Attributes.RemoveAttribute(StabilizerUsedKey);
+        // Vanilla intoxication channel (sway, blur, slurred chat); vanilla
+        // decays it over time in EntityBehaviorHunger.
+        float intoxication = w.GetFloat("intoxication");
+        w.SetFloat("intoxication", Math.Min(1f, intoxication + (float)Settings.StabilizerIntoxicationAmount));
+        w.MarkPathDirty("intoxication");
+        SyncInfectionDisplay(player);
+        Tell(player, $"The bitter poultice burns its way in. The infection is held back by {Settings.StabilizerExtensionDays:0.##} in-game day(s); start the Mycobiotic Cure while you can. (Stabilizers used: {uses}/{Settings.StabilizerMaxUses}.)");
+        return true;
+    }
+
+    // Uses so far on this infection; a pre-2.2.2 one-use flag counts as one.
+    internal static int StabilizerUses(EntityPlayer player)
+    {
+        int uses = Math.Max(0, player.Attributes.GetInt(StabilizerUsesKey));
+        return player.Attributes.GetBool(StabilizerUsedKey) ? Math.Max(uses, 1) : uses;
+    }
+
+    static void ClearStabilizer(Entity player)
+    {
+        player.Attributes.RemoveAttribute(StabilizerUsedKey);
+        player.Attributes.RemoveAttribute(StabilizerUsesKey);
+        player.Attributes.RemoveAttribute(StabilizerLastDayKey);
+    }
+
+    // Offline grace: once per session (login), shift every infection timestamp
+    // forward by the in-game time the player was away, so deadlines only run
+    // while they are online. Returns true when a shift was applied.
+    internal bool ResumeInfectionClock(EntityPlayer player)
+    {
+        string uid = player?.PlayerUID;
+        if (Server == null || string.IsNullOrEmpty(uid) || !infectionClockResumed.Add(uid)) return false;
+        var w = player.WatchedAttributes;
+        if (!w.HasAttribute(InfectionKey))
+        {
+            player.Attributes.RemoveAttribute(InfectionLastSeenDayKey);
+            return false;
+        }
+        double now = Server.World.Calendar.TotalDays;
+        bool shifted = false;
+        if (Settings.InfectionPauseWhileOffline && player.Attributes.HasAttribute(InfectionLastSeenDayKey))
+        {
+            double offline = Math.Max(0, now - player.Attributes.GetDouble(InfectionLastSeenDayKey));
+            if (offline > 0)
+            {
+                foreach (var key in new[] { InfectionStartDayKey, CureFirstDoseDayKey, CureLastDoseDayKey })
+                    if (w.HasAttribute(key)) w.SetDouble(key, w.GetDouble(key) + offline);
+                shifted = true;
+            }
+        }
+        player.Attributes.SetDouble(InfectionLastSeenDayKey, now);
+        SyncInfectionDisplay(player);
+        return shifted;
+    }
+    // Publish the server's infection deadlines for the client Traits tab.
+    internal void SyncInfectionDisplay(EntityPlayer player)
+    {
+        var w = player?.WatchedAttributes;
+        if (w == null || Server == null) return;
+        if (!w.HasAttribute(InfectionKey)) { ClearInfectionDisplay(player); return; }
+        double now = Server.World.Calendar.TotalDays;
+        double infectedAt = w.GetDouble(InfectionStartDayKey, now);
+        int doses = w.GetInt(CureDosesKey);
+        bool fatalOn = Settings.InfectionFatalEnabled;
+        SetIfChanged(w, InfectionTrait.FatalDayKey, fatalOn
+            ? Rules.FatalDeadlineDay(infectedAt, doses, FirstDoseDay(player, doses, infectedAt), Settings) : -1);
+        SetIfChanged(w, InfectionTrait.CureStartByDayKey, fatalOn ? infectedAt + Settings.CureStartWindowDays : -1);
+        SetIfChanged(w, InfectionTrait.NextDoseDayKey, doses > 0
+            ? w.GetDouble(CureLastDoseDayKey, now) + Settings.CureDoseIntervalDays : -1);
+        if (w.GetInt(InfectionTrait.DosesRequiredKey, -1) != Settings.CureDosesRequired)
+            w.SetInt(InfectionTrait.DosesRequiredKey, Settings.CureDosesRequired);
+    }
+    static void SetIfChanged(Vintagestory.API.Datastructures.ITreeAttribute w, string key, double value)
+    {
+        if (!w.HasAttribute(key) || Math.Abs(w.GetDouble(key) - value) > 1e-9) w.SetDouble(key, value);
+    }
+    internal static void ClearInfectionDisplay(EntityPlayer player)
+    {
+        var w = player?.WatchedAttributes;
+        if (w == null) return;
+        foreach (var key in new[] { InfectionTrait.FatalDayKey, InfectionTrait.CureStartByDayKey,
+                     InfectionTrait.NextDoseDayKey, InfectionTrait.DosesRequiredKey })
+            if (w.HasAttribute(key)) w.RemoveAttribute(key);
+    }
+    // Day of the first accepted dose. Saves from before 2.0.10 have no record:
+    // estimate it from the last dose and the regular interval, clamped so it
+    // never predates infection.
+    double FirstDoseDay(EntityPlayer player, int doses, double infectedAt)
+    {
+        if (doses <= 0) return infectedAt;
+        if (player.WatchedAttributes.HasAttribute(CureFirstDoseDayKey))
+            return player.WatchedAttributes.GetDouble(CureFirstDoseDayKey);
+        double last = player.WatchedAttributes.GetDouble(CureLastDoseDayKey, infectedAt);
+        return Math.Max(infectedAt, last - (doses - 1) * Settings.CureDoseIntervalDays);
+    }
     void ClearHits(string uid)
     {
         hits.Remove((uid, false));
         hits.Remove((uid, true));
+    }
+    // Localized text with an English fallback, so a missing or unloaded
+    // language can never interrupt gameplay code that sends a message.
+    static string Text(string key, string fallback)
+    {
+        try
+        {
+            string text = Lang.Get(key);
+            return string.IsNullOrEmpty(text) || text == key ? fallback : text;
+        }
+        catch { return fallback; }
     }
     void Tell(EntityPlayer p, string message) => (p.Player as IServerPlayer)?.SendMessage(0, message, EnumChatType.Notification);
     // The seventh night's ordinal is stable throughout the afternoon;
@@ -602,8 +904,10 @@ public partial class SeventhNightSystem : ModSystem
     void Tick(float dt)
     {
         TickStakeTimers(dt);
+        RefreshTemporalStorm();
         if (!populationLoaded) return;
         using var tickTiming = Profiler.Measure("system.tick");
+        SafeCall.Run(Server.Logger, "core.dormantSurvivors", () => TickStoredSurvivors(dt));
         // Corpse simulation uses registered zombies, not all loaded entities.
         foreach (var corpse in Population.DeadCorpses())
             corpse.TickCorpse(dt);
@@ -659,12 +963,22 @@ public partial class SeventhNightSystem : ModSystem
             masks.TickPlayer(player, dt, Settings);
             tunics.TickPlayer(player, dt, Settings);
             if (!IsTarget(e) || !e.WatchedAttributes.HasAttribute(InfectionKey)) continue;
+            // Apply any offline shift before deadlines are evaluated (no-op once
+            // per session; normally already done on PlayerReady), then record
+            // that the player is online now (survives crashes to within 1 s).
+            ResumeInfectionClock((EntityPlayer)e);
+            e.Attributes.SetDouble(InfectionLastSeenDayKey, Server.World.Calendar.TotalDays);
             // The clock uses *in-game* calendar days, including time passed while sleeping.
             // Migrate saves made before InfectionStartDayKey existed, without backdating.
             if (!e.WatchedAttributes.HasAttribute(InfectionStartDayKey))
                 e.WatchedAttributes.SetDouble(InfectionStartDayKey, Server.World.Calendar.TotalDays);
             double infectedAt = e.WatchedAttributes.GetDouble(InfectionStartDayKey);
-            if (Rules.IsFatalInfection(infectedAt, Server.World.Calendar.TotalDays, Settings))
+            int dosesTaken = e.WatchedAttributes.GetInt(CureDosesKey);
+            // Keeps the Traits-tab deadlines current (old saves, config changes).
+            // Writes only when a value actually changes.
+            SyncInfectionDisplay((EntityPlayer)e);
+            if (Rules.IsFatalInfection(infectedAt, Server.World.Calendar.TotalDays, dosesTaken,
+                    FirstDoseDay((EntityPlayer)e, dosesTaken, infectedAt), Settings))
             {
                 KillFromInfection((EntityPlayer)e);
                 continue;
@@ -694,7 +1008,7 @@ public partial class SeventhNightSystem : ModSystem
                 float poison = Rules.PoisonDamage(Settings);
                 if (poison > 0)
                 {
-                    e.ReceiveDamage(new DamageSource { Source = EnumDamageSource.Internal, Type = EnumDamageType.Poison, IgnoreInvFrames = true }, poison);
+                    InfectionBlow(e, new DamageSource { Source = EnumDamageSource.Internal, Type = EnumDamageType.Poison, IgnoreInvFrames = true }, poison);
                 }
             }
         }
@@ -702,7 +1016,9 @@ public partial class SeventhNightSystem : ModSystem
         // occupied zone per opportunity, irrespective of the number of players.
         // Successful spawns spend the zone's shared daily budget.  Dormant
         // reactivations below use a separate queue and never consume this quota.
-        if (!AutomaticSpawnWindowOpen()) return;
+        bool scheduleOpen = AutomaticSpawnWindowOpen();
+        // A temporal storm can open the dormant pass (not ambient) at any hour.
+        if (!scheduleOpen && !DormantWakeWindowOpen()) return;
         var players = Server.World.AllOnlinePlayers
             .Where(p => p.Entity != null && IsTarget(p.Entity) && p.Entity.Pos.Dimension == 0)
             .ToArray();
@@ -711,8 +1027,8 @@ public partial class SeventhNightSystem : ModSystem
         spawnRetry.Retain(occupied.Select(g => g.Key));
         long spawnNow = Server.World.ElapsedMilliseconds;
         var director = WorldDirector;
-        bool canAddAmbientNow = !Settings.AmbientSpawnRequiresNight ||
-            Rules.IsNight(Server.World.Calendar.TotalDays, Settings);
+        bool canAddAmbientNow = scheduleOpen && (!Settings.AmbientSpawnRequiresNight ||
+            Rules.IsNight(Server.World.Calendar.TotalDays, Settings));
         if (canAddAmbientNow && !ActiveZombieCapReached && director != null)
         {
             double chance = 1 - Math.Pow(1 - Settings.AmbientSpawnChancePerSecond,
@@ -723,7 +1039,10 @@ public partial class SeventhNightSystem : ModSystem
             foreach (var group in groups)
             {
                 if (ActiveZombieCapReached) break;
-                if (!director.CanAddAmbientPopulationSpawn(group.Key) || !spawnRetry.Ready(group.Key, spawnNow)) continue;
+                // Dormant-first (default): a zone with stored zombies still to wake
+                // creates no new ambient zombies until they are back.
+                if (!director.CanAddAmbientPopulationSpawn(group.Key) || director.AmbientWaitsForDormant(group.Key) ||
+                    !spawnRetry.Ready(group.Key, spawnNow)) continue;
                 if (Server.World.Rand.NextDouble() >= chance) continue;
                 // Sample a player's neighborhood inside this SAME zone.
                 // Do not multiply the zone's opportunities by player count.
@@ -758,7 +1077,10 @@ public partial class SeventhNightSystem : ModSystem
             if (globalBudget <= 0 || ActiveZombieCapReached) break;
             if (!Population.HasDormantInZone(group.Key) || !director.CanReactivateDormant(group.Key) ||
                 !spawnRetry.Ready(group.Key, spawnNow)) continue;
-            int zoneBudget = Math.Min(Settings.DormantWakeBatchSize, globalBudget);
+            int zoneBatch = director is LastWatchZones pinned
+                ? ZonePins.ScaledWakeBatch(Settings.DormantWakeBatchSize, Settings.DormantMaxTotalWakesPerPass, pinned.PinEffect(group.Key))
+                : Settings.DormantWakeBatchSize;
+            int zoneBudget = Math.Min(zoneBatch, globalBudget);
             foreach (var player in group)
             {
                 while (zoneBudget > 0 && globalBudget > 0 && !ActiveZombieCapReached &&
@@ -796,12 +1118,13 @@ public partial class SeventhNightSystem : ModSystem
     {
         if (SpawnsPaused) return false;
         if (ambientOnly && dormantOnly) return false;
-        if (ActiveZombieCapReached || (!isHordeSpawn && !AutomaticSpawnWindowOpen()))
+        if (ActiveZombieCapReached ||
+            (!isHordeSpawn && !(dormantOnly ? DormantWakeWindowOpen() : AutomaticSpawnWindowOpen())))
         { if (diagnostics != null) diagnostics.CapOrEntity++; return false; }
         using var timing = Profiler.Measure(isHordeSpawn ? "spawn.horde" : "spawn.ambient");
         var w = Server.World;
         int dimension = player.Pos.Dimension;
-        bool ignoreLight = isHordeSpawn && Settings.HordeSpawnIgnoreLightLevel;
+        var lightMode = Rules.GetSpawnLightMode(isHordeSpawn, Settings, stormDormantWake: dormantOnly && StormWakeBypassActive);
         // Horde waves bypass the zone's new-ambient limit.
         var lastWatch = isHordeSpawn ? null : AmbientDirector;
         var playerZone = lastWatch != null
@@ -812,6 +1135,7 @@ public partial class SeventhNightSystem : ModSystem
         { if (diagnostics != null) diagnostics.Zone++; return false; }
         if (!isHordeSpawn && lastWatch != null &&
             ((!dormantOnly && !lastWatch.CanAddAmbientPopulationSpawn(playerZone, spawningPlayerUid)) ||
+             (ambientOnly && lastWatch.AmbientWaitsForDormant(playerZone)) ||
              (dormantOnly && (Population == null || !Population.HasDormantInZone(playerZone) ||
                                    !lastWatch.CanReactivateDormant(playerZone)))))
         { if (diagnostics != null) diagnostics.Zone++; return false; }
@@ -864,6 +1188,11 @@ public partial class SeventhNightSystem : ModSystem
             // the online-player roster here would only waste work.
             if (lastWatch != null && candidateZone != playerZone)
             { if (diagnostics != null) diagnostics.Zone++; continue; }
+            // Safe pins also keep horde-night waves out; they can still spawn
+            // just outside the Safe area and walk in.
+            if (isHordeSpawn && WorldDirector is LastWatchZones hordePins && hordePins.Pins.Count > 0 &&
+                hordePins.PinEffect(WatchZone.FromBlock(x, z, dimension)).IsSafe)
+            { if (diagnostics != null) diagnostics.Zone++; continue; }
             Profiler.Count("spawn.surfaceSamples");
             int surface = w.BlockAccessor.GetTerrainMapheightAt(new BlockPos(x, 0, z, dimension));
             // The terrain heightmap is a generation-time estimate, not the actual
@@ -893,12 +1222,15 @@ public partial class SeventhNightSystem : ModSystem
                 if (Settings.ProtectClaims && (!isHordeSpawn || !Settings.HordeSpawnsInClaims) &&
                     (w.Claims.Get(feet)?.Length ?? 0) > 0)
                 { if (diagnostics != null) diagnostics.Claim++; continue; }
-                // MaxTimeOfDayLight includes torches AND sunlight adjusted for
-                // the current day/night cycle. OnlyBlockLight ignored daylight,
-                // causing outdoor spawning in bright daytime with old configs.
-                if (!ignoreLight &&
-                    (!Rules.IsSpawnLightSafe(w.BlockAccessor.GetLightLevel(feet, EnumLightLevelType.MaxTimeOfDayLight), Settings) ||
-                     !Rules.IsSpawnLightSafe(w.BlockAccessor.GetLightLevel(head, EnumLightLevelType.MaxTimeOfDayLight), Settings)))
+                // MaxTimeOfDayLight = sunlight for the time of day + block light.
+                // Horde waves may instead check block light only (default), so
+                // the 17:55 opening wave is not blocked by twilight while torches
+                // and lanterns still protect lit areas.
+                var lightFeet = feet; var lightHead = head;
+                int LightAt(BlockPos at, bool blockOnly) => w.BlockAccessor.GetLightLevel(at,
+                    blockOnly ? EnumLightLevelType.OnlyBlockLight : EnumLightLevelType.MaxTimeOfDayLight);
+                if (!Rules.SpawnLightAllows(lightMode, blockOnly => LightAt(lightFeet, blockOnly), Settings) ||
+                    !Rules.SpawnLightAllows(lightMode, blockOnly => LightAt(lightHead, blockOnly), Settings))
                 { if (diagnostics != null) diagnostics.Light++; continue; }
                 var point = new Vec3d(x + .5, y, z + .5);
                 // Particularly important during batched dormant returns: do not
@@ -943,7 +1275,15 @@ public partial class SeventhNightSystem : ModSystem
         // One shared cap for ambient, hordes, dormant wakes, admin test spawns,
         // and death-created Alphas. It never debits a dormant count on failure.
         if (SpawnsPaused || ActiveZombieCapReached) return false;
-        var chosen = alpha ? ZombieVariant.Alpha : variant ?? ZombieVariantRules.Roll(Server.World.Rand.NextDouble(), Settings);
+        // Zone pins (2.5): a Threat/Epicenter pin may promote a rolled spawn to an
+        // Alpha and scales special odds. Explicit variants (Screamer summons,
+        // /zombiespawn) and death Alphas are never re-rolled.
+        var pin = !alpha && variant == null && WorldDirector is LastWatchZones pinned
+            ? pinned.PinEffect(WatchZone.FromBlock((int)Math.Floor(pos.X), (int)Math.Floor(pos.Z), dimension))
+            : ZonePinEffect.None;
+        if (pin.AlphaChance > 0 && Server.World.Rand.NextDouble() < pin.AlphaChance) alpha = true;
+        var chosen = alpha ? ZombieVariant.Alpha : variant ?? ZombieVariantRules.Roll(Server.World.Rand.NextDouble(), Settings,
+            SpawnVariantMultiplier(pos, dimension) * pin.VariantMultiplier);
         // The bloater's wider body must fit too; failure never consumes dormant/ambient counts.
         if (chosen != ZombieVariant.Normal && chosen != ZombieVariant.Alpha &&
             !CanFitVariant(pos, dimension, chosen == ZombieVariant.Bloater ? .48 : .33,
@@ -959,7 +1299,7 @@ public partial class SeventhNightSystem : ModSystem
         // OnEntitySpawn normally adds this ID; HashSet protects both event
         // orderings and ensures the next spawn in this wave sees the cap.
         if (e is Zombie zombie && e.EntityId > 0 && zombie.Alive && !zombie.IsDormant)
-            activeZombieIds.Add(e.EntityId);
+            SetActiveWeight(zombie);
         return true;
     }
     bool HasEyeBandage(IPlayer player)
@@ -1043,13 +1383,13 @@ public partial class SeventhNightSystem : ModSystem
             {
                 int moanIndex = 1 + Server.World.Rand.Next(3);
                 int delay = 400 + i * 550;
-                Server.Event.RegisterCallback(_ =>
+                Server.Event.RegisterCallback(SafeCall.Tick(Server.Logger, "core.hordeMoan", _ =>
                 {
                     var recipient = Server.World.PlayerByUid(recipientId);
                     if (recipient is IServerPlayer living && living.Entity != null && IsTarget(living.Entity) && living.Entity.Pos.Dimension == 0)
                         Server.World.PlaySoundFor(new AssetLocation($"seventhnightzombies:sounds/moan{moanIndex}"), living,
                             false, Settings.ManualHordeSoundRange, 0.75f);
-                }, delay);
+                }), delay);
             }
         }
     }
@@ -1114,30 +1454,28 @@ public partial class SeventhNightSystem : ModSystem
     void OnDeath(IServerPlayer p, DamageSource source)
     {
         if (p?.Entity == null) return;
+        // Safety net: the entity-death event normally turned them already.
+        if (!turnedThisDeath.Contains(p.PlayerUID))
+            SafeCall.Run(Server.Logger, "core.turnedFallback", () => TryTurn(p.Entity, source, fallback: true));
         ClearHits(p.PlayerUID);
         bool infected = p.Entity.WatchedAttributes.HasAttribute(InfectionKey);
         bool eaten = source?.SourceEntity is Zombie;
         bool turned = infected && !eaten && source?.Type == EnumDamageType.Poison;
-        if (eaten || turned)
+        bool rose = turnedThisDeath.Contains(p.PlayerUID);
+        if (eaten || turned || rose)
         {
-            string text = $"{p.PlayerName} was {(eaten ? "eaten" : "turned")}.";
+            string text = rose
+                ? $"{p.PlayerName} has turned and walks with the dead, carrying everything they had."
+                : $"{p.PlayerName} was {(eaten ? "eaten" : "turned")}.";
             foreach (var recipient in Server.World.AllOnlinePlayers.OfType<IServerPlayer>())
                 recipient.SendMessage(0, text, EnumChatType.Notification);
-        }
-        // A survivor zombie already rose from this death and carries the player's
-        // belongings; it replaces the legacy death Alpha.
-        if (survivorDeaths.Remove(p.PlayerUID))
-        {
-            pendingDeathAlphas.Remove(p.PlayerUID);
-            p.SendMessage(0, "Your body will rise as a zombie wearing your gear. Kill it to get your belongings back.",
-                EnumChatType.Notification);
-            return;
         }
         // No player attribute, position, health, movement, or animation changes
         // during death. The game must own the death camera and respawn entirely.
         // A UID-keyed record also prevents duplicate Alpha spawns if a mod or
         // engine edge case delivers the same death more than once.
-        if (!Settings.SpawnAlphaOnPlayerDeath || !AutomaticSpawnWindowOpen())
+        // A player who rose as a turned zombie IS this death's monster: no Alpha too.
+        if (rose || !Settings.SpawnAlphaOnPlayerDeath || !AutomaticSpawnWindowOpen())
         {
             pendingDeathAlphas.Remove(p.PlayerUID);
             return;
@@ -1192,10 +1530,13 @@ public partial class SeventhNightSystem : ModSystem
 
     void OnDisconnect(IServerPlayer p)
     {
+        if (p?.Entity != null && p.Entity.WatchedAttributes.HasAttribute(InfectionKey))
+            p.Entity.Attributes.SetDouble(InfectionLastSeenDayKey, Server.World.Calendar.TotalDays);
+        infectionClockResumed.Remove(p.PlayerUID);
         ClearHits(p.PlayerUID);
         masks.Forget(p.PlayerUID);
         pendingDeathAlphas.Remove(p.PlayerUID);
-        survivorDeaths.Remove(p.PlayerUID);
+        turnedThisDeath.Remove(p.PlayerUID);
     }
 
     void OnRespawn(IServerPlayer p)
@@ -1213,7 +1554,14 @@ public partial class SeventhNightSystem : ModSystem
         p.Entity.WatchedAttributes.RemoveAttribute(LegacyPoulticeKey);
         p.Entity.WatchedAttributes.RemoveAttribute(CureDosesKey);
         p.Entity.WatchedAttributes.RemoveAttribute(CureLastDoseDayKey);
+        p.Entity.WatchedAttributes.RemoveAttribute(CureFirstDoseDayKey);
+        p.Entity.Attributes.RemoveAttribute(InfectionLastSeenDayKey);
+        ClearStabilizer(p.Entity);
+        ClearInfectionDisplay(p.Entity);
         p.Entity.WatchedAttributes.RemoveAttribute(QuietBandageKey);
+        if (turnedThisDeath.Remove(p.PlayerUID))
+            p.SendMessage(0, "Your body rose as a zombie where you died, carrying your belongings. " +
+                "Hunt it down (or ask your friends to) and kill it to get them back.", EnumChatType.Notification);
 
         if (!pendingDeathAlphas.TryGetValue(p.PlayerUID, out var pending)) return;
         pendingDeathAlphas.Remove(p.PlayerUID);
@@ -1242,15 +1590,21 @@ public partial class SeventhNightSystem : ModSystem
     {
         CompatibilityHooks.Uninstall();
         if (Server == null) return;
+        // The engine disposes mod systems BEFORE its final shutdown save
+        // (ServerSystemModHandler runs ahead of ServerSystemLoadAndSaveGame), so
+        // the GameWorldSave handler removed below would miss it. Store the
+        // dormant pool and stake timers now; the engine writes them to disk next.
+        try { SavePopulation(); }
+        catch (Exception ex) { Server.Logger.Error("The Last Watch Zombies: shutdown save of the dormant population failed: " + ex); }
         pendingDeathAlphas.Clear();
-        activeZombieIds.Clear();
+        ClearActiveLedger();
         Server.Event.SaveGameLoaded -= LoadPopulation;
         Server.Event.GameWorldSave -= SavePopulation;
         Server.Event.OnEntityLoaded -= TrackZombie;
         Server.Event.OnEntitySpawn -= OnNewZombie;
         Server.Event.UnregisterGameTickListener(tickId);
         Server.Event.PlayerDeath -= OnDeath;
-        Server.Event.OnEntityDeath -= OnEntityDeathForSurvivor;
+        turnedThisDeath.Clear();
         Server.Event.PlayerDisconnect -= OnDisconnect;
         Server.Event.PlayerRespawn -= OnRespawn;
         Server.Event.PlayerReady -= OnPlayerReady;

@@ -1,18 +1,28 @@
 using System.Diagnostics;
 namespace SeventhNightZombies;
 
-// Per-world rolling windows, shared by all zombies. No global static state.
+// Per-world token buckets, shared by all zombies. No global static state.
+// Each bucket refills continuously at `limit` per second and holds at most a
+// tenth of a second's worth, so a whole second's budget can never be spent in
+// one server tick. Over any window the long-run rate stays <= limit per second.
 public sealed class WorkBudget
 {
-    long scanWindow = -1, routeWindow = -1;
-    int scans, routes;
-    public bool TakeScan(long now, int limit) => Take(now, limit, ref scanWindow, ref scans);
-    public bool TakeRoute(long now, int limit) => Take(now, limit, ref routeWindow, ref routes);
-    static bool Take(long now, int limit, ref long window, ref int used)
+    readonly Bucket scans = new(), routes = new();
+    public bool TakeScan(long now, int limit) => scans.Take(now, limit);
+    public bool TakeRoute(long now, int limit) => routes.Take(now, limit);
+    public static int BurstFor(int limit) => Math.Max(1, limit / 10);
+    sealed class Bucket
     {
-        if (window < 0 || now < window || now - window >= 1000) { window = now; used = 0; }
-        if (used >= limit) return false;
-        used++; return true;
+        long last = -1; double tokens;
+        public bool Take(long now, int limit)
+        {
+            if (limit <= 0) return false;
+            int burst = BurstFor(limit);
+            if (last < 0 || now < last) { last = now; tokens = burst; }
+            else { tokens = Math.Min(burst, tokens + (now - last) * limit / 1000.0); last = now; }
+            if (tokens < 1) return false;
+            tokens -= 1; return true;
+        }
     }
 }
 
@@ -33,8 +43,8 @@ public sealed class WorkProfiler
         counters[name] = (c.Calls + 1, c.Total + ms, Math.Max(c.Max, ms), c.Items);
     }
     public string Report() => !Enabled
-        ? "Diagnostics disabled. Use /zombiediagnostics on, then restart the server."
-        : "Zombie work since load: " + string.Join("; ", counters.OrderBy(p => p.Key).Select(p =>
+        ? "Diagnostics disabled. Use /zombiediagnostics on, then check /zombieperf again later."
+        : "Zombie work since diagnostics were enabled: " + string.Join("; ", counters.OrderBy(p => p.Key).Select(p =>
             $"{p.Key}: calls={p.Value.Calls}, total={p.Value.Total:0.##}ms, max={p.Value.Max:0.##}ms, items={p.Value.Items}"));
     sealed class Sample : IDisposable
     {

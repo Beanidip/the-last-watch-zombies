@@ -11,7 +11,9 @@
         "grabber",
         "hivezombie",
         "screamer",
-        "bloater"
+        "bloater",
+        "horde",
+        "turnedplayer"
       ]
     }
   ],
@@ -33,58 +35,62 @@
     },
     "*-bloater": {
       "base": "seventhnightzombies:entity/bloater"
+    },
+    "*-horde": {
+      "base": "seventhnightzombies:entity/zombie"
+    },
+    "*-turnedplayer": {
+      "base": "seventhnightzombies:entity/zombie"
     }
   },
   "texturesByType": {
     "*-zombie": {
-      "skin": {
-        "base": "seventhnightzombies:entity/skin"
-      },
-      "shirt": {
-        "base": "seventhnightzombies:entity/shirt"
-      },
-      "pants": {
-        "base": "seventhnightzombies:entity/pants"
-      },
-      "face": {
-        "base": "seventhnightzombies:entity/face"
+      "zombie": {
+        "base": "seventhnightzombies:entity/zombie-normal"
       }
     },
     "*-alphazombie": {
-      "skin": {
-        "base": "seventhnightzombies:entity/alphaskin"
-      },
-      "shirt": {
-        "base": "seventhnightzombies:entity/alphashirt"
-      },
-      "pants": {
-        "base": "seventhnightzombies:entity/alphapants"
-      },
-      "face": {
-        "base": "seventhnightzombies:entity/alphaface"
+      "zombie": {
+        "base": "seventhnightzombies:entity/zombie-alpha"
       }
     },
     "*-grabber": {
-      "afflicted4": {
-        "base": "seventhnightzombies:entity/afflicted4"
+      "zombie": {
+        "base": "seventhnightzombies:entity/zombie-grabber"
       }
     },
     "*-hivezombie": {
-      "afflicted4": {
-        "base": "seventhnightzombies:entity/afflicted4"
+      "zombie": {
+        "base": "seventhnightzombies:entity/zombie-hive"
       },
-      "hive": {
+      "skep-floor": {
+        "base": "game:block/reed/beehive/floor"
+      },
+      "skep-hive": {
+        "base": "game:block/reed/beehive/hive-reed"
+      },
+      "skep-wild": {
         "base": "game:block/reed/beehive/wild"
       }
     },
     "*-screamer": {
-      "afflicted4": {
-        "base": "seventhnightzombies:entity/afflicted4"
+      "zombie": {
+        "base": "seventhnightzombies:entity/zombie-screamer"
       }
     },
     "*-bloater": {
-      "afflicted4": {
-        "base": "seventhnightzombies:entity/afflicted4"
+      "zombie": {
+        "base": "seventhnightzombies:entity/zombie-bloater"
+      }
+    },
+    "*-horde": {
+      "zombie": {
+        "base": "seventhnightzombies:entity/zombie-normal"
+      }
+    },
+    "*-turnedplayer": {
+      "zombie": {
+        "base": "seventhnightzombies:entity/zombie-normal"
       }
     }
   },
