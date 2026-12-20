@@ -9,16 +9,16 @@
 
 | Field | Value |
 |---|---|
-| Project version | **2.6.0** (unreleased) on `feature/2.6-turned-players` (chain: `fix/2.0.10-stability` → `feature/2.1-counterplay-ecology` → `feature/2.2-weather-instability` → `fix/2.2.1-release-blockers` → `feature/2.2.2-zombie-model` → `feature/2.3-horde-entity` → `feature/2.4-performance` → `feature/2.5-zone-pins` → this); `main` = 2.0.9 gameplay + docs/tooling |
+| Project version | **2.6.1** (unreleased) on `feature/2.6-turned-players` (chain: `fix/2.0.10-stability` → `feature/2.1-counterplay-ecology` → `feature/2.2-weather-instability` → `fix/2.2.1-release-blockers` → `feature/2.2.2-zombie-model` → `feature/2.3-horde-entity` → `feature/2.4-performance` → `feature/2.5-zone-pins` → this); `main` = 2.0.9 gameplay + docs/tooling |
 | Game target | Vintage Story 1.22.7, .NET 10 |
 | Repository | https://github.com/Beanidip/the-last-watch-zombies (visibility: **public** — owner confirmed public is fine) |
 | Primary branch | `main` |
 | Current development branch | `feature/2.6-turned-players`. Use `feature/<topic>` or `fix/<issue#>-<slug>` branches for code changes |
 | Pristine baseline | commit `b1f4675` on branch **`baseline/v2.0.9`** (never move/rebase it). Tree is byte-identical to `TheLastWatchZombies_Source_v2.0.9_Stable.zip` (SHA-256 `8c43186eb50a11f65ef7620f56a744259054bef74c7e51f985b5facc5b6ad062`). Parent `11b5b30` is the owner's GitHub "Initial commit" (LICENSE only) |
 | Tag `v2.0.9` | **Not on GitHub yet.** The cloud agent session's proxy blocks tag pushes. Owner: run the command below once |
-| Last completed task | 2.6: players who turn (`src/TurnedPlayers.cs`, entity `turnedplayer`, `/zombieturned`, save key `lastwatch-turned`): an infection death raises a named zombie carrying the player's belongings (taken in OnEntityDeath before vanilla's queued drop; no duplicates); killing it drops them. Before that: 2.5 zone pins and stakes, 2.4 crash guards |
+| Last completed task | 2.6.1: owner playtest found an infected death raised no turned zombie. Now ANY death while infected turns (2.6.0 turned only the infection's own blow), a PlayerDeath-event fallback (`TryTurn(fallback: true)`) catches a missed entity-death event, and every infected death is logged with the outcome. Verified on a real server that OnEntityDeath reaches the mod and `SpawnTurned` creates a `TurnedZombie`. 2.6: players who turn (`src/TurnedPlayers.cs`, entity `turnedplayer`, `/zombieturned`, save key `lastwatch-turned`): an infection death raises a named zombie carrying the player's belongings (taken in OnEntityDeath before vanilla's queued drop; no duplicates); killing it drops them. Before that: 2.5 zone pins and stakes, 2.4 crash guards |
 | Build status | ✅ Release build 0 warnings / 0 errors (local Linux + GitHub Actions) |
-| Test status | ✅ 2705/2705 regression assertions locally on 2.6.0 (+TurnedPlayerRegression; mutation-checked bag-content skip, pause exemption, unload keep, duplicate-death guard). ✅ Owner: the horde creature works in game. ❌ 2.1–2.2.1 features, restored special models, zone pins and turned players not yet tested in a game client |
+| Test status | ✅ 2711/2711 regression assertions locally on 2.6.1 (+TurnedPlayerRegression incl. bite-while-infected and PlayerDeath fallback, fallback mutation-checked; mutation-checked bag-content skip, pause exemption, unload keep, duplicate-death guard). ✅ Owner: the horde creature works in game. ❌ 2.1–2.2.1 features, restored special models, zone pins and turned players not yet tested in a game client |
 | Open known issues | `docs/KNOWN_ISSUES.md`: #17–#26 fixed in 2.2.1; open: #1 smoke test, #2/#8 zombieween cure loss, #11 horde restart, #12-scale growth, #13 late-join horde, #27 remaining review findings (sneak flicker, attack LOS at open doors, knockback key, hard-coded item IDs, bonfire unload, worldgen stakes, …; pathfinding bursts fixed in 2.4) |
 | Immediate next steps | Owner playtest of turned players (`docs/PLAYTEST_1_NEW_CHANGES.md` §4E), zone pins (§4D), the horde creature (§4C) and the 2.2.2 body (§4B); remaining review items (#27); merge order `fix/2.0.10-stability` → `main` → 2.1 → 2.2 → 2.2.1 → 2.2.2 → 2.3 → 2.4 → 2.5 → 2.6 (**on hold** until the owner says so) |
 | Issue backlog | #1 build smoke test · #2 population tests · #3 migration tests + vacuous check · #4 spawning verification · #5 AI perf · #6 infection/cure feasibility · #7 siege/ghost strongholds · #8 zombieween cure loss/growth · #9 stress tests · #10 docs/config review · #11 horde restart · #12 unreachable bait · #13 late-join horde (design) |
@@ -94,6 +94,29 @@ python3 scripts/gen-config-doc.py config-dump > docs/CONFIGURATION.md
 ```
 
 ## Dev log (newest first)
+
+### 2026-12-20 — turned players fix (`feature/2.6-turned-players`, 2.6.1)
+
+- Owner: "did a playtest and when I died nothing happened no zombie spawned".
+- Checked on a real 1.22.7 server with temporary debug code (removed): the
+  engine's OnEntityDeath event reaches the mod's handler, and `SpawnTurned`
+  creates a `TurnedZombie` carrying items. Decompiled engine: damage → `Die`
+  → `TriggerEntityDeath` is synchronous; `PlayerDeath` fires later from
+  ServerSystemEntitySimulation. A dying player cannot be simulated here (no
+  client), so the exact in-game death is unconfirmed.
+- Likeliest cause: the playtest step makes a zombie bite you with
+  `normalhits 1`, and the zombie then kills you; 2.6.0 treated any death
+  other than the infection's own blow as a normal death.
+- Change: `TurnedPlayerRules.Turns(enabled, survival, infected, infectionBlow)`
+  = enabled && survival && (infected || infectionBlow). `OnPlayerEntityDeath`
+  → `TryTurn(player, source, fallback: false)`; `OnDeath` (PlayerDeath) calls
+  `TryTurn(fallback: true)` under SafeCall when no turn was recorded. Logs:
+  "X turned at ... (death: Source Type)" or "X died infected but did not turn
+  (reason)"; a fallback turn logs a warning.
+- Tests 2705 → 2711 (rule table, uninfected fallback ignored, bite while
+  infected turns, fallback turns once and suppresses the death Alpha).
+  Version 2.6.1; CHANGELOG, UPDATE-NOTES, DESIGN §4.12a, FEATURES, playtest §4E
+  and config descriptions updated.
 
 ### 2026-12-20 — players who turn (`feature/2.6-turned-players`, 2.6.0)
 - Owner request: "A player who dies of infection rises as a zombie with their

@@ -1,10 +1,16 @@
+# 2.6.1 — players who turn, fixed (unreleased)
+- **Any death while infected turns you**: the infection, a zombie's bite, a fall.
+  Before, only the infection's own damage did, so being finished off by a zombie
+  was a normal death.
+- The server log now says, for every infected death, whether the player turned
+  and why not if they didn't.
+
 # 2.6.0 — players who turn (unreleased)
 - **If the infection kills you, you rise as a zombie.** It wears your name, stands
   where you died and carries everything you had: hotbar, backpacks and, by
   default, your worn clothes and armour. Kill it to get it all back. It never
   wanders off into the unseen population or despawns, so it is there until
   someone puts it down.
-- Dying any other way while infected (a bite, a fall) is a normal death.
 - Worlds set to keep inventory on death keep your things; your zombie still rises.
 - Admins: `/zombieturned` lists turned players and where they were last seen.
   `/zombieconfig turnedplayers off` turns the feature off; `turnedgear off` leaves

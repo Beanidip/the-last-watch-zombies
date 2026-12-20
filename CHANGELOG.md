@@ -4,6 +4,20 @@ All notable changes to The Last Watch Zombies. Gameplay versions follow
 `modinfo.json`. Repository-only changes (docs, tooling, CI) are listed under
 the version they were made against and do not change the packaged gameplay.
 
+## [2.6.1] — unreleased (branch `feature/2.6-turned-players`)
+### Changed
+- **Any death while infected now turns the player**, not only a death from the
+  infection's own damage. A playtest death while infected produced no turned
+  zombie; the likeliest cause is that a zombie (or something else) dealt the
+  killing blow, which 2.6.0 deliberately treated as a normal death.
+### Fixed
+- Safety net: if the engine's entity-death event never reaches the mod, the
+  later player-death event turns the player instead (once; whatever the game
+  already dropped stays on the ground, nothing is duplicated).
+- The server log now records every infected death: who turned, where, how many
+  stacks and the killing damage, or why they did not turn (setting off, game
+  mode).
+
 ## [2.6.0] — unreleased (branch `feature/2.6-turned-players`)
 ### Added
 - **Players who turn** (`src/TurnedPlayers.cs`, entity `turnedplayer`): a
@@ -23,7 +37,8 @@ the version they were made against and do not change the packaged gameplay.
     chunk) drops them, once, with vanilla's death-drop lifetime.
   - No death Alpha for a turned death; everyone is told the player turned,
     and the player is told on respawn that their body must be hunted down.
-  - Other deaths while infected (bites, falls, bad food) do not turn.
+  - Other deaths while infected (bites, falls, bad food) do not turn
+    (changed in 2.6.1: they do).
   - If no zombie can be created, the belongings drop where the player died.
 - `/zombieturned` (admin): who turned, what they carry, last known position.
   Kept under the new save key `lastwatch-turned` (an informational list; a lost

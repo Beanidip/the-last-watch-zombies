@@ -170,7 +170,7 @@ bash scripts/refresh-config-files.sh vs-server
 | `StabilizerExtensionDays` | main | `1.5` | A | Bitter Poultice: in-game days each use pushes the infection day forward (extends the cure start window and the fatal deadline). Only before the cure is started; up to StabilizerMaxUses uses per infection. |
 | `StabilizerMaxUses` | main | `3` | A | Bitter Poultice: uses allowed per infection (each needs StabilizerMinIntervalHours since the last). 1–10. |
 | `StabilizerMinIntervalHours` | advanced | `24.0` | A | Bitter Poultice: in-game hours required between uses on the same infection. 0–168. |
-| `TurnedPlayersEnabled` | main | `true` | A | Players who turn: a player killed by the infection itself rises as a zombie named after them, carrying their belongings. Killing it drops everything. Respects the world's keep-inventory death rule. |
+| `TurnedPlayersEnabled` | main | `true` | A | Players who turn: a player who dies while infected (any cause) rises as a zombie named after them, carrying their belongings. Killing it drops everything. Respects the world's keep-inventory death rule. |
 | `TurnedPlayerTakesWornGear` | main | `true` | A | Players who turn: the zombie also takes the worn clothing and armour (vanilla normally keeps those on death). |
 | `StabilizerIntoxicationAmount` | advanced | `0.9` | A | Bitter Poultice: vanilla intoxication added (sway, blur, slurred chat), clamped to 1.0; vanilla decays it. |
 | `TreatedInfectionTickSeconds` | main | `20.0` | A | Poison tick interval after the first dose (≥ InfectionTickSeconds). |

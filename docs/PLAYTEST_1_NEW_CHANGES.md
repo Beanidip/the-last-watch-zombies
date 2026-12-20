@@ -549,8 +549,13 @@ inside it, and wear some clothing.
   lists it.
 - [ ] `/zombiepause`, then turn again: the zombie still appears and stays.
   `/zombieunpause` afterwards.
-- [ ] Die infected some other way (fall damage, a zombie bite): normal death,
-  items drop as usual, no turned zombie.
+- [ ] Die infected some other way (fall damage, a zombie bite): you turn just
+  the same (2.6.1).
+- [ ] Die while **not** infected: normal death, items drop as usual, no turned
+  zombie.
+- [ ] If a death does not turn you, look in `server-main.log` for a line
+  starting "The Last Watch Zombies:" with "turned" or "did not turn": it says
+  why.
 - [ ] `/zombieconfig turnedgear off`, turn again: you respawn still wearing your
   clothing; the zombie carries only the rest.
 - [ ] `/zombieconfig turnedplayers off`: an infection death is an ordinary death.

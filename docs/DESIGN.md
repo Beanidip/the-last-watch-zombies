@@ -820,12 +820,15 @@ spot → one dormant Alpha at that chunk. Never touches the dying player.
 
 ### 4.12a Players who turn (2.6)
 
-A Survival player killed by the infection's **own** damage (the fatal
-deadline's lethal blow or the infection's damage-over-time; both go through
-`InfectionBlow`, which marks the entity while `ReceiveDamage` runs, and the
-engine calls `Die` synchronously inside it) rises as a `turnedplayer` zombie
+A Survival player who dies while infected, however they die (2.6.1; 2.6.0
+turned only the infection's own damage), rises as a `turnedplayer` zombie
 (`TurnedZombie : Zombie`) where they died, facing the same way, named after
-them (vanilla `nametag` behaviour). Other deaths while infected do not turn.
+them (vanilla `nametag` behaviour). The infection's own damage always counts
+too: both infection damage paths go through `InfectionBlow`, which marks the
+entity while `ReceiveDamage` runs (the engine calls `Die` synchronously inside
+it). Safety net: if `OnEntityDeath` never reached the mod, the later
+`PlayerDeath` event calls `TryTurn(fallback: true)`, taking whatever is still
+in the slots. Every infected death is logged with the outcome.
 
 - **Belongings:** taken in the server `OnEntityDeath` event, which
   `Entity.Die` fires *before* behaviours run; the player inventory behaviour
@@ -1396,7 +1399,7 @@ clamps (expressions refer to other keys).
 | `StabilizerExtensionDays` | main | `1.5` | 0.25 – 7 | Bitter Poultice: in-game days each use pushes the infection day forward (extends the cure start window and the fatal deadline). Only before the cure is started; up to StabilizerMaxUses uses per infection. |
 | `StabilizerMaxUses` | main | `3` | 1 – 10 | Bitter Poultice: uses allowed per infection (each needs StabilizerMinIntervalHours since the last). 1–10. |
 | `StabilizerMinIntervalHours` | advanced | `24.0` | 0 – 168 | Bitter Poultice: in-game hours required between uses on the same infection. 0–168. |
-| `TurnedPlayersEnabled` | main | `true` | on/off | Players who turn: a player killed by the infection itself rises as a zombie named after them, carrying their belongings. Killing it drops everything. Respects the world's keep-inventory death rule. |
+| `TurnedPlayersEnabled` | main | `true` | on/off | Players who turn: a player who dies while infected (any cause) rises as a zombie named after them, carrying their belongings. Killing it drops everything. Respects the world's keep-inventory death rule. |
 | `TurnedPlayerTakesWornGear` | main | `true` | on/off | Players who turn: the zombie also takes the worn clothing and armour (vanilla normally keeps those on death). |
 | `StabilizerIntoxicationAmount` | advanced | `0.9` | 0 – 1 | Bitter Poultice: vanilla intoxication added (sway, blur, slurred chat), clamped to 1.0; vanilla decays it. |
 | `TreatedInfectionTickSeconds` | main | `20.0` | InfectionTickSeconds – 180 | Poison tick interval after the first dose (≥ InfectionTickSeconds). |
@@ -1752,7 +1755,7 @@ Ground-storage patch:
     "Beani"
   ],
   "description": "Unified zombie survival with zone spawning, dormant populations, migration, settlements, infection, and seventh-night hordes.",
-  "version": "2.6.0",
+  "version": "2.6.1",
   "side": "Universal",
   "requiredOnClient": true,
   "requiredOnServer": true,

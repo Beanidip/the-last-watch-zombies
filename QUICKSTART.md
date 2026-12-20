@@ -79,7 +79,7 @@
 | `InfectionPauseWhileOffline` | `infectionpauseoffline` | on | Infection deadlines pause while the player is offline |
 | `StabilizerExtensionDays` | `stabilizerdays` | 1.5 | Extra in-game days each Bitter Poultice buys an untreated infection |
 | `StabilizerMaxUses` | `stabilizeruses` | 3 | Bitter Poultices allowed per infection (24 in-game hours apart) |
-| `TurnedPlayersEnabled` | `turnedplayers` | on | A player killed by the infection rises as a named zombie carrying their belongings |
+| `TurnedPlayersEnabled` | `turnedplayers` | on | A player who dies infected rises as a named zombie carrying their belongings |
 | `TurnedPlayerTakesWornGear` | `turnedgear` | on | That zombie also takes worn clothing and armour |
 | `NormalHitsToInfect` | `normalhits` | 4 | Bites from regular zombies (within 60 s) that infect |
 | `AlphaHitsToInfect` | `alphahits` | 2 | Bites from Alpha zombies that infect |

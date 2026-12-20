@@ -1446,6 +1446,9 @@ public partial class SeventhNightSystem : ModSystem
     void OnDeath(IServerPlayer p, DamageSource source)
     {
         if (p?.Entity == null) return;
+        // Safety net: the entity-death event normally turned them already.
+        if (!turnedThisDeath.Contains(p.PlayerUID))
+            SafeCall.Run(Server.Logger, "core.turnedFallback", () => TryTurn(p.Entity, source, fallback: true));
         ClearHits(p.PlayerUID);
         bool infected = p.Entity.WatchedAttributes.HasAttribute(InfectionKey);
         bool eaten = source?.SourceEntity is Zombie;

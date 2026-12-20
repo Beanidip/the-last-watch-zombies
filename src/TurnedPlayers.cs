@@ -8,8 +8,8 @@ using Vintagestory.API.Server;
 
 namespace SeventhNightZombies;
 
-// Players who turn (2.6). A player killed by the infection itself rises as a
-// zombie named after them, carrying their belongings. Killing it drops them.
+// Players who turn (2.6). An infected player who dies, however they die, rises
+// as a zombie named after them, carrying their belongings. Killing it drops them.
 //
 // Engine order this relies on (Vintage Story 1.22.7, Entity.Die):
 //   1. Alive = false
@@ -67,10 +67,11 @@ public static class TurnedPlayerRules
         return taken;
     }
 
-    // The player turns when the infection's own damage killed them, never for
-    // other deaths while infected (a zombie bite, a fall, bad food).
-    public static bool Turns(bool enabled, bool survival, bool infectionBlow) =>
-        enabled && survival && infectionBlow;
+    // An infected player turns however they die (the infection itself, a
+    // zombie, a fall, bad food). The infection's own killing blow always counts
+    // too, even if the infection mark were already gone.
+    public static bool Turns(bool enabled, bool survival, bool infected, bool infectionBlow) =>
+        enabled && survival && (infected || infectionBlow);
 
     public static bool KeepsInventory(EntityPlayer player)
     {
@@ -214,15 +215,38 @@ public partial class SeventhNightSystem
         finally { infectionBlowEntityId = previous; }
     }
 
+    // Primary path: the engine's entity-death event, which runs inside
+    // Entity.Die before vanilla queues the inventory drop.
     internal void OnPlayerEntityDeath(Entity entity, DamageSource source)
     {
-        if (entity is not EntityPlayer player || Server == null) return;
-        bool survival = player.Player?.WorldData?.CurrentGameMode == EnumGameMode.Survival;
-        bool infectionBlow = infectionBlowEntityId != 0 && infectionBlowEntityId == player.EntityId;
-        if (!TurnedPlayerRules.Turns(Settings.TurnedPlayersEnabled, survival, infectionBlow)) return;
+        if (entity is EntityPlayer player) TryTurn(player, source, fallback: false);
+    }
+
+    // Returns true when this death raised (or had already raised) a turned zombie.
+    // fallback: called from the later PlayerDeath event in case the entity-death
+    // event was missed; whatever is still in the slots is taken then (vanilla's
+    // queued drop finds empty slots, or has already dropped the rest; nothing
+    // is ever duplicated).
+    internal bool TryTurn(EntityPlayer player, DamageSource source, bool fallback)
+    {
+        if (player == null || Server == null) return false;
         string uid = player.PlayerUID;
-        if (string.IsNullOrEmpty(uid) || turnedThisDeath.Contains(uid)) return;
+        if (string.IsNullOrEmpty(uid)) return false;
+        if (turnedThisDeath.Contains(uid)) return true;
+        bool infected = player.WatchedAttributes.HasAttribute(InfectionKey);
+        bool infectionBlow = infectionBlowEntityId != 0 && infectionBlowEntityId == player.EntityId;
+        if (!infected && !infectionBlow) return false;
         string name = player.Player?.PlayerName ?? uid;
+        var mode = player.Player?.WorldData?.CurrentGameMode;
+        bool survival = mode == EnumGameMode.Survival;
+        if (!TurnedPlayerRules.Turns(Settings.TurnedPlayersEnabled, survival, infected, infectionBlow))
+        {
+            Server.Logger.Notification("The Last Watch Zombies: {0} died infected but did not turn ({1}).", name,
+                !Settings.TurnedPlayersEnabled ? "TurnedPlayersEnabled is off" : "game mode " + (mode?.ToString() ?? "unknown"));
+            return false;
+        }
+        if (fallback)
+            Server.Logger.Warning("The Last Watch Zombies: {0}'s death reached the mod only through the player-death event; turning them now (items already dropped by the game stay on the ground).", name);
 
         var stacks = TurnedPlayerRules.KeepsInventory(player)
             ? new List<ItemStack>()
@@ -235,11 +259,12 @@ public partial class SeventhNightSystem
             // Never lose a player's things: put them on the ground as vanilla would.
             foreach (var stack in stacks) Server.World.SpawnItemEntity(stack, player.Pos.XYZ.AddCopy(0, .25, 0));
             Server.Logger.Warning("The Last Watch Zombies: {0} turned but no zombie could be created; their belongings were dropped where they died.", name);
-            return;
+            return false;
         }
         turnedThisDeath.Add(uid);
-        Server.Logger.Notification("The Last Watch Zombies: {0} turned at {1:0} {2:0} {3:0} (dim {4}) carrying {5} item stack(s).",
-            name, player.Pos.X, player.Pos.Y, player.Pos.Z, player.Pos.Dimension, stacks.Count);
+        Server.Logger.Notification("The Last Watch Zombies: {0} turned at {1:0} {2:0} {3:0} (dim {4}) carrying {5} item stack(s) (death: {6} {7}).",
+            name, player.Pos.X, player.Pos.Y, player.Pos.Z, player.Pos.Dimension, stacks.Count, source?.Source, source?.Type);
+        return true;
     }
 
     internal TurnedZombie SpawnTurned(Vec3d pos, int dimension, float yaw, string uid, string name, IReadOnlyList<ItemStack> stacks)

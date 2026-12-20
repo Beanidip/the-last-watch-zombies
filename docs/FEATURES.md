@@ -103,7 +103,7 @@ Radius-based wake mode: **inert**.
 
 | Mechanic | Default | Status |
 |---|---|---|
-| A Survival player killed by the infection rises as a zombie named after them, where they died | on (`TurnedPlayersEnabled`) | Implemented (unit-tested); not yet seen in game |
+| A Survival player who dies while infected (any cause) rises as a zombie named after them, where they died | on (`TurnedPlayersEnabled`) | Implemented (unit-tested); not yet seen in game |
 | It carries their hotbar, backpacks with contents, crafting grid and cursor item | — | Implemented (unit-tested) |
 | …and their worn clothing and armour | on (`TurnedPlayerTakesWornGear`) | Implemented (unit-tested) |
 | Killing it (or any removal except a chunk unload) drops everything once | — | Implemented (unit-tested) |

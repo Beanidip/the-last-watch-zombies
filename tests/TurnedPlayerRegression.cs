@@ -29,11 +29,13 @@ public static partial class VariantRegression
               AdminConfiguration.Keys.TryGetValue("turnedgear", out var k2) && k2 == nameof(Config.TurnedPlayerTakesWornGear),
             "turned: /zombieconfig turnedplayers and turnedgear");
 
-        // ---- who turns: only a death from the infection's own damage
-        check(TurnedPlayerRules.Turns(true, true, true), "turned: infection death in Survival turns");
-        check(!TurnedPlayerRules.Turns(false, true, true), "turned: disabled setting, no turning");
-        check(!TurnedPlayerRules.Turns(true, false, true), "turned: Creative/Spectator never turns");
-        check(!TurnedPlayerRules.Turns(true, true, false), "turned: any other death while infected does not turn");
+        // ---- who turns: any death while infected, or the infection's own blow
+        check(TurnedPlayerRules.Turns(true, true, true, true), "turned: infection death in Survival turns");
+        check(TurnedPlayerRules.Turns(true, true, true, false), "turned: any other death while infected turns too");
+        check(TurnedPlayerRules.Turns(true, true, false, true), "turned: the infection's blow turns even without the infection mark");
+        check(!TurnedPlayerRules.Turns(true, true, false, false), "turned: an uninfected death never turns");
+        check(!TurnedPlayerRules.Turns(false, true, true, true), "turned: disabled setting, no turning");
+        check(!TurnedPlayerRules.Turns(true, false, true, true), "turned: Creative/Spectator never turns");
 
         // ---- which inventories (vanilla class names)
         var carried = TurnedPlayerRules.InventoriesToTake(false).ToArray();
@@ -78,10 +80,12 @@ public static partial class VariantRegression
         var blow = typeof(SeventhNightSystem).GetMethod("InfectionBlow", Hidden)!;
         var blowField = typeof(SeventhNightSystem).GetField("infectionBlowEntityId", Hidden)!;
 
-        // A non-infection death: no zombie, nothing taken.
+        // An uninfected death: no zombie, nothing taken (not even by the fallback).
         int spawnedBefore = fx.Spawned.Count;
         fx.Core.OnPlayerEntityDeath(dying, poison);
-        check(fx.Spawned.Count == spawnedBefore && takeCalls == 0, "turned: poison or any death outside an infection blow does not turn");
+        check(fx.Spawned.Count == spawnedBefore && takeCalls == 0, "turned: an uninfected death outside an infection blow does not turn");
+        check(!fx.Core.TryTurn(dying, poison, fallback: true) && fx.Spawned.Count == spawnedBefore && takeCalls == 0,
+            "turned: the player-death fallback ignores uninfected deaths");
 
         // The infection's lethal blow.
         blow.Invoke(fx.Core, new object[] { dying, poison, 1000f });
@@ -126,6 +130,27 @@ public static partial class VariantRegression
         check(SilentServerPlayer.Messages.Skip(messagesBefore).Any(m => m.Contains("Your body rose as a zombie")) && !fx.Core.TurnedThisDeath("test"),
             "turned: on respawn the player learns their body rose and must be hunted");
 
+        // Any death while infected turns: here a zombie's bite finishes them.
+        int before = fx.Spawned.Count, takesBefore = takeCalls;
+        var bite = new DamageSource { Source = EnumDamageSource.Entity, Type = EnumDamageType.PiercingAttack };
+        fx.Core.OnPlayerEntityDeath(dying, bite);
+        check(fx.Spawned.Count == before + 1 && takeCalls == takesBefore + 1 && fx.Core.TurnedThisDeath("test"),
+            "turned: an infected player killed by a zombie still turns");
+        onRespawn.Invoke(fx.Core, new object[] { serverPlayer });
+
+        // Safety net: if the entity-death event never reached the mod, the later
+        // player-death event still raises the zombie (once) and no death Alpha.
+        fx.Player.World = fx.World; fx.Player.Api = fx.Api;
+        fx.Player.WatchedAttributes.SetString("playerUID", "test");
+        fx.Player.WatchedAttributes.SetDouble(SeventhNightSystem.InfectionKey, 0); // respawn cleared it
+        before = fx.Spawned.Count;
+        onDeath.Invoke(fx.Core, new object[] { serverPlayer, bite });
+        check(fx.Spawned.Count == before + 1 && fx.Core.TurnedThisDeath("test") && !pending.Contains("test"),
+            "turned: a missed entity-death event is caught by the player-death event");
+        onDeath.Invoke(fx.Core, new object[] { serverPlayer, bite });
+        check(fx.Spawned.Count == before + 1, "turned: the fallback never raises a second zombie for the same death");
+        onRespawn.Invoke(fx.Core, new object[] { serverPlayer });
+
         // ---- the zombie keeps the belongings through unloads and saves
         var pool = (ZombiePopulation)fx.Core.Population;
         long storedBefore = pool.DormantCount;
@@ -136,7 +161,7 @@ public static partial class VariantRegression
         int dropsBefore = fx.Drops.Count;
         turned!.OnEntityDespawn(new EntityDespawnData { Reason = EnumDespawnReason.Unload });
         check(fx.Drops.Count == dropsBefore && turned.CarriedStacks == 3, "turned: a chunk unload keeps the belongings on the zombie");
-        check(fx.Core.TurnedRecords.Count == 1, "turned: still listed after an unload");
+        check(fx.Core.TurnedRecords.Any(r => r.EntityId == turned.EntityId), "turned: still listed after an unload");
 
         // Saved with the chunk: server-only Attributes round-trip, then resolve by item id.
         var ms = new MemoryStream(); var w = new BinaryWriter(ms);
@@ -163,7 +188,7 @@ public static partial class VariantRegression
         dropsBefore = fx.Drops.Count;
         turned.OnEntityDespawn(new EntityDespawnData { Reason = EnumDespawnReason.Removed });
         check(fx.Drops.Count == dropsBefore + 3 && turned.CarriedStacks == 0, "turned: removal drops all its belongings");
-        check(fx.Core.TurnedRecords.Count == 0, "turned: no longer listed once its belongings are dropped");
+        check(!fx.Core.TurnedRecords.Any(r => r.EntityId == turned.EntityId), "turned: no longer listed once its belongings are dropped");
         dropsBefore = fx.Drops.Count;
         turned.OnEntityDespawn(new EntityDespawnData { Reason = EnumDespawnReason.Removed });
         check(fx.Drops.Count == dropsBefore, "turned: a second despawn drops nothing more");
