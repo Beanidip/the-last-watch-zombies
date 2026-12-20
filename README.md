@@ -100,7 +100,7 @@ Output: `dist/thelastwatchzombies_2.0.10.zip`. Details are in
 | `src/` | All C# (26 files; namespace `SeventhNightZombies`) |
 | `assets/seventhnightzombies/` | Entities, shapes, textures, sounds, recipes, lang, ground-storage patch |
 | `assets/seventhnight/` | Legacy entity and item codes for pre-merge worlds |
-| `tests/` | Regression console program (2,760 assertions) |
+| `tests/` | Regression console program (2,776 assertions) |
 | `tools/ConfigDump/` | Regenerates configuration defaults from source |
 | `scripts/` | VS reference fetcher, asset validator, config generators (`refresh-config-files.sh`) |
 | `validation/` | Author's historical build, test and server logs, and the throwaway QA mod source |
@@ -126,7 +126,7 @@ Output: `dist/thelastwatchzombies_2.0.10.zip`. Details are in
 
 ## Status
 
-The source compiles cleanly against 1.22.7 and all 2,760 regression assertions
+The source compiles cleanly against 1.22.7 and all 2,776 regression assertions
 pass locally. A live multiplayer acceptance test has **not**
 been performed yet; see [`docs/KNOWN_ISSUES.md`](docs/KNOWN_ISSUES.md) before
 running a public event.

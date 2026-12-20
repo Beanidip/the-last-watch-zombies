@@ -45,8 +45,23 @@ the version they were made against and do not change the packaged gameplay.
   3 s and drops nothing.
 - New entity `seventhnightzombies:survivorzombie`. No existing codes, save keys
   or JSON field names changed.
-- Regression: `tests/SurvivorRegression.cs` and the rewritten
-  `tests/TurnedPlayerRegression.cs` (2,760 assertions in total).
+### Fixed (whole-mod code review)
+- A horde running when the server restarts now resumes with its remaining
+  time (save key `seventhnight-horde-remaining`) instead of ending silently
+  (issue #1).
+- The scheduled horde starts any time from its lead time until midnight of the
+  horde day; a 0-minute lead, a sleep over the 5-minute window, or the first
+  player joining later that evening no longer skips the night (issue #6).
+- `/zombieween` no longer loses the second cure dose when a player has room
+  for only one (issue #2).
+- Death Alphas no longer spawn inside land claims (with `ProtectClaims`) or
+  Safe-pinned zones.
+- A zone pin set to `spawns 0` no longer reverts to 1× after a restart.
+- The dormant survivor journal is only used when it belongs to the loaded save,
+  so restoring a world backup cannot delete or duplicate belongings.
+- Regression: `tests/SurvivorRegression.cs`, the rewritten
+  `tests/TurnedPlayerRegression.cs` and `tests/ReviewFixRegression.cs`
+  (2,776 assertions in total).
   **Not yet tested on a dedicated server.** Single-player check of the
   survivor look and drops by the owner (2.0.9-based build): OK.
 

@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.Globalization;
 using System.Text.RegularExpressions;
 namespace SeventhNightZombies;
@@ -13,8 +14,10 @@ public sealed class ZonePinRecord
     public int Dimension, ZoneX, ZoneZ;
     public ZonePinType Type;
     public int Radius;
-    public double Strength = 1;
-    public double SpawnMultiplier = 1;
+    // The zone save omits default values; [DefaultValue] must match the
+    // initializer or a saved 0 would be omitted and reload as 1.
+    [DefaultValue(1.0)] public double Strength = 1;
+    [DefaultValue(1.0)] public double SpawnMultiplier = 1;
     public double AlphaChance;
     public bool BlockMigration;
     public int EpicenterSunsetFeed;

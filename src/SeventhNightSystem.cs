@@ -94,11 +94,48 @@ public partial class SeventhNightSystem : ModSystem
             Server.Event.RegisterCallback(_ => Server.Server.ShutDown(), 1);
             throw;
         }
+        // Optional: a horde that cannot be resumed is only a missed event.
+        try { RestoreHorde(); }
+        catch (Exception ex) { Server.Logger.Error("The Last Watch Zombies: could not resume the running horde: " + ex.Message); }
     }
+    // A running horde is timed in World.ElapsedMilliseconds, which restarts at 0
+    // with the server. Its remaining time is saved so a restart mid-horde
+    // resumes it (the night is already marked done, so it would never restart).
+    const string HordeRemainingKey = "seventhnight-horde-remaining";
+    internal static byte[] EncodeHordeRemaining(long remainingMs, long nextWaveMs)
+    {
+        var bytes = new byte[16];
+        BitConverter.GetBytes(Math.Max(0, remainingMs)).CopyTo(bytes, 0);
+        BitConverter.GetBytes(Math.Max(0, nextWaveMs)).CopyTo(bytes, 8);
+        return bytes;
+    }
+    void SaveHordeRemaining()
+    {
+        long now = Server.World.ElapsedMilliseconds;
+        Server.WorldManager.SaveGame.StoreData(HordeRemainingKey,
+            Horde ? EncodeHordeRemaining(hordeUntilMs - now, nextHordeWaveMs - now) : Array.Empty<byte>());
+    }
+    void RestoreHorde()
+    {
+        var data = Server.WorldManager.SaveGame.GetData(HordeRemainingKey);
+        if (data?.Length != 16) return;
+        long remaining = BitConverter.ToInt64(data, 0), wave = BitConverter.ToInt64(data, 8);
+        long max = (long)(Settings.HordeDurationSeconds * 1000);
+        if (remaining <= 0) return;
+        long now = Server.World.ElapsedMilliseconds;
+        hordeUntilMs = now + Math.Min(remaining, max);
+        nextHordeWaveMs = now + Math.Clamp(wave, 0, (long)(Settings.HordeWaveIntervalSeconds * 1000));
+        lastHorde = true;
+        Server.Logger.Notification("The Last Watch Zombies: resumed the horde that was running at shutdown ({0:0} s left).",
+            (hordeUntilMs - now) / 1000.0);
+    }
+
     void SavePopulation()
     {
         if (!populationLoaded) return;
         SaveStakeTimers();
+        try { SaveHordeRemaining(); }
+        catch (Exception ex) { Server.Logger.Error("The Last Watch Zombies: saving the running horde failed: " + ex.Message); }
         Population.Save();
         // Informational list; never let it block the population save above.
         try { SaveTurned(); }
@@ -879,6 +916,13 @@ public partial class SeventhNightSystem : ModSystem
     void Tell(EntityPlayer p, string message) => (p.Player as IServerPlayer)?.SendMessage(0, message, EnumChatType.Notification);
     // The seventh night's ordinal is stable throughout the afternoon;
     // Rules.IsHorde() only turns true at night and is too late for this event.
+    // From the lead time until midnight of the horde day (the night number
+    // changes at midnight). Before 2.7 the tick only started inside
+    // [lead, start hour): a 0-minute lead, or a sleep/time jump over that
+    // short window, skipped the whole horde night.
+    internal static bool InHordeStartWindow(double hour, Config c) =>
+        hour >= Math.Max(0, c.HordeStartHour - Math.Clamp(c.HordeMinutesBeforeStartHour, 0, 120) / 60.0) && hour < 24;
+
     public bool TryStartScheduledHordeBeforeMigration(bool atMigrationRoll)
     {
         if (Server == null || SpawnsPaused || Horde) return false;
@@ -888,11 +932,7 @@ public partial class SeventhNightSystem : ModSystem
         if (night <= 0 || night % frequency != 0 || night == lastNaturalHordeNight) return false;
         double calendar = Server.World.Calendar.TotalDays;
         double hour = (calendar - Math.Floor(calendar)) * 24;
-        double leadHour = Math.Max(0, Settings.HordeStartHour -
-            Math.Clamp(Settings.HordeMinutesBeforeStartHour, 0, 120) / 60.0);
-        // Outside the just-before-sunset window, only the roll's fallback
-        // can start an event (e.g. after a /time jump over the sunset).
-        if (hour < leadHour || (!atMigrationRoll && hour >= Settings.HordeStartHour)) return false;
+        if (!InHordeStartWindow(hour, Settings)) return false;
         if (!Server.World.AllOnlinePlayers.Any(p => p.Entity != null &&
             IsTarget(p.Entity) && p.Entity.Pos.Dimension == 0)) return false;
         lastNaturalHordeNight = night;
@@ -1510,6 +1550,10 @@ public partial class SeventhNightSystem : ModSystem
                 if (world.BlockAccessor.GetChunkAtBlockPos(feet) == null ||
                     !IsClearSpawnSpace(feet) || !IsClearSpawnSpace(feet.UpCopy())) continue;
                 if (!world.BlockAccessor.GetBlock(feet.DownCopy()).SideSolid[BlockFacing.UP.Index]) continue;
+                // Same placement protection as ambient and special spawns:
+                // never inside a land claim or a Safe-pinned zone.
+                if (Settings.ProtectClaims && (world.Claims.Get(feet)?.Length ?? 0) > 0) continue;
+                if (WorldDirector is LastWatchZones pinned && pinned.PinEffect(WatchZone.FromBlock(x, z, dimension)).IsSafe) continue;
                 // Death-created Alphas are automatic spawns too. Respect the
                 // same configured inclusive light limit used by ordinary zombies.
                 if (!Rules.IsSpawnLightSafe(world.BlockAccessor.GetLightLevel(feet,

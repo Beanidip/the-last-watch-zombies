@@ -65,7 +65,7 @@ public sealed class WatchZoneState
 public sealed class LastWatchSave
 {
     public int Version = 10;
-    public long LastDailyRoll = -1;
+    [System.ComponentModel.DefaultValue(-1L)] public long LastDailyRoll = -1;
     public List<WatchZoneState> Zones = new();
     // Recorded generated/loaded map columns, compressed to unique 3x3-chunk zones.
     public List<WatchZone> ExploredZones = new();
@@ -200,14 +200,13 @@ public sealed class LastWatchZones : ModSystem, IZombieWorldDirector
                     {
                         if (player.Entity == null || player.InventoryManager == null) continue;
                         var stack = new ItemStack(cure, 2);
-                        if (!player.InventoryManager.TryGiveItemstack(stack))
+                        player.InventoryManager.TryGiveItemstack(stack);
+                        // TryGiveItemstack returns true after a PARTIAL give and leaves the
+                        // rest in the stack: never silently discard a dose (issue #2).
+                        if (stack.StackSize > 0)
                         {
-                            // Never silently discard a reward when all player slots are full.
-                            if (stack.StackSize > 0)
-                            {
-                                sapi.World.SpawnItemEntity(stack, player.Entity.Pos.XYZ.AddCopy(0, 0.5, 0));
-                                groundDrops++;
-                            }
+                            sapi.World.SpawnItemEntity(stack, player.Entity.Pos.XYZ.AddCopy(0, 0.5, 0));
+                            groundDrops++;
                         }
                         recipients++;
                     }

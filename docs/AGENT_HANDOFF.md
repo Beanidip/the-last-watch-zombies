@@ -18,9 +18,9 @@
 | Tag `v2.0.9` | **Not on GitHub yet.** The cloud agent session's proxy blocks tag pushes. Owner: run the command below once |
 | Last completed task | 2.7.0 survivor zombies: owner said the 2.6 turned player "doesn't work" and asked for the survivor zombie (built first on 2.0.9, owner tested it OK in single player) to replace it on top of 2.6.1, and that survivors must never be deleted on despawn, crash or restart: they may go dormant but must wake like other zombies. `TryTurn` now raises a `SurvivorZombie` (`src/SurvivorZombie.cs`, `src/SurvivorSpawning.cs`); idle/out-of-range despawn stores the whole survivor (`StoredSurvivor`, journal file + save key `lastwatch-dormant-survivors`), woken near players in the dormant wake window; generation numbers + tombstones remove stale chunk copies after a crash without drops. 2.6 TurnedZombie kept for old saves; `TurnedPlayers*` settings retired |
 | Build status | ✅ Release build 0 warnings / 0 errors (local Linux, 2.7.0) |
-| Test status | ✅ 2760/2760 regression assertions locally on 2.7.0 (rewritten `TurnedPlayerRegression.cs`: death flow, dormancy store/wake, restart, crash re-wake, stale-copy dedupe, tombstones, legacy turned zombies). ✅ Owner: survivor look and drops OK in single player (2.0.9-based build); the horde creature works in game. ❌ 2.7 dormancy/restart and 2.1–2.6 features not yet tested in a game client or dedicated server |
+| Test status | ✅ 2776/2776 regression assertions locally on 2.7.0 (rewritten `TurnedPlayerRegression.cs`: death flow, dormancy store/wake, restart, crash re-wake, stale-copy dedupe, tombstones, legacy turned zombies). ✅ Owner: survivor look and drops OK in single player (2.0.9-based build); the horde creature works in game. ❌ 2.7 dormancy/restart and 2.1–2.6 features not yet tested in a game client or dedicated server |
 | Open known issues | `docs/KNOWN_ISSUES.md`: #17–#26 fixed in 2.2.1; open: #1 smoke test, #2/#8 zombieween cure loss, #11 horde restart, #12-scale growth, #13 late-join horde, #27 remaining review findings (sneak flicker, attack LOS at open doors, knockback key, hard-coded item IDs, bonfire unload, worldgen stakes, …; pathfinding bursts fixed in 2.4) |
-| Immediate next steps | Owner playtest of survivor zombies (`docs/TESTING.md` §4M), zone pins, the horde creature and the 2.2.2 body; code review of the whole mod (owner asked 2026-12-20); remaining review items (#27); merge order `fix/2.0.10-stability` → `main` → 2.1 → … → 2.6 → 2.7 (**on hold** until the owner says so) |
+| Immediate next steps | Owner playtest of survivor zombies (`docs/TESTING.md` §4M), zone pins, the horde creature and the 2.2.2 body; remaining review items (#27); merge order `fix/2.0.10-stability` → `main` → 2.1 → … → 2.6 → 2.7 (**on hold** until the owner says so) |
 | Issue backlog | #1 build smoke test · #2 population tests · #3 migration tests + vacuous check · #4 spawning verification · #5 AI perf · #6 infection/cure feasibility · #7 siege/ghost strongholds · #8 zombieween cure loss/growth · #9 stress tests · #10 docs/config review · #11 horde restart · #12 unreachable bait · #13 late-join horde (design) |
 
 Create the tag (owner, from any clone):
@@ -118,6 +118,12 @@ python3 scripts/gen-config-doc.py config-dump > docs/CONFIGURATION.md
   tombstone. A corrupt survivor save throws in `LoadPopulation` like the pool.
 - Fixture: `Survivor(withGear)` builds the real inventory behaviour; the fake
   Api exposes `ClassRegistry`; spawned survivors enter `LoadedEntities`.
+- Whole-mod code review (owner asked), fixed with tests
+  (`tests/ReviewFixRegression.cs`): horde resumes after restart (KNOWN_ISSUES
+  #1), horde start window lead..midnight (#6), /zombieween partial give (#2),
+  death Alpha claim/Safe-pin checks, zone pin `spawns 0` lost on reload
+  (`[DefaultValue]` vs IgnoreAndPopulate; mutation-checked), survivor journal
+  per-save token (backup restore safety). Remaining review items: #27.
 - Not run in game or on a dedicated server (server start from an agent was
   blocked once before; not retried).
 

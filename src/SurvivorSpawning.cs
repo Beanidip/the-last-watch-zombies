@@ -51,6 +51,10 @@ public sealed class StoredSurvivor
 public sealed class StoredSurvivorSnapshot
 {
     public int Version = 1;
+    // Changes at every world save and is written to both copies. The journal is
+    // only trusted when it carries the token of the save actually loaded, so a
+    // restored backup (or a copied world) never uses another timeline's records.
+    public string SaveToken;
     public List<StoredSurvivor> Survivors = new();
 }
 
@@ -361,8 +365,17 @@ public partial class SeventhNightSystem
         }
     }
 
+    string survivorSaveToken;
     byte[] SurvivorSnapshotBytes() => Encoding.UTF8.GetBytes(JsonConvert.SerializeObject(
-        new StoredSurvivorSnapshot { Survivors = storedSurvivors.Values.OrderBy(s => s.StoredDay).ToList() }));
+        new StoredSurvivorSnapshot { SaveToken = survivorSaveToken, Survivors = storedSurvivors.Values.OrderBy(s => s.StoredDay).ToList() }));
+
+    // Journal if it belongs to the loaded save, else the save's own copy.
+    internal static StoredSurvivorSnapshot ChooseSurvivorSnapshot(StoredSurvivorSnapshot saved, StoredSurvivorSnapshot journal,
+        out bool journalIgnored)
+    {
+        journalIgnored = journal != null && journal.SaveToken != saved?.SaveToken;
+        return journal != null && !journalIgnored ? journal : saved;
+    }
 
     void WriteSurvivorJournal()
     {
@@ -394,11 +407,23 @@ public partial class SeventhNightSystem
     void LoadStoredSurvivors()
     {
         storedSurvivors.Clear();
+        survivorSaveToken = null;
+        // The save's copy must be readable (throws otherwise, like the dormant pool).
+        byte[] savedData = Server.WorldManager.SaveGame.GetData(SurvivorStorage.SaveKey);
+        var saved = savedData == null || savedData.Length == 0 ? null : ParseSurvivorSnapshot(savedData);
+        StoredSurvivorSnapshot journal = null;
         string path = SurvivorJournalPath;
-        byte[] data = path != null && File.Exists(path) ? File.ReadAllBytes(path)
-            : Server.WorldManager.SaveGame.GetData(SurvivorStorage.SaveKey);
-        if (data == null || data.Length == 0) return;
-        foreach (var s in ParseSurvivorSnapshot(data).Survivors)
+        try { if (path != null && File.Exists(path)) journal = ParseSurvivorSnapshot(File.ReadAllBytes(path)); }
+        catch (Exception ex)
+        {
+            Server.Logger.Warning("The Last Watch Zombies: the dormant survivor journal is unreadable; using the copy in the save ({0}).", ex.Message);
+        }
+        var snapshot = ChooseSurvivorSnapshot(saved, journal, out bool ignored);
+        if (ignored)
+            Server.Logger.Warning("The Last Watch Zombies: the dormant survivor journal belongs to another save of this world (restored backup or copied world); using the copy in the save.");
+        if (snapshot == null) return;
+        survivorSaveToken = snapshot.SaveToken;
+        foreach (var s in snapshot.Survivors)
             if (s != null && !string.IsNullOrEmpty(s.Id))
             {
                 // Woke before a crash: the record still holds the belongings, so it
@@ -424,6 +449,7 @@ public partial class SeventhNightSystem
             else if (record.Tombstone && today - record.StoredDay > SurvivorStorage.TombstoneDays)
                 storedSurvivors.Remove(record.Id);
         }
+        survivorSaveToken = Guid.NewGuid().ToString("N");
         Server.WorldManager.SaveGame.StoreData(SurvivorStorage.SaveKey, SurvivorSnapshotBytes());
         WriteSurvivorJournal();
     }
