@@ -149,6 +149,28 @@ expected = sorted([tuple(sorted(["game:poultice-*-horsetail", "game:rot", "game:
 if combos != expected or any(r.get("output", {}).get("code") != "seventhnightzombies:bitterpoultice" or not r.get("shapeless") for r in bitter):
     fail(f"bitterpoultice recipes should be shapeless horsetail poultice + rot + (charcoal | powder-sulfur), found {combos}")
 
+# 2.6 players who turn: the creature the C# code spawns by this exact code and
+# class, with a nametag, no vanilla "despawn" behaviour (it carries a player's
+# belongings and must never vanish), a creative item and its texts.
+turned = parsed.get(ROOT / "assets/seventhnightzombies/entities/turnedplayer.json", {})
+if turned.get("code") != "turnedplayer" or turned.get("class") != "SeventhNightTurnedZombie":
+    fail("turnedplayer.json must be code turnedplayer, class SeventhNightTurnedZombie")
+for side in ("client", "server"):
+    codes = [b.get("code") for b in (turned.get(side) or {}).get("behaviors", [])]
+    if "nametag" not in codes:
+        fail(f"turnedplayer {side} behaviors need nametag (the player's name above it)")
+    if "despawn" in codes:
+        fail(f"turnedplayer {side} must not have a despawn behaviour (it would delete a player's belongings)")
+for key in ("entity-turnedplayer", "entity-turnedplayer-named", "item-creature-turnedplayer", "prefixandcreature-turnedplayer"):
+    if key not in lang:
+        fail(f"lang/en.json lacks {key}")
+if "{0}" not in lang.get("entity-turnedplayer-named", ""):
+    fail("entity-turnedplayer-named must contain {0} for the player's name")
+creature = parsed.get(ROOT / "assets/seventhnightzombies/itemtypes/creature.json", {})
+states = ((creature.get("variantgroups") or [{}])[0]).get("states", [])
+if "turnedplayer" not in states:
+    fail("creature.json lacks the turnedplayer creative spawn item")
+
 if failures:
     print(f"{len(failures)} check(s) failed")
     sys.exit(1)

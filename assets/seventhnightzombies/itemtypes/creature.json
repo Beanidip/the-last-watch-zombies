@@ -12,7 +12,8 @@
         "hivezombie",
         "screamer",
         "bloater",
-        "horde"
+        "horde",
+        "turnedplayer"
       ]
     }
   ],
@@ -36,6 +37,9 @@
       "base": "seventhnightzombies:entity/bloater"
     },
     "*-horde": {
+      "base": "seventhnightzombies:entity/zombie"
+    },
+    "*-turnedplayer": {
       "base": "seventhnightzombies:entity/zombie"
     }
   },
@@ -80,6 +84,11 @@
       }
     },
     "*-horde": {
+      "zombie": {
+        "base": "seventhnightzombies:entity/zombie-normal"
+      }
+    },
+    "*-turnedplayer": {
       "zombie": {
         "base": "seventhnightzombies:entity/zombie-normal"
       }

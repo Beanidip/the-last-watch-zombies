@@ -57,6 +57,8 @@ The mod writes two JSON files under `VintagestoryData/ModConfig/`. Defaults belo
 | `InfectionPauseWhileOffline` | `true` |
 | `StabilizerExtensionDays` | `1.5` |
 | `StabilizerMaxUses` | `3` |
+| `TurnedPlayersEnabled` | `true` |
+| `TurnedPlayerTakesWornGear` | `true` |
 | `TreatedInfectionTickSeconds` | `20.0` |
 | `CurePsychedelicEnabled` | `true` |
 | `CorpseDelaySeconds` | `30.0` |

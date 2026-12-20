@@ -314,7 +314,7 @@ public sealed class ZombiePopulation : IZombiePopulation
     public void OnLoaded(Entity entity)
     {
         if (entity is not Zombie z) return;
-        if (z.IsDormant || z.WatchedAttributes.GetBool(DormantMarkerKey))
+        if (z.CanBeStored && (z.IsDormant || z.WatchedAttributes.GetBool(DormantMarkerKey)))
         {
             // Serialized remnant of a pooled entity; it must not add another count.
             corpses.Remove(z.EntityId);
@@ -333,7 +333,7 @@ public sealed class ZombiePopulation : IZombiePopulation
         // Expiry clears Alive before this callback. Only permanent natural
         // removal enters the pool. Unload persists the entity in its chunk;
         // counting it here would duplicate it when that chunk loads again.
-        if (reason == null || (reason.Reason != EnumDespawnReason.Expire &&
+        if (reason == null || !z.CanBeStored || (reason.Reason != EnumDespawnReason.Expire &&
             reason.Reason != EnumDespawnReason.OutOfRange) ||
             z.WatchedAttributes.HasAttribute(Zombie.CorpseAgeKey) ||
             z.IsDormant || z.WatchedAttributes.GetBool(DormantMarkerKey)) return;

@@ -275,3 +275,11 @@ bars on clients. Server-side wear is authoritative.
 `CompatibilityHooks.harmony` is static; in single-player the client and server
 mod instances share it. `Install` is guarded, but whichever side disposes first
 unpatches for both. Low impact (both sides normally dispose together).
+
+### 17. Turned players look like ordinary zombies (2.6)
+
+A turned player's zombie carries their belongings but does not show them: it
+uses the normal zombie body and texture with the player's name above it. Worn
+clothing and held items are not drawn on it. Its belongings are released by
+any removal except a chunk unload; if an admin deletes the chunk it stands in,
+the items drop into that chunk as it is deleted.

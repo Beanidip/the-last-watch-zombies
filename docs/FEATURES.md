@@ -99,6 +99,19 @@ Radius-based wake mode: **inert**.
 | Settles back into storage as its standing bodies; one corpse on death | — | Implemented 2.3 |
 | `/zombiespawn horde` | — | Implemented 2.3 (spawned on a real 1.22.7 server) |
 
+## Players who turn (2.6)
+
+| Mechanic | Default | Status |
+|---|---|---|
+| A Survival player killed by the infection rises as a zombie named after them, where they died | on (`TurnedPlayersEnabled`) | Implemented (unit-tested); not yet seen in game |
+| It carries their hotbar, backpacks with contents, crafting grid and cursor item | — | Implemented (unit-tested) |
+| …and their worn clothing and armour | on (`TurnedPlayerTakesWornGear`) | Implemented (unit-tested) |
+| Killing it (or any removal except a chunk unload) drops everything once | — | Implemented (unit-tested) |
+| Never expires, never stored, not removed by `/zombiepause`; belongings saved with its chunk | — | Implemented (unit-tested) |
+| Keep-inventory worlds: player keeps items, zombie still rises | — | Implemented (unit-tested) |
+| `/zombieturned` admin list of turned players | — | Implemented (unit-tested) |
+| The zombie wears the player's gear visibly | — | Not implemented: it looks like a normal zombie with the player's name above it |
+
 ## Infection and Mycobiotic treatment
 
 | Mechanic | Default | Status |

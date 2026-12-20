@@ -94,6 +94,10 @@ public partial class Zombie : EntityAgent
     // returns when it settles. A horde (2.3) counts its bodies still standing.
     public virtual int ActiveWeight => 1;
     public virtual int StoredCount => 1;
+    // False for a creature that must stay a real entity: a turned player (2.6)
+    // carries someone's belongings, so it never becomes a stored count, is
+    // never removed by /zombiepause and never expires when idle.
+    public virtual bool CanBeStored => true;
     // Combat hooks; the horde entity scales them with its bodies left.
     protected virtual float MeleeDamage() => C.AttackDamage * (IsAlpha ? C.AlphaAttackDamageMultiplier : 1f);
     protected virtual double MeleeReachSquared => 2.4;
@@ -423,7 +427,7 @@ public partial class Zombie : EntityAgent
                 Pos.Dimension, C.ZombieKeepActiveRadiusBlocks);
             nextPresenceCheckMs = now + (long)(C.ZombiePresenceCheckSeconds * 1000);
         }
-        if (AdvanceIdleTimer(dt, C.ZombieStayActiveNearPlayers && nearbySurvivalPlayer))
+        if (AdvanceIdleTimer(dt, C.ZombieStayActiveNearPlayers && nearbySurvivalPlayer) && CanBeStored)
         {
             StopNavigation();
             Die(EnumDespawnReason.Expire);

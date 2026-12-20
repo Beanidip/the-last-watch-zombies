@@ -82,6 +82,8 @@ public static class AdminConfiguration
         ["bloaterreinforcementdamage"] = nameof(Config.BloaterReinforcementDamage),
         ["stabilizerdays"] = nameof(Config.StabilizerExtensionDays),
         ["stabilizeruses"] = nameof(Config.StabilizerMaxUses),
+        ["turnedplayers"] = nameof(Config.TurnedPlayersEnabled),
+        ["turnedgear"] = nameof(Config.TurnedPlayerTakesWornGear),
         ["hordeentity"] = nameof(Config.HordeEntityEnabled),
         ["hordemembers"] = nameof(Config.HordeEntityMembers),
         ["hordehealth"] = nameof(Config.HordeEntityHealth),

@@ -9,18 +9,18 @@
 
 | Field | Value |
 |---|---|
-| Project version | **2.5.0** (unreleased) on `feature/2.5-zone-pins` (chain: `fix/2.0.10-stability` → `feature/2.1-counterplay-ecology` → `feature/2.2-weather-instability` → `fix/2.2.1-release-blockers` → `feature/2.2.2-zombie-model` → `feature/2.3-horde-entity` → `feature/2.4-performance` → this); `main` = 2.0.9 gameplay + docs/tooling |
+| Project version | **2.6.0** (unreleased) on `feature/2.6-turned-players` (chain: `fix/2.0.10-stability` → `feature/2.1-counterplay-ecology` → `feature/2.2-weather-instability` → `fix/2.2.1-release-blockers` → `feature/2.2.2-zombie-model` → `feature/2.3-horde-entity` → `feature/2.4-performance` → `feature/2.5-zone-pins` → this); `main` = 2.0.9 gameplay + docs/tooling |
 | Game target | Vintage Story 1.22.7, .NET 10 |
 | Repository | https://github.com/Beanidip/the-last-watch-zombies (visibility: **public** — owner confirmed public is fine) |
 | Primary branch | `main` |
-| Current development branch | `feature/2.5-zone-pins`. Use `feature/<topic>` or `fix/<issue#>-<slug>` branches for code changes |
+| Current development branch | `feature/2.6-turned-players`. Use `feature/<topic>` or `fix/<issue#>-<slug>` branches for code changes |
 | Pristine baseline | commit `b1f4675` on branch **`baseline/v2.0.9`** (never move/rebase it). Tree is byte-identical to `TheLastWatchZombies_Source_v2.0.9_Stable.zip` (SHA-256 `8c43186eb50a11f65ef7620f56a744259054bef74c7e51f985b5facc5b6ad062`). Parent `11b5b30` is the owner's GitHub "Initial commit" (LICENSE only) |
 | Tag `v2.0.9` | **Not on GitHub yet.** The cloud agent session's proxy blocks tag pushes. Owner: run the command below once |
-| Last completed task | 2.5: admin zone pins (`src/ZonePins.cs`, `/zombiepin`, save v10) with the owner's answers 1C (Safe blocks ambient, wakes and horde waves; death Alphas and Screamer summons still allowed), 2A (rift leak skips Safe; /zombieween and despawns still store), 3A (migration clipped per step), 4A (Epicenter feed on real sunset only); Rot Concentrate back to 24 Rot (owner: "rot 24"). Before that: 2.4 crash guards and smooth pathfinding |
+| Last completed task | 2.6: players who turn (`src/TurnedPlayers.cs`, entity `turnedplayer`, `/zombieturned`, save key `lastwatch-turned`): an infection death raises a named zombie carrying the player's belongings (taken in OnEntityDeath before vanilla's queued drop; no duplicates); killing it drops them. Before that: 2.5 zone pins and stakes, 2.4 crash guards |
 | Build status | ✅ Release build 0 warnings / 0 errors (local Linux + GitHub Actions) |
-| Test status | ✅ 2649/2649 regression assertions locally on 2.5.0 (+ZonePinRegression; mutation-checked Safe wake gate and migration clipping). Spawn-time Alpha promotion and the map overlay are not unit-tested (need a live server/client). ✅ Owner: the horde creature works in game. ❌ 2.1–2.2.1 features, restored special models and zone pins not yet tested in a game client |
+| Test status | ✅ 2705/2705 regression assertions locally on 2.6.0 (+TurnedPlayerRegression; mutation-checked bag-content skip, pause exemption, unload keep, duplicate-death guard). ✅ Owner: the horde creature works in game. ❌ 2.1–2.2.1 features, restored special models, zone pins and turned players not yet tested in a game client |
 | Open known issues | `docs/KNOWN_ISSUES.md`: #17–#26 fixed in 2.2.1; open: #1 smoke test, #2/#8 zombieween cure loss, #11 horde restart, #12-scale growth, #13 late-join horde, #27 remaining review findings (sneak flicker, attack LOS at open doors, knockback key, hard-coded item IDs, bonfire unload, worldgen stakes, …; pathfinding bursts fixed in 2.4) |
-| Immediate next steps | Owner playtest of the horde creature (`docs/PLAYTEST_1_NEW_CHANGES.md` §4C) and the 2.2.2 body (§4B); Rot Concentrate settled at 24 (owner); zone pins built in 2.5 (playtest §4D); horde colours: owner declined mixed special-type bodies for now; remaining review items (#27); merge order `fix/2.0.10-stability` → `main` → 2.1 → 2.2 → 2.2.1 → 2.2.2 → 2.3 (**on hold** until the owner says so) |
+| Immediate next steps | Owner playtest of turned players (`docs/PLAYTEST_1_NEW_CHANGES.md` §4E), zone pins (§4D), the horde creature (§4C) and the 2.2.2 body (§4B); remaining review items (#27); merge order `fix/2.0.10-stability` → `main` → 2.1 → 2.2 → 2.2.1 → 2.2.2 → 2.3 → 2.4 → 2.5 → 2.6 (**on hold** until the owner says so) |
 | Issue backlog | #1 build smoke test · #2 population tests · #3 migration tests + vacuous check · #4 spawning verification · #5 AI perf · #6 infection/cure feasibility · #7 siege/ghost strongholds · #8 zombieween cure loss/growth · #9 stress tests · #10 docs/config review · #11 horde restart · #12 unreachable bait · #13 late-join horde (design) |
 
 Create the tag (owner, from any clone):
@@ -94,6 +94,29 @@ python3 scripts/gen-config-doc.py config-dump > docs/CONFIGURATION.md
 ```
 
 ## Dev log (newest first)
+
+### 2026-12-20 — players who turn (`feature/2.6-turned-players`, 2.6.0)
+- Owner request: "A player who dies of infection rises as a zombie with their
+  name, gear and inventory... Friends have to hunt it down to get the gear back."
+- Engine research (1.22.7 decompiled): `Entity.Die` sets Alive=false, fires
+  `TriggerEntityDeath`, then runs behaviours; `EntityBehaviorPlayerInventory`
+  only *enqueues* `InventoryManager.OnDeath()` (drops), skipped when the server
+  attribute `keepContents` is set (death punishment "keep"). Backpack drops are
+  the bag stacks only (contents inside). Worn gear (`InventoryGear`) is kept by
+  vanilla. Lethal damage calls `Die` synchronously inside `ReceiveDamage`.
+  `ServerChunk` unload despawns with `Unload`; chunk deletion uses `Death`
+  through `DespawnEntity`; `/entity remove` uses `Die(Removed)`.
+- Built: `TurnedZombie` (never stored/expired/paused away; belongings in
+  server-only Attributes; drop once on any non-Unload despawn), capture in
+  `OnPlayerEntityDeath` (registered on `OnEntityDeath` via SafeCall), infection
+  damage wrapped in `InfectionBlow`, no death Alpha for turned deaths, respawn
+  message, `/zombieturned` list, settings `turnedplayers`/`turnedgear`.
+- Decisions made without asking (reported to owner): worn gear taken by
+  default; keep-inventory worlds keep items but the zombie still rises; 30 HP;
+  normal zombie look with a nametag (gear not drawn); other deaths while
+  infected do not turn.
+- Checks: build 0 warnings, 2705 assertions, validate-assets, config/appendix
+  drift clean; four mutations caught.
 
 ### 2026-12-19 — stakes face the player (`feature/2.5-zone-pins`)
 - Owner: stakes only faced one way. Vanilla `palisadestakes` has `side` variants but no orientation behaviour; added `patches/palisadestakes-orientable.json` (HorizontalOrientable, dropBlockFace west) plus an asset check. Real-server load: "16 patches ... successfully applied 16 ... no errors". Not tried in a game client.

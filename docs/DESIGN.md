@@ -818,6 +818,36 @@ Alpha 12–16 blocks from the death site (16 fixed offsets, ±3 heights): clear
 2-block space, solid ground, light ≤ limit, no player within 12 blocks. If no
 spot → one dormant Alpha at that chunk. Never touches the dying player.
 
+### 4.12a Players who turn (2.6)
+
+A Survival player killed by the infection's **own** damage (the fatal
+deadline's lethal blow or the infection's damage-over-time; both go through
+`InfectionBlow`, which marks the entity while `ReceiveDamage` runs, and the
+engine calls `Die` synchronously inside it) rises as a `turnedplayer` zombie
+(`TurnedZombie : Zombie`) where they died, facing the same way, named after
+them (vanilla `nametag` behaviour). Other deaths while infected do not turn.
+
+- **Belongings:** taken in the server `OnEntityDeath` event, which
+  `Entity.Die` fires *before* behaviours run; the player inventory behaviour
+  only enqueues its drop, so it later finds empty slots (no duplicates).
+  Inventories: `hotbar`, `backpack` (bag slots only; contents live in the bag
+  stacks), `craftinggrid`, `mouse`, and `character` (worn gear) when
+  `TurnedPlayerTakesWornGear`. A world with the keep-inventory death rule
+  (server attribute `keepContents`) keeps everything; the zombie still rises.
+- **Storage:** the stacks sit in the entity's server-only `Attributes`
+  (`lastwatch-turned-belongings`), saved with its chunk and never sent to
+  clients. `CanBeStored` is false: no idle expiry, no dormancy, not removed by
+  `/zombiepause`.
+- **Release:** any despawn except `Unload` (death, `/entity remove`, chunk
+  deletion, corpse dust) drops every stack once, with vanilla's death-drop
+  lifetime. Items whose id no longer resolves are skipped and logged.
+- **Death message and Alpha:** a turned death gets its own broadcast and no
+  death Alpha; on respawn the player is told to hunt their body down.
+- **Fallback:** if the zombie cannot be created, the stacks drop at the death
+  position.
+- **Admin list:** `/zombieturned`, saved as JSON under `lastwatch-turned`
+  (informational; unreadable → starts empty, items unaffected).
+
 ### 4.13 Zombieween (admin apocalypse event)
 
 `/zombieween`: target zones = saved zone states ∪ zones holding dormant counts ∪
@@ -1366,6 +1396,8 @@ clamps (expressions refer to other keys).
 | `StabilizerExtensionDays` | main | `1.5` | 0.25 – 7 | Bitter Poultice: in-game days each use pushes the infection day forward (extends the cure start window and the fatal deadline). Only before the cure is started; up to StabilizerMaxUses uses per infection. |
 | `StabilizerMaxUses` | main | `3` | 1 – 10 | Bitter Poultice: uses allowed per infection (each needs StabilizerMinIntervalHours since the last). 1–10. |
 | `StabilizerMinIntervalHours` | advanced | `24.0` | 0 – 168 | Bitter Poultice: in-game hours required between uses on the same infection. 0–168. |
+| `TurnedPlayersEnabled` | main | `true` | on/off | Players who turn: a player killed by the infection itself rises as a zombie named after them, carrying their belongings. Killing it drops everything. Respects the world's keep-inventory death rule. |
+| `TurnedPlayerTakesWornGear` | main | `true` | on/off | Players who turn: the zombie also takes the worn clothing and armour (vanilla normally keeps those on death). |
 | `StabilizerIntoxicationAmount` | advanced | `0.9` | 0 – 1 | Bitter Poultice: vanilla intoxication added (sway, blur, slurred chat), clamped to 1.0; vanilla decays it. |
 | `TreatedInfectionTickSeconds` | main | `20.0` | InfectionTickSeconds – 180 | Poison tick interval after the first dose (≥ InfectionTickSeconds). |
 | `CurePsychedelicEnabled` | main | `true` | on/off | Visual 'psychedelic' strength 0.4→2.0 across the course of doses. |
@@ -1478,7 +1510,7 @@ clamps (expressions refer to other keys).
 
 ## Appendix B — `/zombieconfig` short names
 
-`grabberchance`→`GrabberSpawnChance`, `hivechance`→`HiveSpawnChance`, `screamerchance`→`ScreamerSpawnChance`, `bloaterchance`→`BloaterSpawnChance`, `leapcooldown`→`GrabberLeapCooldownSeconds`, `beecooldown`→`HiveBeeCooldownSeconds`, `diagnostics`→`PerformanceDiagnostics`, `ambientlimit`→`ZombiePopDailyAddLimit`, `dormantpopulationcap`→`DormantPopulationCap`, `despawndelay`→`ZombieIdleDespawnSeconds`, `npcinterest`→`NpcTraderInterestSeconds`, `nightonly`→`AmbientSpawnRequiresNight`, `strictnightonly`→`ZombieSpawnNightOnly`, `hordeonly`→`ZombieSpawnHordeNightOnly`, `activecap`→`MaxActiveZombies`, `blockbreaking`→`BlockBreakingEnabled`, `blockbreakinterval`→`BlockBreakIntervalSeconds`, `blockbreakchance`→`BlockBreakChance`, `nonhordereinforcementdamage`→`NonHordeBlockReinforcementDamage`, `hordereinforcementdamage`→`HordeBlockReinforcementDamage`, `protectreinforced`→`ProtectReinforcedBlocks`, `spawnchance`→`AmbientSpawnChancePerSecond`, `spawnlight`→`SpawnMaxLightLevel`, `spawnmindistance`→`SpawnMinDistance`, `spawnmaxdistance`→`SpawnMaxDistance`, `hordedays`→`HordeEveryDays`, `hordeduration`→`HordeDurationSeconds`, `hordewaveinterval`→`HordeWaveIntervalSeconds`, `hordewavemin`→`HordeWaveMinZombiesPerPlayer`, `hordewavemax`→`HordeWaveMaxZombiesPerPlayer`, `routebudget`→`AiRouteRequestsPerSecond`, `scanbudget`→`AiPreyScansPerSecond`, `scaninterval`→`AiPreyScanIntervalSeconds`, `lastseen`→`ZombieLostTargetPursuitSeconds`, `keepaliverange`→`ZombieKeepActiveRadiusBlocks`, `stayactive`→`ZombieStayActiveNearPlayers`, `wakebatch`→`DormantWakeBatchSize`, `wakeinterval`→`DormantWakeIntervalSeconds`, `wakeglobalbatch`→`DormantMaxTotalWakesPerPass`, `dormantreactivation`→`DormantReactivationPerZonePerDay`, `migrationhour`→`ZoneMigrationHour`, `migrationchance`→`ZoneBaseDailyMigrationChance`, `migrationmaxchance`→`ZoneMaxDailyMigrationChance`, `strongholdbonus`→`ZoneStrongholdBonus`, `playerbonus`→`ZonePlayerPresenceBonus`, `bonfirebonus`→`ZoneBonfireAttractionBonus`, `migrationannounce`→`ZoneMigrationChatAnnouncement`, `fatality`→`InfectionFatalEnabled`, `fataldays`→`InfectionFatalDays`, `curestartwindow`→`CureStartWindowDays`, `rustygears`→`CorpseRustyGears`, `protectclaims`→`ProtectClaims`, `normalhits`→`NormalHitsToInfect`, `alphahits`→`AlphaHitsToInfect`, `curedoses`→`CureDosesRequired`, `doseinterval`→`CureDoseIntervalDays`, `attackdamage`→`AttackDamage`, `detectionrange`→`DetectionRange`, `hordeblockbreakchance`→`HordeBlockBreakChance`, `deathalpha`→`SpawnAlphaOnPlayerDeath`, `infectionpauseoffline`→`InfectionPauseWhileOffline`, `hordeignoresunlight`→`HordeSpawnIgnoreSunLight`, `dormantfirst`→`DormantWakeBeforeAmbient`, `bloaterreinforcementdamage`→`BloaterReinforcementDamage`, `stabilizerdays`→`StabilizerExtensionDays`, `stabilizeruses`→`StabilizerMaxUses`, `hordeentity`→`HordeEntityEnabled`, `hordemembers`→`HordeEntityMembers`, `hordehealth`→`HordeEntityHealth`, `hordethreshold`→`HordeEntityDormantThreshold`, `hordemaxactive`→`HordeEntityMaxActive`, `raindetection`→`RainDetectionRangeMultiplier`, `stormdetection`→`TemporalStormDetectionBonus`, `stormwakesdormant`→`TemporalStormWakesDormantAnytime`, `unstablevariantmult`→`UnstableZoneMaxVariantMultiplier`, `riftleak`→`UnstableZoneRiftLeakEnabled`
+`grabberchance`→`GrabberSpawnChance`, `hivechance`→`HiveSpawnChance`, `screamerchance`→`ScreamerSpawnChance`, `bloaterchance`→`BloaterSpawnChance`, `leapcooldown`→`GrabberLeapCooldownSeconds`, `beecooldown`→`HiveBeeCooldownSeconds`, `diagnostics`→`PerformanceDiagnostics`, `ambientlimit`→`ZombiePopDailyAddLimit`, `dormantpopulationcap`→`DormantPopulationCap`, `despawndelay`→`ZombieIdleDespawnSeconds`, `npcinterest`→`NpcTraderInterestSeconds`, `nightonly`→`AmbientSpawnRequiresNight`, `strictnightonly`→`ZombieSpawnNightOnly`, `hordeonly`→`ZombieSpawnHordeNightOnly`, `activecap`→`MaxActiveZombies`, `blockbreaking`→`BlockBreakingEnabled`, `blockbreakinterval`→`BlockBreakIntervalSeconds`, `blockbreakchance`→`BlockBreakChance`, `nonhordereinforcementdamage`→`NonHordeBlockReinforcementDamage`, `hordereinforcementdamage`→`HordeBlockReinforcementDamage`, `protectreinforced`→`ProtectReinforcedBlocks`, `spawnchance`→`AmbientSpawnChancePerSecond`, `spawnlight`→`SpawnMaxLightLevel`, `spawnmindistance`→`SpawnMinDistance`, `spawnmaxdistance`→`SpawnMaxDistance`, `hordedays`→`HordeEveryDays`, `hordeduration`→`HordeDurationSeconds`, `hordewaveinterval`→`HordeWaveIntervalSeconds`, `hordewavemin`→`HordeWaveMinZombiesPerPlayer`, `hordewavemax`→`HordeWaveMaxZombiesPerPlayer`, `routebudget`→`AiRouteRequestsPerSecond`, `scanbudget`→`AiPreyScansPerSecond`, `scaninterval`→`AiPreyScanIntervalSeconds`, `lastseen`→`ZombieLostTargetPursuitSeconds`, `keepaliverange`→`ZombieKeepActiveRadiusBlocks`, `stayactive`→`ZombieStayActiveNearPlayers`, `wakebatch`→`DormantWakeBatchSize`, `wakeinterval`→`DormantWakeIntervalSeconds`, `wakeglobalbatch`→`DormantMaxTotalWakesPerPass`, `dormantreactivation`→`DormantReactivationPerZonePerDay`, `migrationhour`→`ZoneMigrationHour`, `migrationchance`→`ZoneBaseDailyMigrationChance`, `migrationmaxchance`→`ZoneMaxDailyMigrationChance`, `strongholdbonus`→`ZoneStrongholdBonus`, `playerbonus`→`ZonePlayerPresenceBonus`, `bonfirebonus`→`ZoneBonfireAttractionBonus`, `migrationannounce`→`ZoneMigrationChatAnnouncement`, `fatality`→`InfectionFatalEnabled`, `fataldays`→`InfectionFatalDays`, `curestartwindow`→`CureStartWindowDays`, `rustygears`→`CorpseRustyGears`, `protectclaims`→`ProtectClaims`, `normalhits`→`NormalHitsToInfect`, `alphahits`→`AlphaHitsToInfect`, `curedoses`→`CureDosesRequired`, `doseinterval`→`CureDoseIntervalDays`, `attackdamage`→`AttackDamage`, `detectionrange`→`DetectionRange`, `hordeblockbreakchance`→`HordeBlockBreakChance`, `deathalpha`→`SpawnAlphaOnPlayerDeath`, `infectionpauseoffline`→`InfectionPauseWhileOffline`, `hordeignoresunlight`→`HordeSpawnIgnoreSunLight`, `dormantfirst`→`DormantWakeBeforeAmbient`, `bloaterreinforcementdamage`→`BloaterReinforcementDamage`, `stabilizerdays`→`StabilizerExtensionDays`, `stabilizeruses`→`StabilizerMaxUses`, `turnedplayers`→`TurnedPlayersEnabled`, `turnedgear`→`TurnedPlayerTakesWornGear`, `hordeentity`→`HordeEntityEnabled`, `hordemembers`→`HordeEntityMembers`, `hordehealth`→`HordeEntityHealth`, `hordethreshold`→`HordeEntityDormantThreshold`, `hordemaxactive`→`HordeEntityMaxActive`, `raindetection`→`RainDetectionRangeMultiplier`, `stormdetection`→`TemporalStormDetectionBonus`, `stormwakesdormant`→`TemporalStormWakesDormantAnytime`, `unstablevariantmult`→`UnstableZoneMaxVariantMultiplier`, `riftleak`→`UnstableZoneRiftLeakEnabled`
 
 ## Appendix C — Block and item definitions
 
@@ -1526,7 +1558,7 @@ Transform (GUI/hand/ground) entries omitted.
 
 **`seventhnightzombies/itemtypes/creature.json`**
 ```json
-{"code": "creature", "class": "ItemCreature", "maxstacksize": 64, "variantgroups": [{"code": "type", "states": ["zombie", "alphazombie", "grabber", "hivezombie", "screamer", "bloater", "horde"]}], "shapeByType": {"*-zombie": {"base": "seventhnightzombies:entity/zombie"}, "*-alphazombie": {"base": "seventhnightzombies:entity/zombie"}, "*-grabber": {"base": "seventhnightzombies:entity/grabber"}, "*-hivezombie": {"base": "seventhnightzombies:entity/hivezombie"}, "*-screamer": {"base": "seventhnightzombies:entity/screamer"}, "*-bloater": {"base": "seventhnightzombies:entity/bloater"}, "*-horde": {"base": "seventhnightzombies:entity/zombie"}}, "texturesByType": {"*-zombie": {"zombie": {"base": "seventhnightzombies:entity/zombie-normal"}}, "*-alphazombie": {"zombie": {"base": "seventhnightzombies:entity/zombie-alpha"}}, "*-grabber": {"zombie": {"base": "seventhnightzombies:entity/zombie-grabber"}}, "*-hivezombie": {"zombie": {"base": "seventhnightzombies:entity/zombie-hive"}, "skep-floor": {"base": "game:block/reed/beehive/floor"}, "skep-hive": {"base": "game:block/reed/beehive/hive-reed"}, "skep-wild": {"base": "game:block/reed/beehive/wild"}}, "*-screamer": {"zombie": {"base": "seventhnightzombies:entity/zombie-screamer"}}, "*-bloater": {"zombie": {"base": "seventhnightzombies:entity/zombie-bloater"}}, "*-horde": {"zombie": {"base": "seventhnightzombies:entity/zombie-normal"}}}, "creativeinventory": {"general": ["*"], "creatures": ["*"]}, "materialDensity": 600}
+{"code": "creature", "class": "ItemCreature", "maxstacksize": 64, "variantgroups": [{"code": "type", "states": ["zombie", "alphazombie", "grabber", "hivezombie", "screamer", "bloater", "horde", "turnedplayer"]}], "shapeByType": {"*-zombie": {"base": "seventhnightzombies:entity/zombie"}, "*-alphazombie": {"base": "seventhnightzombies:entity/zombie"}, "*-grabber": {"base": "seventhnightzombies:entity/grabber"}, "*-hivezombie": {"base": "seventhnightzombies:entity/hivezombie"}, "*-screamer": {"base": "seventhnightzombies:entity/screamer"}, "*-bloater": {"base": "seventhnightzombies:entity/bloater"}, "*-horde": {"base": "seventhnightzombies:entity/zombie"}, "*-turnedplayer": {"base": "seventhnightzombies:entity/zombie"}}, "texturesByType": {"*-zombie": {"zombie": {"base": "seventhnightzombies:entity/zombie-normal"}}, "*-alphazombie": {"zombie": {"base": "seventhnightzombies:entity/zombie-alpha"}}, "*-grabber": {"zombie": {"base": "seventhnightzombies:entity/zombie-grabber"}}, "*-hivezombie": {"zombie": {"base": "seventhnightzombies:entity/zombie-hive"}, "skep-floor": {"base": "game:block/reed/beehive/floor"}, "skep-hive": {"base": "game:block/reed/beehive/hive-reed"}, "skep-wild": {"base": "game:block/reed/beehive/wild"}}, "*-screamer": {"zombie": {"base": "seventhnightzombies:entity/zombie-screamer"}}, "*-bloater": {"zombie": {"base": "seventhnightzombies:entity/zombie-bloater"}}, "*-horde": {"zombie": {"base": "seventhnightzombies:entity/zombie-normal"}}, "*-turnedplayer": {"zombie": {"base": "seventhnightzombies:entity/zombie-normal"}}}, "creativeinventory": {"general": ["*"], "creatures": ["*"]}, "materialDensity": 600}
 ```
 
 **`seventhnightzombies/itemtypes/mycobiotic.json`**
@@ -1567,6 +1599,8 @@ Transform (GUI/hand/ground) entries omitted.
 - `horde`: same as zombie except {"weight": 700, "collisionBoxSize": {"x": 1.2, "y": 1.85}, "selectionBoxSize": {"x": 2.8, "y": 2.4}, "attributes": {"knockbackResistance": 0.9, "isMechanical": true, "deathByMultiplier": 1.0}, "maxhealth": 200, "shape": "seventhnightzombies:entity/horde"}
 
 - `screamer`: same as zombie except {"maxhealth": 18, "shape": "seventhnightzombies:entity/screamer", "textures": {"zombie": "seventhnightzombies:entity/zombie-screamer"}}
+
+- `turnedplayer`: same as zombie except {"maxhealth": 30, "shape": "seventhnightzombies:entity/zombie"}
 
 **`seventhnightzombies/entities/zombiebees.json`**
 ```json
@@ -1675,6 +1709,10 @@ Transform (GUI/hand/ground) entries omitted.
  "entity-horde": "Zombie Horde",
  "item-creature-horde": "Spawn Zombie Horde",
  "prefixandcreature-horde": "a zombie horde",
+ "entity-turnedplayer": "Turned Survivor",
+ "entity-turnedplayer-named": "{0} (turned)",
+ "item-creature-turnedplayer": "Spawn Turned Survivor",
+ "prefixandcreature-turnedplayer": "a turned survivor",
  "prefixandcreature-zombiebees": "a swarm of zombie bees",
  "item-creature-zombiebees": "Zombie Bees",
  "trait-infected": "Zombie infection",
@@ -1714,7 +1752,7 @@ Ground-storage patch:
     "Beani"
   ],
   "description": "Unified zombie survival with zone spawning, dormant populations, migration, settlements, infection, and seventh-night hordes.",
-  "version": "2.5.0",
+  "version": "2.6.0",
   "side": "Universal",
   "requiredOnClient": true,
   "requiredOnServer": true,

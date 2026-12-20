@@ -145,6 +145,12 @@ public class Config
     // vanilla intoxication.
     public double StabilizerExtensionDays = 1.5;
     public int StabilizerMaxUses = 3;
+    // Players who turn (2.6): a player killed by the infection itself rises
+    // as a named zombie carrying their belongings (hotbar, backpacks and,
+    // with TurnedPlayerTakesWornGear, worn clothing and armour). Killing it
+    // drops everything. The world's "keep inventory on death" rule wins.
+    public bool TurnedPlayersEnabled = true;
+    public bool TurnedPlayerTakesWornGear = true;
     public double StabilizerMinIntervalHours = 24;
     public double StabilizerIntoxicationAmount = 0.9;
     // Taking the first valid dose doubles the time between poison ticks.

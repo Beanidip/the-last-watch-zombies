@@ -526,6 +526,40 @@ Back up the world first: once 2.5 saves, older versions refuse it.
 - [ ] Restart the server: `/zombiepin list` still shows every pin.
 - [ ] `/zombiepin remove home`: stored zombies there start waking again at night.
 
+## 4E. 2.6 players who turn
+
+Use a throwaway world. Quick infection: `/zombieconfig normalhits 1` and
+`/zombieconfig fataldays 1` (the shortest allowed), then let a zombie bite you
+once. Put a few marked items in your hotbar, a backpack with items
+inside it, and wear some clothing.
+
+- [ ] Let the infection kill you: `/time add 1.1 days` passes the deadline and
+  the next infection tick (within a few seconds) is fatal.
+  Chat says you have turned and walk with the dead. **No** items lie on the
+  ground where you died.
+- [ ] A zombie with your name above it stands where you died. No death Alpha
+  appears.
+- [ ] After respawning, chat tells you your body rose and must be hunted.
+- [ ] `/zombieturned` lists you, the number of item stacks and a `/tp` command.
+- [ ] Walk far away (or log out) so its chunk unloads, come back: it is still
+  there, still named, and `/zombieturned` still lists it.
+- [ ] Restart the server, come back: same.
+- [ ] Kill it: every item comes back, including the backpack **with its
+  contents** and your clothing. Nothing is doubled. `/zombieturned` no longer
+  lists it.
+- [ ] `/zombiepause`, then turn again: the zombie still appears and stays.
+  `/zombieunpause` afterwards.
+- [ ] Die infected some other way (fall damage, a zombie bite): normal death,
+  items drop as usual, no turned zombie.
+- [ ] `/zombieconfig turnedgear off`, turn again: you respawn still wearing your
+  clothing; the zombie carries only the rest.
+- [ ] `/zombieconfig turnedplayers off`: an infection death is an ordinary death.
+- [ ] Optional: a world with death punishment "keep inventory": you keep
+  everything, the zombie still rises but drops nothing.
+
+Reset afterwards: `/zombieconfig normalhits 4`, `/zombieconfig fataldays 7`,
+`/zombieconfig turnedplayers on`, `/zombieconfig turnedgear on`.
+
 ## 5. Save and upgrade checks
 
 - [ ] Copy a 2.0.9 or 2.0.10 world, note `/lastwatch` in a couple of zones and

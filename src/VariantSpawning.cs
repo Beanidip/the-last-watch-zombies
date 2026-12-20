@@ -51,7 +51,7 @@ public partial class SeventhNightSystem
     void OnNewZombie(Entity entity)
     {
         // Covers creative spawn items / other mods; loading existing saved zombies is separate.
-        if (SpawnsPaused && entity is Zombie z)
+        if (SpawnsPaused && entity is Zombie z && z.CanBeStored)
         {
             z.IsDormant = true;
             Server.Event.RegisterCallback(SafeCall.Tick(Server.Logger, "variants.despawn", _ => Server.World.DespawnEntity(z,

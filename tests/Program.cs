@@ -172,6 +172,7 @@ VariantRegression.RunCounterplay(Check);
 EcologyRegression.Run(Check);
 VariantRegression.RunWeather(Check);
 VariantRegression.RunHorde(Check);
+VariantRegression.RunTurned(Check);
 WeatherRegression.Run(Check);
 ReleaseBlockerRegression.Run(Check);
 ZombieModelRegression.Run(Check);

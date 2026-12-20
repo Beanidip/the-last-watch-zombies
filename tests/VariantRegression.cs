@@ -426,6 +426,8 @@ public static partial class VariantRegression
         public HashSet<(int,int,int)> Claimed=new();
         public int BrokenBlocks;
         public TestPlayer Player=new(){Alive=true};
+        public Dictionary<int,Item> Items=new();
+        public bool NoTurned;
         public EntityAgent Target=new(){Alive=true};
         long nextId=1000;
         public Fixture(bool cure=false)
@@ -442,7 +444,8 @@ public static partial class VariantRegression
             var claims=Fake.Make<ILandClaimAPI>((m,a)=>m.Name!="Get"?null:
                 a[0] is BlockPos cp && Claimed.Contains((cp.X,cp.Y,cp.Z))?new[]{new LandClaim()}:Array.Empty<LandClaim>());
             var save=Fake.Make<ISaveGame>((m,a)=>{
-                if(m.Name=="StoreData"){Saved[(string)a[0]]=(byte[])a[1];return null;}return null;
+                if(m.Name=="StoreData"){Saved[(string)a[0]]=(byte[])a[1];return null;}
+                if(m.Name=="GetData")return Saved.TryGetValue((string)a[0],out var bytes)?bytes:null;return null;
             });
             var manager=Fake.Make<IWorldManagerAPI>((m,a)=>m.Name=="get_SaveGame"?save:null);
             var events=Fake.Make<IServerEventAPI>((m,a)=>{
@@ -467,18 +470,20 @@ public static partial class VariantRegression
                     "get_ElapsedMilliseconds"=>Now,"get_BlockAccessor"=>blocks,"get_Claims"=>claims,
                     "get_Calendar"=>calendar,"get_Rand"=>random,"get_ClassRegistry"=>registry,"get_AllOnlinePlayers"=>new[]{player},
                     "PlayerByUid"=>(a[0] as string)=="test"?player:null,"get_LoadedEntities"=>loaded,"GetEntitiesAround"=>Array.Empty<Entity>(),
-                    "GetItem"=>new Item{Code=(AssetLocation)a[0]},
+                    "GetItem"=>a[0] is int id?(Items.TryGetValue(id,out var known)?known:null):new Item{Code=(AssetLocation)a[0]},
                     "GetEntityType"=>new EntityProperties{Code=(AssetLocation)a[0]},_=>null};
             });
+            var logger=Fake.Make<ILogger>((m,a)=>null);
             Api=Fake.Make<ICoreServerAPI>((m,a)=>m.Name switch {
-                "get_World"=>World,"get_WorldManager"=>manager,"get_Event"=>events,"get_Side"=>EnumAppSide.Server,_=>null});
+                "get_World"=>World,"get_WorldManager"=>manager,"get_Event"=>events,"get_Side"=>EnumAppSide.Server,
+                "get_Logger"=>logger,_=>null});
             Core=new SeventhNightSystem{Server=Api};typeof(SeventhNightSystem).GetProperty("Population")!.SetValue(Core,new ZombiePopulation(Core));
             Player.World=World;Player.WatchedAttributes.SetString("playerUID","test");Player.Pos.SetPos(1,65,0);
             Target.World=World;Kind(Target,"testnpc");Target.Pos.SetPos(5,65,0);
         }
         public Zombie Zombie(string code)
         {
-            Zombie z=code=="horde"?new HordeZombie():new Zombie();
+            Zombie z=code=="horde"?new HordeZombie():code=="turnedplayer"&&!NoTurned?new TurnedZombie():new Zombie();
             z.World=World;z.Api=Api;z.Alive=true;z.EntityId=nextId++;Kind(z,code);z.Pos.SetPos(0,65,0);
             typeof(Zombie).GetField("system",Hidden)!.SetValue(z,Core);
             typeof(Zombie).GetField("path",Hidden)!.SetValue(z,RuntimeHelpers.GetUninitializedObject(typeof(Traverser)));return z;

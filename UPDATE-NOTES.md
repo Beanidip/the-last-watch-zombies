@@ -1,3 +1,15 @@
+# 2.6.0 — players who turn (unreleased)
+- **If the infection kills you, you rise as a zombie.** It wears your name, stands
+  where you died and carries everything you had: hotbar, backpacks and, by
+  default, your worn clothes and armour. Kill it to get it all back. It never
+  wanders off into the unseen population or despawns, so it is there until
+  someone puts it down.
+- Dying any other way while infected (a bite, a fall) is a normal death.
+- Worlds set to keep inventory on death keep your things; your zombie still rises.
+- Admins: `/zombieturned` lists turned players and where they were last seen.
+  `/zombieconfig turnedplayers off` turns the feature off; `turnedgear off` leaves
+  worn clothing and armour with the player.
+
 # 2.5.0 — zone pins (unreleased)
 - **Zone pins for admins:** `/zombiepin add <name> safe|threat|epicenter [radius]`
   marks the area around you. Safe areas get no new zombies, wake-ups or horde

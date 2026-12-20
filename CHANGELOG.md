@@ -4,6 +4,34 @@ All notable changes to The Last Watch Zombies. Gameplay versions follow
 `modinfo.json`. Repository-only changes (docs, tooling, CI) are listed under
 the version they were made against and do not change the packaged gameplay.
 
+## [2.6.0] — unreleased (branch `feature/2.6-turned-players`)
+### Added
+- **Players who turn** (`src/TurnedPlayers.cs`, entity `turnedplayer`): a
+  Survival player killed by the infection's own damage (the fatal deadline or
+  the infection's damage-over-time) rises as a zombie named after them, where
+  they died, carrying their belongings. Killing it drops everything.
+  - Taken: hotbar, backpacks (with their contents), crafting grid and the
+    held cursor item, plus worn clothing and armour with
+    `TurnedPlayerTakesWornGear` (default on; vanilla keeps worn gear).
+  - Items are taken in `OnEntityDeath`, which the engine fires inside
+    `Entity.Die` before the player inventory behaviour queues its drop, so
+    vanilla finds the slots empty: nothing is duplicated. Worlds with the
+    "keep inventory" death rule keep everything; the zombie still rises.
+  - The zombie never expires, never becomes a stored count and is never
+    removed by `/zombiepause`. Its belongings are saved with its chunk. Any
+    removal other than a chunk unload (death, `/entity remove`, a deleted
+    chunk) drops them, once, with vanilla's death-drop lifetime.
+  - No death Alpha for a turned death; everyone is told the player turned,
+    and the player is told on respawn that their body must be hunted down.
+  - Other deaths while infected (bites, falls, bad food) do not turn.
+  - If no zombie can be created, the belongings drop where the player died.
+- `/zombieturned` (admin): who turned, what they carry, last known position.
+  Kept under the new save key `lastwatch-turned` (an informational list; a lost
+  list loses no items).
+- Settings `TurnedPlayersEnabled` (`/zombieconfig turnedplayers`) and
+  `TurnedPlayerTakesWornGear` (`turnedgear`), both main config, default on.
+- Creative item "Spawn Turned Survivor" (no name, carries nothing).
+
 ## [2.5.0] — unreleased (branch `feature/2.5-zone-pins`)
 ### Added
 - **Admin zone pins** (`/zombiepin add|set|remove|list`, `src/ZonePins.cs`):

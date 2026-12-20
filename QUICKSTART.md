@@ -79,6 +79,8 @@
 | `InfectionPauseWhileOffline` | `infectionpauseoffline` | on | Infection deadlines pause while the player is offline |
 | `StabilizerExtensionDays` | `stabilizerdays` | 1.5 | Extra in-game days each Bitter Poultice buys an untreated infection |
 | `StabilizerMaxUses` | `stabilizeruses` | 3 | Bitter Poultices allowed per infection (24 in-game hours apart) |
+| `TurnedPlayersEnabled` | `turnedplayers` | on | A player killed by the infection rises as a named zombie carrying their belongings |
+| `TurnedPlayerTakesWornGear` | `turnedgear` | on | That zombie also takes worn clothing and armour |
 | `NormalHitsToInfect` | `normalhits` | 4 | Bites from regular zombies (within 60 s) that infect |
 | `AlphaHitsToInfect` | `alphahits` | 2 | Bites from Alpha zombies that infect |
 | `CureDosesRequired` | `curedoses` | 6 | Mycobiotic Cure doses for a full cure |
@@ -115,6 +117,7 @@
 | `/zombiemap` | Toggle the zombie map overlay, then reopen the map (M) |
 | `/zombiecycle` | Run the sunset migration now |
 | `/zombiepin` | Zone pins: add <name> safe/threat/epicenter [radius], set, remove, list |
+| `/zombieturned` | Players who turned into zombies: what they carry and where they were last seen |
 | `/snseed, /snseedneighbor` | Add 10 stored zombies to your zone / the zone east of you |
 | `/zombieween` | Event: 5 stored zombies in every known zone, 2 cures per online player |
 | `/zombiediagnostics on\|off, /zombieperf` | Performance counters |

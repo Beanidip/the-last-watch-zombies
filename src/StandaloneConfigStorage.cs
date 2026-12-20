@@ -155,6 +155,8 @@ public static class StandaloneConfigStorage
         nameof(Config.InfectionPauseWhileOffline),
         nameof(Config.StabilizerExtensionDays),
         nameof(Config.StabilizerMaxUses),
+        nameof(Config.TurnedPlayersEnabled),
+        nameof(Config.TurnedPlayerTakesWornGear),
         nameof(Config.HordeEntityEnabled),
         nameof(Config.HordeEntityMembers),
         nameof(Config.HordeEntityHealth),

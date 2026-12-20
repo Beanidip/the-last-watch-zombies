@@ -84,7 +84,7 @@ public partial class SeventhNightSystem : ModSystem
     bool populationLoaded;
     void LoadPopulation()
     {
-        try { LoadStakeTimers(); Population.Load(); RebuildActiveZombieRegistry(); populationLoaded = true; }
+        try { LoadStakeTimers(); Population.Load(); LoadTurned(); RebuildActiveZombieRegistry(); populationLoaded = true; }
         catch
         {
             // Event callbacks can be caught and ignored by the engine. Explicitly
@@ -100,6 +100,9 @@ public partial class SeventhNightSystem : ModSystem
         if (!populationLoaded) return;
         SaveStakeTimers();
         Population.Save();
+        // Informational list; never let it block the population save above.
+        try { SaveTurned(); }
+        catch (Exception ex) { Server.Logger.Error("The Last Watch Zombies: saving the turned-player list failed: " + ex.Message); }
     }
 
     // O(1) active cap ledger. No per-second living-entity recount.
@@ -135,6 +138,7 @@ public partial class SeventhNightSystem : ModSystem
         if (entity is Zombie z && z.EntityId > 0 && z.Alive && !z.IsDormant)
             SetActiveWeight(z);
         Population.OnLoaded(entity);
+        TrackTurned(entity);
     }
     public void UntrackActiveZombie(Zombie zombie)
     {
@@ -281,6 +285,7 @@ public partial class SeventhNightSystem : ModSystem
     {
         api.RegisterEntity("SeventhNightZombie", typeof(Zombie));
         api.RegisterEntity("SeventhNightHorde", typeof(HordeZombie));
+        api.RegisterEntity("SeventhNightTurnedZombie", typeof(TurnedZombie));
         api.RegisterEntityBehaviorClass("lastwatchhordebodies", typeof(HordeBodiesBehavior));
         api.RegisterEntityBehaviorClass("lastwatchtemporaryswarm", typeof(TemporaryZombieSwarm));
         api.RegisterItemClass("SeventhNightInfectionCure", typeof(ItemInfectionCure));
@@ -341,6 +346,9 @@ public partial class SeventhNightSystem : ModSystem
         api.Event.OnEntitySpawn += e => SafeCall.Run(api.Logger, "core.entitySpawn", () => OnNewZombie(e));
         tickId = api.Event.RegisterGameTickListener(SafeCall.Tick(api.Logger, "core.tick", Tick), 1000);
         api.Event.PlayerDeath += (p, d) => SafeCall.Run(api.Logger, "core.playerDeath", () => OnDeath(p, d));
+        // Fires inside Entity.Die, before vanilla queues the player's item drop.
+        api.Event.OnEntityDeath += (e, d) => SafeCall.Run(api.Logger, "core.turnedPlayer", () => OnPlayerEntityDeath(e, d));
+        RegisterTurnedCommand(api);
         api.Event.PlayerDisconnect += p => SafeCall.Run(api.Logger, "core.playerDisconnect", () => OnDisconnect(p));
         api.Event.PlayerRespawn += p => SafeCall.Run(api.Logger, "core.playerRespawn", () => OnRespawn(p));
         // PlayerReady runs after the client has finished loading and selected its character.
@@ -691,7 +699,7 @@ public partial class SeventhNightSystem : ModSystem
         // without requiring the behaviour instance.
         float currentHealth = player.WatchedAttributes.GetTreeAttribute("health")?.GetFloat("currenthealth") ?? 0f;
         float lethalDamage = Math.Max(1000f, currentHealth + 100f);
-        player.ReceiveDamage(new DamageSource
+        InfectionBlow(player, new DamageSource
         {
             Source = EnumDamageSource.Internal,
             Type = EnumDamageType.Poison,
@@ -992,7 +1000,7 @@ public partial class SeventhNightSystem : ModSystem
                 float poison = Rules.PoisonDamage(Settings);
                 if (poison > 0)
                 {
-                    e.ReceiveDamage(new DamageSource { Source = EnumDamageSource.Internal, Type = EnumDamageType.Poison, IgnoreInvFrames = true }, poison);
+                    InfectionBlow(e, new DamageSource { Source = EnumDamageSource.Internal, Type = EnumDamageType.Poison, IgnoreInvFrames = true }, poison);
                 }
             }
         }
@@ -1442,9 +1450,12 @@ public partial class SeventhNightSystem : ModSystem
         bool infected = p.Entity.WatchedAttributes.HasAttribute(InfectionKey);
         bool eaten = source?.SourceEntity is Zombie;
         bool turned = infected && !eaten && source?.Type == EnumDamageType.Poison;
-        if (eaten || turned)
+        bool rose = turnedThisDeath.Contains(p.PlayerUID);
+        if (eaten || turned || rose)
         {
-            string text = $"{p.PlayerName} was {(eaten ? "eaten" : "turned")}.";
+            string text = rose
+                ? $"{p.PlayerName} has turned and walks with the dead, carrying everything they had."
+                : $"{p.PlayerName} was {(eaten ? "eaten" : "turned")}.";
             foreach (var recipient in Server.World.AllOnlinePlayers.OfType<IServerPlayer>())
                 recipient.SendMessage(0, text, EnumChatType.Notification);
         }
@@ -1452,7 +1463,8 @@ public partial class SeventhNightSystem : ModSystem
         // during death. The game must own the death camera and respawn entirely.
         // A UID-keyed record also prevents duplicate Alpha spawns if a mod or
         // engine edge case delivers the same death more than once.
-        if (!Settings.SpawnAlphaOnPlayerDeath || !AutomaticSpawnWindowOpen())
+        // A player who rose as a turned zombie IS this death's monster: no Alpha too.
+        if (rose || !Settings.SpawnAlphaOnPlayerDeath || !AutomaticSpawnWindowOpen())
         {
             pendingDeathAlphas.Remove(p.PlayerUID);
             return;
@@ -1513,6 +1525,7 @@ public partial class SeventhNightSystem : ModSystem
         ClearHits(p.PlayerUID);
         masks.Forget(p.PlayerUID);
         pendingDeathAlphas.Remove(p.PlayerUID);
+        turnedThisDeath.Remove(p.PlayerUID);
     }
 
     void OnRespawn(IServerPlayer p)
@@ -1535,6 +1548,9 @@ public partial class SeventhNightSystem : ModSystem
         ClearStabilizer(p.Entity);
         ClearInfectionDisplay(p.Entity);
         p.Entity.WatchedAttributes.RemoveAttribute(QuietBandageKey);
+        if (turnedThisDeath.Remove(p.PlayerUID))
+            p.SendMessage(0, "Your body rose as a zombie where you died, carrying your belongings. " +
+                "Hunt it down (or ask your friends to) and kill it to get them back.", EnumChatType.Notification);
 
         if (!pendingDeathAlphas.TryGetValue(p.PlayerUID, out var pending)) return;
         pendingDeathAlphas.Remove(p.PlayerUID);
@@ -1577,6 +1593,7 @@ public partial class SeventhNightSystem : ModSystem
         Server.Event.OnEntitySpawn -= OnNewZombie;
         Server.Event.UnregisterGameTickListener(tickId);
         Server.Event.PlayerDeath -= OnDeath;
+        turnedThisDeath.Clear();
         Server.Event.PlayerDisconnect -= OnDisconnect;
         Server.Event.PlayerRespawn -= OnRespawn;
         Server.Event.PlayerReady -= OnPlayerReady;
