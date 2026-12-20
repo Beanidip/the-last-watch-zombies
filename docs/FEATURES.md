@@ -16,6 +16,30 @@ mission description; deviations from it are called out.
 | Hive Zombie | `hivezombie` | 28 | 0.9 | releases a hostile vanilla-bee swarm (20 s life, ≤3 per 16 blocks) every 30 s with clear line | Implemented (untested in game) |
 | Screamer | `screamer` | 18 | 1.0 | one scream on first clear sight → summons 10 normals over up to 60 s (respect pause/claims/cap; no chains) | Implemented (untested in game) |
 | Bloater | `bloater` | 40 | 0.7 | on real death: +32 rot, 4 poison damage + 0.5 HP/s for 10 s to Survival players within 4 blocks with clear line; never on expiry | Implemented (untested in game) |
+| Survivor Zombie | `survivorzombie` | 30 | 1.0 | rises from a dead Survival player: their skin, clothes, armor and backpacks, hand items shown; carries their hotbar; drops everything on death; never expires into the dormant pool | Implemented (untested in game) |
+
+### Survivor zombies (unreleased)
+
+* On every Survival player death (`SurvivorZombieOnPlayerDeath`), and always on
+  an infected death (`SurvivorZombieOnInfectedDeath`), a `survivorzombie` is
+  created next to the body during the death itself (`OnEntityDeath`, before the
+  vanilla inventory drop runs on the next frame). It lies (`lie` animation, AI
+  off) for `SurvivorZombieRiseSeconds` (default 15), then hunts like a normal
+  zombie. It replaces the death Alpha for that death. Admin pause blocks it.
+* Looks: player skin parts are copied from `game:player` at runtime (mod skin
+  parts included) and the player's `skinConfig`/voice are cloned. Gear renders
+  through a `EntityBehaviorTexturedClothing` subclass (`survivorinventory`):
+  slots 0–14 = dress types, 15/16 = hands (client-side only), 17–20 = bags,
+  21–47 = carried loot (not drawn).
+* Taken: worn clothes/armor (vanilla keeps these on the player; set
+  `SurvivorZombieTakesClothing=false` to show copies instead), the four bag
+  slots (bag contents live inside the bag stacks), and the hotbar except the
+  virtual skill slot. Mouse cursor and crafting grid, modded inventories and
+  overflow stay with vanilla's death drop. Items move only after the entity
+  spawned successfully.
+* Keep-inventory worlds (`keepContents`): a cosmetic copy that takes and drops
+  nothing. Killing a real survivor drops every carried stack at the body; any
+  removal other than chunk unload/disconnect also drops them.
 
 * Variant roll for every non-Alpha natural spawn (ambient, horde, dormant
   reactivation, `/snspawn`): Grabber 4%, Hive 2%, Screamer 1%, Bloater 3%,

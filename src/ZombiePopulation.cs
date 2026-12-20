@@ -300,6 +300,8 @@ public sealed class ZombiePopulation : IZombiePopulation
     public void OnDespawn(Zombie z, EntityDespawnData reason)
     {
         corpses.Remove(z.EntityId);
+        // Survivor zombies carry a player's belongings; a dormant count cannot.
+        if (z is SurvivorZombie) return;
         // Expiry clears Alive before this callback. Only permanent natural
         // removal enters the pool. Unload persists the entity in its chunk;
         // counting it here would duplicate it when that chunk loads again.

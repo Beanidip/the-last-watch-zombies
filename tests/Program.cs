@@ -136,6 +136,7 @@ Check(AdminConfiguration.Keys["lastseen"]==nameof(Config.ZombieLostTargetPursuit
 
 VariantRegression.Run(Check);
 VariantRegression.RunRelease5(Check);
+VariantRegression.RunSurvivor(Check);
 var baitItem = new Vintagestory.API.Common.Item { Code = new("seventhnightzombies:rotconcentrate") };
 var ordinaryRot = new Vintagestory.API.Common.Item { Code = new("game:rot") };
 var baitStack = new Vintagestory.API.Common.ItemStack(baitItem, 3);

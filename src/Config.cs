@@ -332,6 +332,15 @@ public class Config
     // Death alpha is delayed and placed at a safe distance, never on the corpse/camera.
     public bool SpawnAlphaOnPlayerDeath = true;
     public int AlphaDeathSpawnDelayMilliseconds = 1200;
+    // Survivor zombies: a dead Survival player's body rises as a zombie that
+    // looks like them and carries their clothes, backpacks and hotbar. When one
+    // rises it replaces the death Alpha above. Killing it drops everything.
+    public bool SurvivorZombieOnPlayerDeath = true;
+    // Infected players always turn, even if SurvivorZombieOnPlayerDeath is false.
+    public bool SurvivorZombieOnInfectedDeath = true;
+    // false: the zombie wears copies of the clothes for looks; the player keeps the originals.
+    public bool SurvivorZombieTakesClothing = true;
+    public double SurvivorZombieRiseSeconds = 15;
     // One-time tuning migration when an existing ModConfig predates v1.5.15.
     public int SpawnDistanceTuningVersion = 1;
     public bool UpgradeSpawnDistanceDefaults()
@@ -606,6 +615,7 @@ public class Config
         ZoneActivitySurfaceBelowBlocks = Math.Clamp(ZoneActivitySurfaceBelowBlocks, 0, 128);
         ZoneActivitySurfaceAboveBlocks = Math.Clamp(ZoneActivitySurfaceAboveBlocks, 0, 128);
         AlphaDeathSpawnDelayMilliseconds = Math.Clamp(AlphaDeathSpawnDelayMilliseconds, 250, 10000);
+        SurvivorZombieRiseSeconds = Finite(SurvivorZombieRiseSeconds, 15, 0, 600);
         ManualHordeSoundRange = (float)Finite(ManualHordeSoundRange, 38, 8, 128);
         ManualHordeMoans = Math.Clamp(ManualHordeMoans, 1, 8);
         ManualHordeZombieDetectionRadius = (float)Finite(ManualHordeZombieDetectionRadius, 50, 8, 128);

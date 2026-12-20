@@ -43,7 +43,9 @@ public partial class SeventhNightSystem
     void OnNewZombie(Entity entity)
     {
         // Covers creative spawn items / other mods; loading existing saved zombies is separate.
-        if (SpawnsPaused && entity is Zombie z)
+        // Survivor zombies carry a dead player's belongings and are created only
+        // when spawning is allowed; never silently delete one.
+        if (SpawnsPaused && entity is Zombie z && z is not SurvivorZombie)
         {
             z.IsDormant = true;
             Server.Event.RegisterCallback(_ => Server.World.DespawnEntity(z,

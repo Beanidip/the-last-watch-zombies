@@ -32,5 +32,7 @@
   "entity-screamer": "Screamer",
   "item-creature-screamer": "Spawn Screamer",
   "entity-bloater": "Bloater",
-  "item-creature-bloater": "Spawn Bloater"
+  "item-creature-bloater": "Spawn Bloater",
+  "entity-survivorzombie": "Survivor Zombie",
+  "entity-survivorzombie-named": "Turned {0}"
 }

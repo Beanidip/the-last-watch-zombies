@@ -61,7 +61,11 @@ public static class AdminConfiguration
         ["bonfirebonus"] = nameof(Config.ZoneBonfireAttractionBonus),
         ["migrationannounce"] = nameof(Config.ZoneMigrationChatAnnouncement),
         ["fatality"] = nameof(Config.InfectionFatalEnabled),
-        ["fataldays"] = nameof(Config.InfectionFatalDays)
+        ["fataldays"] = nameof(Config.InfectionFatalDays),
+        ["survivorzombies"] = nameof(Config.SurvivorZombieOnPlayerDeath),
+        ["infectedsurvivors"] = nameof(Config.SurvivorZombieOnInfectedDeath),
+        ["survivorclothing"] = nameof(Config.SurvivorZombieTakesClothing),
+        ["survivorrise"] = nameof(Config.SurvivorZombieRiseSeconds)
     };
 
     public static void Register(ICoreServerAPI api, SeventhNightSystem core)

@@ -1,0 +1,129 @@
+{
+  "code": "survivorzombie",
+  "class": "SeventhNightSurvivorZombie",
+  "tags": [
+    "habitat-land"
+  ],
+  "weight": 70,
+  "canClimb": true,
+  "deadHitboxSize": {
+    "x": 1.0,
+    "y": 0.5
+  },
+  "eyeHeight": 1.7,
+  "attributes": {
+    "knockbackResistance": 0.2,
+    "isMechanical": true,
+    "deathByMultiplier": 1.0
+  },
+  "drops": [],
+  "client": {
+    "renderer": "Shape",
+    "pitchStep": false,
+    "shape": {
+      "base": "game:entity/humanoid/seraph-faceless"
+    },
+    "texture": {
+      "base": "game:entity/humanoid/seraph-naked-hairless"
+    },
+    "behaviors": [
+      {
+        "code": "repulseagents"
+      },
+      {
+        "code": "controlledphysics",
+        "stepHeight": 1.05,
+        "climbUpSpeed": 0.028,
+        "climbDownSpeed": 0.02
+      },
+      {
+        "code": "interpolateposition"
+      },
+      {
+        "code": "extraskinnable"
+      },
+      {
+        "code": "survivorinventory"
+      }
+    ],
+    "animations": [
+      {
+        "code": "idle",
+        "animation": "idle1",
+        "blendMode": "Average",
+        "triggeredBy": {
+          "defaultAnim": true
+        }
+      },
+      {
+        "code": "walk",
+        "animation": "walk",
+        "animationSpeed": 0.65,
+        "blendMode": "Average",
+        "weight": 5
+      },
+      {
+        "code": "attack",
+        "animation": "hit",
+        "blendMode": "Add",
+        "weight": 8
+      },
+      {
+        "code": "lie",
+        "animation": "lie",
+        "blendMode": "Average",
+        "weight": 10
+      },
+      {
+        "code": "die",
+        "animation": "die",
+        "blendMode": "Average",
+        "weight": 10,
+        "triggeredBy": {
+          "onControls": [
+            "dead"
+          ]
+        }
+      }
+    ]
+  },
+  "server": {
+    "behaviors": [
+      {
+        "code": "repulseagents"
+      },
+      {
+        "code": "controlledphysics",
+        "stepHeight": 1.05,
+        "climbUpSpeed": 0.028,
+        "climbDownSpeed": 0.02
+      },
+      {
+        "code": "health",
+        "currenthealth": 30,
+        "maxhealth": 30
+      },
+      {
+        "code": "extraskinnable"
+      },
+      {
+        "code": "survivorinventory"
+      },
+      {
+        "code": "deaddecay",
+        "hoursToDecay": 10000
+      }
+    ],
+    "attributes": {}
+  },
+  "collisionBoxSize": {
+    "x": 0.6,
+    "y": 1.85
+  },
+  "selectionBoxSize": {
+    "x": 0.8,
+    "y": 1.9
+  },
+  "canClimbAnywhere": false,
+  "climbTouchDistance": 0.65
+}

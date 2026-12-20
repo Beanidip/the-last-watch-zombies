@@ -135,6 +135,15 @@ python3 scripts/gen-config-doc.py config-dump > docs/CONFIGURATION.md
 | `ManualHordeSoundRange` | advanced | `38.0` | A | Range of the horde raven/moan cue. |
 | `ManualHordeMoans` | advanced | `3` | A | Moans played to each player at horde start. |
 
+## Survivor zombies
+
+| Key | File | Default | St | Description |
+|---|---|---|---|---|
+| `SurvivorZombieOnPlayerDeath` | main | `true` | A | A Survival player's body rises as a survivor zombie that looks like them and carries their clothes, backpacks and hotbar; killing it drops everything. Replaces the death Alpha when it rises. Admin spawn pause blocks it. |
+| `SurvivorZombieOnInfectedDeath` | main | `true` | A | Infected players always turn into survivor zombies, even when `SurvivorZombieOnPlayerDeath` is false. |
+| `SurvivorZombieTakesClothing` | main | `true` | A | true: the survivor takes the worn clothes/armor (vanilla normally keeps them on the player). false: it wears copies for looks only; copies never drop. |
+| `SurvivorZombieRiseSeconds` | main | `15.0` | A | Seconds the body lies at the death site before it gets up (0–600). It can be killed while lying. |
+
 ## Infection and treatment
 
 | Key | File | Default | St | Description |

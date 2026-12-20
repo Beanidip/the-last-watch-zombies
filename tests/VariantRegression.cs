@@ -7,7 +7,7 @@ using Vintagestory.API.MathTools;
 using Vintagestory.API.Server;
 using Vintagestory.Essentials;
 
-public static class VariantRegression
+public static partial class VariantRegression
 {
     const BindingFlags Hidden=BindingFlags.NonPublic|BindingFlags.Instance;
     static void Set(object o,string field,object value)=>o.GetType().GetField(field,Hidden)!.SetValue(o,value);
@@ -207,6 +207,12 @@ public static class VariantRegression
             Core=new SeventhNightSystem{Server=Api};typeof(SeventhNightSystem).GetProperty("Population")!.SetValue(Core,new ZombiePopulation(Core));
             Player.World=World;Player.WatchedAttributes.SetString("playerUID","test");Player.Pos.SetPos(1,65,0);
             Target.World=World;Kind(Target,"testnpc");Target.Pos.SetPos(5,65,0);
+        }
+        public SurvivorZombie Survivor()
+        {
+            var z=new SurvivorZombie{World=World,Api=Api,Alive=true,EntityId=nextId++,AnimManager=new NoAnimationManager()};Kind(z,"survivorzombie");z.Pos.SetPos(0,65,0);
+            typeof(Zombie).GetField("system",Hidden)!.SetValue(z,Core);
+            typeof(Zombie).GetField("path",Hidden)!.SetValue(z,RuntimeHelpers.GetUninitializedObject(typeof(Traverser)));return z;
         }
         public Zombie Zombie(string code)
         {

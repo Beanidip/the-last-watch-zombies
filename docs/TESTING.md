@@ -37,13 +37,13 @@ wrong.
 
 | Check | Command | What it covers |
 |---|---|---|
-| Static assets | `python3 scripts/validate-assets.py` | 49 JSON files parse; modinfo/csproj version match; game = 1.22.7; lang + entity files for all six zombie codes |
-| Regression suite | `dotnet run --project tests/Regression.csproj -c Release -p:VintageStoryPath=…` | 1,825 assertions: night/horde calendar, light limit, infection/cure rules, hit windows, target patterns, zone math incl. negative coords, migration steps/conservation, daily resets, budgets, config validation and `/zombieconfig` parsing, dormant pool seed/migrate/cap, stake trap rules (`StakesRegression.cs`), bonfire rules (`BonfireRegression.cs`), variant rules & bait rules (`VariantRegression.cs`) |
+| Static assets | `python3 scripts/validate-assets.py` | 50 JSON files parse; modinfo/csproj version match; game = 1.22.7; lang + entity files for all seven zombie codes |
+| Regression suite | `dotnet run --project tests/Regression.csproj -c Release -p:VintageStoryPath=…` | 1,874 assertions: night/horde calendar, light limit, infection/cure rules, hit windows, target patterns, zone math incl. negative coords, migration steps/conservation, daily resets, budgets, config validation and `/zombieconfig` parsing, dormant pool seed/migrate/cap, stake trap rules (`StakesRegression.cs`), bonfire rules (`BonfireRegression.cs`), variant rules & bait rules (`VariantRegression.cs`), survivor zombie rules and inventory transfer (`SurvivorRegression.cs`) |
 | Config report | `dotnet run --project tools/ConfigDump -c Release -p:VintageStoryPath=… -- config-dump .` | Source defaults; drift vs `DEFAULT-*.json` |
 | CI | `.github/workflows/ci.yml` | All of the above on every push/PR + "package contains no game assemblies" audit |
 
 The tests are a single console program (`tests/Program.cs` calls
-`VariantRegression.Run/RunRelease5`, `StakesRegression.Run`,
+`VariantRegression.Run/RunRelease5/RunSurvivor`, `StakesRegression.Run`,
 `BonfireRegression.Run`); any failed assertion throws `FAIL: <name>` and exits
 non-zero. They compile `src/**` directly and run without a game. Pure rules are
 tested directly; selected server paths (spawn pause, variant abilities, screamer
@@ -66,6 +66,24 @@ harness.
 | 2026-11-24 | `b1f4675` (v2.0.9 baseline) | ✅ 0 warnings / 0 errors (.NET 10.0.115, Linux, VS 1.22.7 server assemblies) | ✅ 1825/1825 | Local, this audit |
 | 2026-11-24 | `808aa6a` | ✅ | ✅ 1825/1825 | GitHub Actions run 1 (first valid workflow) |
 | 2026-11-24 | — | — | — | Dedicated-server load test **not run** (blocked in the audit environment) |
+| 2026-12-20 | branch `claude/project-thread-u86g11` (survivor zombies) | ✅ 0 warnings / 0 errors (.NET 10.0.116, Linux, VS 1.22.7) | ✅ 1874/1874 | Local. Static asset check ✅. Dedicated server / in-game **not run** |
+
+### Survivor zombie manual check (to do in game)
+
+1. `/zombiesurvivortest` as an admin in Survival: a copy of you with your skin,
+   hair, clothes, backpack and held item lies down, rises after 3 s, attacks.
+   Kill it: it must drop **nothing** (cosmetic copy). Check the client log for
+   tesselation/texture errors.
+2. Die in Survival with clothes, a backpack with contents and a full hotbar:
+   a "Turned <name>" body lies next to yours and rises after 15 s; your
+   respawned character has no clothes/backpack/hotbar; no vanilla item pile
+   except mouse-cursor/crafting-grid items. Kill it: everything drops once.
+3. Get infected, set `survivorzombies` off, die: you still turn.
+4. Leave a risen survivor, walk away until its chunk unloads, return: it is
+   still there with its gear (save/reload too).
+5. `/zombiepause`, die: no survivor, vanilla drop, no death Alpha.
+6. World with `deathPunishment: keep`: survivor looks like you, you keep your
+   items, killing it drops nothing.
 
 Never record a test as passed unless it was executed. Append rows here.
 

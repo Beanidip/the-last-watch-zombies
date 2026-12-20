@@ -19,9 +19,10 @@ v2.0.9 source; syntax is exactly as registered (VS chat command API).
 | Command | Args | Effect / notes |
 |---|---|---|
 | `/zombiehordestart` | — | Start a horde now (duration `HordeDurationSeconds`). Requires ≥1 Survival player in dimension 0; refused while paused. If tonight is a scheduled horde night it counts as that night's horde. |
-| `/zombiepause` | — | Pause **all new** zombies (ambient, hordes, dormant wakes, death Alphas, screamer summons, bee swarms, creative spawn items). Saved in the world. Existing zombies keep acting. `/zombieween` is not affected (it spawns nothing). |
+| `/zombiepause` | — | Pause **all new** zombies (ambient, hordes, dormant wakes, death Alphas, survivor zombies, screamer summons, bee swarms, creative spawn items). Saved in the world. Existing zombies keep acting. `/zombieween` is not affected (it spawns nothing). |
 | `/zombieunpause` | — | Resume. |
 | `/zombiespawn <variant>` | `normal\|alpha\|grabber\|hive\|screamer\|bloater` | Spawn one variant 4–10 blocks from you. Respects pause, loaded space, claims and the active cap; ignores time, light and quotas. |
+| `/zombiesurvivortest` | — | Spawn a **cosmetic** survivor zombie copy of yourself about 3 blocks away; it rises after 3 s and attacks. Your items are copied for looks only, never taken, and it drops nothing (no duplication). Respects pause. |
 | `/snspawn` | — | Spawn one zombie (random variant roll) 3 blocks east of you. Ignores quotas/time/light; respects pause and cap. |
 | `/snambienttest` | — | Force one *genuine* ambient attempt for your zone with every normal rule; on failure prints counts per rejection reason (zone/quota, unloaded chunk, ground/clearance, light, claims, nearby players, cap). A success spends one ambient slot. |
 | `/snambientreset` | — | **Testing only.** Reset your zone's NEW-ambient counter (not dormant, not settlement data). |
@@ -74,7 +75,9 @@ v2.0.9 source; syntax is exactly as registered (VS chat command API).
 | `spawnchance` | `AmbientSpawnChancePerSecond` | `migrationannounce` | `ZoneMigrationChatAnnouncement` |
 | `spawnlight` | `SpawnMaxLightLevel` | `fatality` | `InfectionFatalEnabled` |
 | `spawnmindistance` | `SpawnMinDistance` | `fataldays` | `InfectionFatalDays` |
-| `spawnmaxdistance` | `SpawnMaxDistance` |  | |
+| `spawnmaxdistance` | `SpawnMaxDistance` | `survivorzombies` | `SurvivorZombieOnPlayerDeath` |
+| `infectedsurvivors` | `SurvivorZombieOnInfectedDeath` | `survivorclothing` | `SurvivorZombieTakesClothing` |
+| `survivorrise` | `SurvivorZombieRiseSeconds` |  | |
 
 Any other setting must be edited in the JSON files while the server is stopped
 (see `CONFIGURATION.md`).

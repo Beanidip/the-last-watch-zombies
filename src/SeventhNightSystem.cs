@@ -186,6 +186,8 @@ public partial class SeventhNightSystem : ModSystem
     public override void Start(ICoreAPI api)
     {
         api.RegisterEntity("SeventhNightZombie", typeof(Zombie));
+        api.RegisterEntity("SeventhNightSurvivorZombie", typeof(SurvivorZombie));
+        api.RegisterEntityBehaviorClass("survivorinventory", typeof(EntityBehaviorSurvivorInventory));
         api.RegisterEntityBehaviorClass("lastwatchtemporaryswarm", typeof(TemporaryZombieSwarm));
         api.RegisterItemClass("SeventhNightInfectionCure", typeof(ItemInfectionCure));
         CompatibilityHooks.Install(api);
@@ -237,6 +239,8 @@ public partial class SeventhNightSystem : ModSystem
         api.Event.OnEntitySpawn += OnNewZombie;
         tickId = api.Event.RegisterGameTickListener(Tick, 1000);
         api.Event.PlayerDeath += OnDeath;
+        api.Event.OnEntityDeath += OnEntityDeathForSurvivor;
+        RegisterSurvivorCommands(api);
         api.Event.PlayerDisconnect += OnDisconnect;
         api.Event.PlayerRespawn += OnRespawn;
         // PlayerReady runs after the client has finished loading and selected its character.
@@ -1120,6 +1124,15 @@ public partial class SeventhNightSystem : ModSystem
             foreach (var recipient in Server.World.AllOnlinePlayers.OfType<IServerPlayer>())
                 recipient.SendMessage(0, text, EnumChatType.Notification);
         }
+        // A survivor zombie already rose from this death and carries the player's
+        // belongings; it replaces the legacy death Alpha.
+        if (survivorDeaths.Remove(p.PlayerUID))
+        {
+            pendingDeathAlphas.Remove(p.PlayerUID);
+            p.SendMessage(0, "Your body will rise as a zombie wearing your gear. Kill it to get your belongings back.",
+                EnumChatType.Notification);
+            return;
+        }
         // No player attribute, position, health, movement, or animation changes
         // during death. The game must own the death camera and respawn entirely.
         // A UID-keyed record also prevents duplicate Alpha spawns if a mod or
@@ -1182,6 +1195,7 @@ public partial class SeventhNightSystem : ModSystem
         ClearHits(p.PlayerUID);
         masks.Forget(p.PlayerUID);
         pendingDeathAlphas.Remove(p.PlayerUID);
+        survivorDeaths.Remove(p.PlayerUID);
     }
 
     void OnRespawn(IServerPlayer p)
@@ -1236,6 +1250,7 @@ public partial class SeventhNightSystem : ModSystem
         Server.Event.OnEntitySpawn -= OnNewZombie;
         Server.Event.UnregisterGameTickListener(tickId);
         Server.Event.PlayerDeath -= OnDeath;
+        Server.Event.OnEntityDeath -= OnEntityDeathForSurvivor;
         Server.Event.PlayerDisconnect -= OnDisconnect;
         Server.Event.PlayerRespawn -= OnRespawn;
         Server.Event.PlayerReady -= OnPlayerReady;

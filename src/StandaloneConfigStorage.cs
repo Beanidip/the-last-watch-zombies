@@ -149,6 +149,10 @@ public static class StandaloneConfigStorage
         nameof(Config.CureDoseIntervalDays),
         nameof(Config.TreatedInfectionTickSeconds),
         nameof(Config.CurePsychedelicEnabled),
+        nameof(Config.SurvivorZombieOnPlayerDeath),
+        nameof(Config.SurvivorZombieOnInfectedDeath),
+        nameof(Config.SurvivorZombieTakesClothing),
+        nameof(Config.SurvivorZombieRiseSeconds),
     };
 
     public static bool MainOwns(string key) => MainKeys.Contains(key) || LastWatchMainKeys.Contains(key) ||

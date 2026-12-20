@@ -6,6 +6,32 @@ the version they were made against and do not change the packaged gameplay.
 
 ## [Unreleased]
 
+### Gameplay — survivor zombies (branch `claude/project-thread-u86g11`)
+- When a Survival player dies, their body rises as a **survivor zombie** that
+  looks like them (skin, hair, face, voice settings) and wears their clothes,
+  armor and backpacks, with their held items in its hands. It carries their
+  hotbar and backpack contents; killing it drops everything where it falls.
+- Players who die **while infected** always turn into a survivor zombie
+  (`SurvivorZombieOnInfectedDeath`), even if ordinary deaths are switched off.
+- The body lies at the death site for `SurvivorZombieRiseSeconds` (15) before
+  it gets up. It never expires into the dormant pool and never loses items on
+  removal; chunk unloads keep it saved with its inventory.
+- The survivor replaces the death Alpha for that death. If no survivor can be
+  created (paused, disabled, error) the old death Alpha and vanilla item drop
+  apply unchanged.
+- Worn clothing is now taken by the survivor (vanilla keeps it on the player).
+  `SurvivorZombieTakesClothing=false` shows copies instead. Keep-inventory
+  worlds get a cosmetic survivor that takes and drops nothing.
+- New config (main file): `SurvivorZombieOnPlayerDeath`,
+  `SurvivorZombieOnInfectedDeath`, `SurvivorZombieTakesClothing`,
+  `SurvivorZombieRiseSeconds`; `/zombieconfig` names `survivorzombies`,
+  `infectedsurvivors`, `survivorclothing`, `survivorrise`.
+- New admin command `/zombiesurvivortest` (cosmetic copy of yourself).
+- New entity `seventhnightzombies:survivorzombie`; no existing codes, SaveGame
+  keys or JSON field names changed.
+- Regression: `tests/SurvivorRegression.cs` (+49 assertions, 1874 total).
+  **Not yet tested in game or on a dedicated server.**
+
 ### Repository (no gameplay changes)
 - Imported the v2.0.9 stable source unmodified as the baseline
   (archive SHA-256 `8c43186e…6ad062`, branch `baseline/v2.0.9`, tag `v2.0.9`

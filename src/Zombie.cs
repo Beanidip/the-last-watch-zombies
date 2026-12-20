@@ -304,8 +304,21 @@ public partial class Zombie : EntityAgent
 
     // Deliberately simple server-side decision loop. A normal VS waypoint
     // traverser handles walking; only one route request is issued per interval.
+    // Subclass hooks (survivor zombies). Defaults keep ordinary zombie behaviour unchanged.
+    // AiSuspended: true skips this tick's AI (physics still runs through the base tick).
+    protected virtual bool AiSuspended(float dt) => false;
+    // MayIdleExpire: false keeps the zombie from expiring into the dormant pool.
+    protected virtual bool MayIdleExpire => true;
+
     public override void OnGameTick(float dt)
     {
+        if (Api?.Side == EnumAppSide.Server && path != null && Alive && !IsDormant && AiSuspended(dt))
+        {
+            base.OnGameTick(dt);
+            StopNavigation();
+            SetWalking(false);
+            return;
+        }
         if (Api?.Side == EnumAppSide.Server && path != null && Alive && !IsDormant && TickPalisadeTrap(dt))
         {
             base.OnGameTick(dt);
@@ -389,7 +402,7 @@ public partial class Zombie : EntityAgent
                 Pos.Dimension, C.ZombieKeepActiveRadiusBlocks);
             nextPresenceCheckMs = now + (long)(C.ZombiePresenceCheckSeconds * 1000);
         }
-        if (AdvanceIdleTimer(dt, C.ZombieStayActiveNearPlayers && nearbySurvivalPlayer))
+        if (AdvanceIdleTimer(dt, C.ZombieStayActiveNearPlayers && nearbySurvivalPlayer) && MayIdleExpire)
         {
             StopNavigation();
             Die(EnumDespawnReason.Expire);
@@ -724,7 +737,7 @@ public partial class Zombie : EntityAgent
     float RandomMoanDelay() => C.MoanMinSeconds +
         (float)World.Rand.NextDouble() * (C.MoanMaxSeconds - C.MoanMinSeconds);
 
-    void PlayMoan()
+    protected void PlayMoan()
     {
         if (!Alive || Api?.Side != EnumAppSide.Server) return;
         World.PlaySoundAt(new AssetLocation("seventhnightzombies:sounds/moan" + (1 + World.Rand.Next(3))),

@@ -93,7 +93,7 @@ Output: `dist/thelastwatchzombies_2.0.9.zip`. Details are in
 | `src/` | All C# (26 files; namespace `SeventhNightZombies`) |
 | `assets/seventhnightzombies/` | Entities, shapes, textures, sounds, recipes, lang, ground-storage patch |
 | `assets/seventhnight/` | Legacy entity and item codes for pre-merge worlds |
-| `tests/` | Regression console program (1,825 assertions) |
+| `tests/` | Regression console program (1,874 assertions) |
 | `tools/ConfigDump/` | Regenerates configuration defaults from source |
 | `scripts/` | VS reference fetcher, asset validator, config-doc generator |
 | `validation/` | Author's historical build, test and server logs, and the throwaway QA mod source |

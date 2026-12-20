@@ -12,12 +12,12 @@
 | Game target | Vintage Story 1.22.7, .NET 10 |
 | Repository | https://github.com/Beanidip/the-last-watch-zombies (visibility: **public** — owner confirmed public is fine) |
 | Primary branch | `main` |
-| Current development branch | `main` (docs/tooling only so far). Use `feature/<topic>` or `fix/<issue#>-<slug>` branches for code changes |
+| Current development branch | `claude/project-thread-u86g11` — survivor zombies (gameplay change, PR open against `main`). Use `feature/<topic>` or `fix/<issue#>-<slug>` branches for code changes |
 | Pristine baseline | commit `b1f4675` on branch **`baseline/v2.0.9`** (never move/rebase it). Tree is byte-identical to `TheLastWatchZombies_Source_v2.0.9_Stable.zip` (SHA-256 `8c43186eb50a11f65ef7620f56a744259054bef74c7e51f985b5facc5b6ad062`). Parent `11b5b30` is the owner's GitHub "Initial commit" (LICENSE only) |
 | Tag `v2.0.9` | **Not on GitHub yet.** The cloud agent session's proxy blocks tag pushes. Owner: run the command below once |
-| Last completed task | Onboarding: import, CI, documentation, audit, issue backlog |
+| Last completed task | Survivor zombies: dead players rise looking like themselves and carrying their gear; infected deaths always turn (branch above, not merged) |
 | Build status | ✅ Release build 0 warnings / 0 errors (local Linux + GitHub Actions) |
-| Test status | ✅ 1825/1825 regression assertions (local + CI). ❌ no dedicated-server or in-game test performed by agents yet |
+| Test status | ✅ 1874/1874 regression assertions on the survivor branch (local); main 1825/1825. ❌ no dedicated-server or in-game test performed by agents yet — survivor rendering in particular is unverified |
 | Open known issues | `docs/KNOWN_ISSUES.md` (16 items, none reproduced in game) |
 | Immediate next steps | Milestone M1 in `DEVELOPMENT_ROADMAP.md`, starting with the dedicated-server smoke test (#1) |
 | Issue backlog | #1 build smoke test · #2 population tests · #3 migration tests + vacuous check · #4 spawning verification · #5 AI perf · #6 infection/cure feasibility · #7 siege/ghost strongholds · #8 zombieween cure loss/growth · #9 stress tests · #10 docs/config review · #11 horde restart · #12 unreachable bait · #13 late-join horde (design) |
@@ -93,6 +93,23 @@ python3 scripts/gen-config-doc.py config-dump > docs/CONFIGURATION.md
 ```
 
 ## Dev log (newest first)
+
+### 2026-12-20 — survivor zombies (Claude Code, cloud)
+- Owner asked: dead players spawn a survivor zombie that looks like them and
+  has their inventory/clothes/backpacks; infected deaths turn into one.
+- New `SurvivorZombie : Zombie` (`src/SurvivorZombie.cs`), entity
+  `survivorzombie.json` (seraph shape + `extraskinnable` + new
+  `survivorinventory` behaviour, modelled on vanilla `playerbot`), spawning in
+  `src/SurvivorSpawning.cs` hooked on `Event.OnEntityDeath` (fires inside
+  `Entity.Die`, before `EntityBehaviorPlayerInventory` queues the vanilla drop
+  for the next frame — checked in decompiled 1.22.7 source). Two small virtual
+  hooks added to `Zombie` (`AiSuspended`, `MayIdleExpire`); population pooling
+  and spawn-pause removal exempt survivors.
+- Design decisions taken without the owner (easy to flip via config): every
+  Survival death rises (not only infected); the survivor replaces the death
+  Alpha; worn clothing is taken (vanilla keeps it); admin pause blocks
+  survivors; keep-inventory worlds get a cosmetic copy.
+- Build 0/0, tests 1874/1874. In-game/dedicated server **not run**.
 
 ### 2026-11-24 — onboarding session (Claude Code, cloud)
 - Extracted the v2.0.9 archive, verified the tree is identical, committed it as
