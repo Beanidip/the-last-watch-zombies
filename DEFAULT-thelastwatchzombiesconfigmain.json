@@ -31,6 +31,7 @@
   "ZoneMigrationChatAnnouncement": true,
   "ZoneBellRangeZones": 1,
   "ZoneBonfireAttractionBonus": 0.7,
+  "ZoneFireActivityBonus": 0.05,
   "ZoneFarmAnimalThreshold": 10,
   "ZoneFarmAnimalAttractionBonus": 0.12,
   "ZoneTraderDormantSeed": 10,

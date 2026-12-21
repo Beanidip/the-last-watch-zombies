@@ -108,6 +108,13 @@ bash scripts/refresh-config-files.sh vs-server
 | `ZoneForgeActivityBonus` | advanced | `0.08` | A | Attraction for a forge found by the sunset scan of loaded block entities. |
 | `ZoneCharcoalActivityBonus` | advanced | `0.1` | A | Attraction for an active charcoal pit (block entity). Finished charcoal piles no longer count (2.0.10). |
 | `ZoneAnvilActivityBonus` | advanced | `0.06` | A | Attraction for an anvil. |
+| `ZoneFireActivityBonus` | main | `0.05` | A | Attraction for each fire still burning at sunset: campfire (fire pit), clay oven, bloomery, pit kiln, burning coal pile or modded heat source (forges count as industry). 0 turns fire attraction off. |
+| `ZoneFireActivityMaxBonus` | advanced | `0.15` | A | Cap on the total fire attraction per zone (0.15 = three fires). |
+| `ZoneHuntNoise` | advanced | `0.01` | A | Zone noise added each time a player kills an animal there (animals only: not players, zombies, drifters, locusts, wolves, hyenas, bees or traders). |
+| `ZonePlayerPresenceMaxBonus` | advanced | `0.3` | A | Cap on the attraction from players standing in one zone at sunset (0.30 = three players; more players add nothing). |
+| `ZoneSettlementFadeStartDays` | advanced | `3` | A | Sunsets a settlement can sit with no stronghold and no player before its pull starts to fade. |
+| `ZoneSettlementFadeDays` | advanced | `7` | A | Sunsets over which an abandoned settlement's pull then fades to nothing (0 = never fades). A stronghold or a player at sunset restores it in full. |
+| `MigrationScanZonesPerTick` | advanced | `8` | A | Zones scanned for fires and industry per server tick (every 0.2 s) after 18:00; the roll is applied once the scan is done. Lower spreads the work further on big servers. |
 | `ZoneIndustrySurfaceBelowBlocks` | advanced | `8` | A | Industry block entities (forge, anvil, charcoal pit) count only from this far below the surface… |
 | `ZoneIndustrySurfaceAboveBlocks` | advanced | `24` | A | …to this far above it. |
 | `ZoneAttractionTier4Threshold` | advanced | `0.2` | A | Score for a 4-ring attraction radius (below: 2 rings). |
@@ -119,7 +126,7 @@ bash scripts/refresh-config-files.sh vs-server
 | `ZoneBellOverrunThreshold` | main | `30` | A | Dormant count in a bell zone that triggers three rings. |
 | `ZoneMigrationChatAnnouncement` | main | `true` | A | Server-wide chat line after each migration that moved zombies. |
 | `LastWatchVerboseLogging` | advanced | `false` | A | Log a line after each migration. |
-| `ZoneMaxNoiseScore` | advanced | `0.35` | A | Cap on a zone's event-driven noise (+0.002 per block placed, +0.003 per block broken by a player, +0.08 per bell ring), added to its sunset attraction score. |
+| `ZoneMaxNoiseScore` | advanced | `0.35` | A | Cap on a zone's event-driven noise (+0.002 per block placed, +0.003 per block broken by a player, +0.01 per animal a player kills, +0.08 once per zone when its bells warn of arrivals), added to its sunset attraction score. |
 | `ZoneNoiseDecayMultiplier` | advanced | `0.5` | A | Noise is multiplied by this after each daily roll (below 0.01 becomes 0). |
 | `AlphaMigrationPackSize` | advanced | `5` | A | Dormant normals each migrating Alpha pulls from its zone along the same step to the same landing chunk. 0 disables packs. |
 

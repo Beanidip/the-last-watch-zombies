@@ -38,7 +38,7 @@ wrong.
 | Check | Command | What it covers |
 |---|---|---|
 | Static assets | `python3 scripts/validate-assets.py` | JSON files parse; modinfo/csproj version match; game = 1.22.7; lang + entity files for every zombie code |
-| Regression suite | `dotnet run --project tests/Regression.csproj -c Release -p:VintageStoryPath=…` | 2,776 assertions (2.7.0): night/horde calendar, light limit, infection/cure rules, hit windows, target patterns, zone math incl. negative coords, migration steps/conservation, daily resets, budgets, config validation and `/zombieconfig` parsing, dormant pool seed/migrate/cap, stake trap rules (`StakesRegression.cs`), bonfire rules (`BonfireRegression.cs`), variant rules & bait rules (`VariantRegression.cs`), survivor zombies, dormancy and crash recovery (`SurvivorRegression.cs`, `TurnedPlayerRegression.cs`) |
+| Regression suite | `dotnet run --project tests/Regression.csproj -c Release -p:VintageStoryPath=…` | 2,841 assertions (2.9.0): night/horde calendar, light limit, infection/cure rules, hit windows, target patterns, zone math incl. negative coords, migration steps/conservation, daily resets, budgets, config validation and `/zombieconfig` parsing, dormant pool seed/migrate/cap, stake trap rules (`StakesRegression.cs`), bonfire rules (`BonfireRegression.cs`), variant rules & bait rules (`VariantRegression.cs`), survivor zombies, dormancy and crash recovery (`SurvivorRegression.cs`, `TurnedPlayerRegression.cs`), fires/hunting (`StabilityRegression.cs`) and the 2.8 migration fixes (`MigrationAuditRegression.cs`) |
 | Config artifacts | `bash scripts/refresh-config-files.sh [--check] vs-server` | Regenerates (or checks) `DEFAULT-*.json`, `CONFIG-REFERENCE.md`, `docs/CONFIGURATION.md` from source |
 | CI | `.github/workflows/ci.yml` | All of the above on every push/PR + "package contains no game assemblies" audit |
 
@@ -63,6 +63,7 @@ harness.
 
 | Date | Commit | Build | Tests | Notes |
 |---|---|---|---|---|
+| 2026-12-21 | `claude/project-thread-u86g11` (2.9.0, survivor line + fires/hunting + 2.8 migration) | ✅ 0 warnings / 0 errors | ✅ 2841/2841 | Local + dedicated-server smoke test (see AGENT_HANDOFF dev log). Not run in a game client |
 | 2026-12-20 | `claude/project-thread-u86g11` (2.7.0, survivor zombies on 2.6.1) | ✅ 0 warnings / 0 errors (.NET 10.0.116, Linux, VS 1.22.7) | ✅ 2776/2776 | Local. Static asset check ✅, config artifacts up to date. Owner saw the 2.0.9-based survivor build work in single player; this build and dormancy/restart behaviour **not run** in game or on a dedicated server |
 | 2026-11-24 | `b1f4675` (v2.0.9 baseline) | ✅ 0 warnings / 0 errors (.NET 10.0.115, Linux, VS 1.22.7 server assemblies) | ✅ 1825/1825 | Local, this audit |
 | 2026-11-24 | `808aa6a` | ✅ | ✅ 1825/1825 | GitHub Actions run 1 (first valid workflow) |

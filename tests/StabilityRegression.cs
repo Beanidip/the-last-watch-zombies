@@ -2,6 +2,8 @@ using System.Reflection;
 using Newtonsoft.Json.Linq;
 using SeventhNightZombies;
 using Vintagestory.API.Common;
+using Vintagestory.GameContent;
+using Vintagestory.API.Common.Entities;
 using Vintagestory.API.MathTools;
 using Vintagestory.API.Server;
 
@@ -10,6 +12,12 @@ using Vintagestory.API.Server;
 public static class StabilityRegression
 {
     sealed class TestBlockEntity : BlockEntity { }
+    sealed class TestHeat : BlockEntity, IHeatSource
+    {
+        public float Heat; public bool Throws;
+        public float GetHeatStrength(IWorldAccessor world, BlockPos a, BlockPos b) =>
+            Throws ? throw new InvalidOperationException("broken modded heat source") : Heat;
+    }
 
     public static void Run(Action<bool, string> check)
     {
@@ -19,6 +27,7 @@ public static class StabilityRegression
         BaitGiveUp(check);
         BuildingRecords(check);
         IndustryScan(check);
+        FireScan(check);
         TraitText(check);
         LiveConfig(check);
     }
@@ -183,7 +192,7 @@ public static class StabilityRegression
     }
 
     // Fake world for LastWatchZones: a block map, loaded-chunk set, block entities.
-    sealed class World
+    internal sealed class World
     {
         public readonly Dictionary<(int, int, int), Block> Blocks = new();
         public readonly HashSet<(int, int)> LoadedColumns = new();
@@ -228,9 +237,23 @@ public static class StabilityRegression
             var pos = new BlockPos(x, y, z, 0);
             list[pos] = new TestBlockEntity { Pos = pos, Block = new Block { Code = new AssetLocation(code) } };
         }
+        public void AddBlockEntity(BlockEntity entity)
+        {
+            var p = entity.Pos;
+            var key = ((int)Math.Floor(p.X / 32.0), (int)Math.Floor(p.Y / 32.0), (int)Math.Floor(p.Z / 32.0));
+            if (!ChunkEntities.TryGetValue(key, out var list)) ChunkEntities[key] = list = new();
+            list[p] = entity;
+        }
+        public void AddHeat(int x, int y, int z, string code, float heat, bool throws = false)
+        {
+            var key = ((int)Math.Floor(x / 32.0), (int)Math.Floor(y / 32.0), (int)Math.Floor(z / 32.0));
+            if (!ChunkEntities.TryGetValue(key, out var list)) ChunkEntities[key] = list = new();
+            var pos = new BlockPos(x, y, z, 0);
+            list[pos] = new TestHeat { Pos = pos, Block = new Block { Code = new AssetLocation(code) }, Heat = heat, Throws = throws };
+        }
     }
 
-    static LastWatchZones Director(World world, out Dictionary<WatchZone, WatchZoneState> zones)
+    internal static LastWatchZones Director(World world, out Dictionary<WatchZone, WatchZoneState> zones)
     {
         var director = new LastWatchZones();
         var core = new SeventhNightSystem { Server = world.Api };
@@ -291,5 +314,60 @@ public static class StabilityRegression
         world.AddEntity(100, 61, 100, "game:forge");
         check(Scan(new WatchZone(0, 1, 1)) == 1 && Scan(zone) == 7, "block entities count only for their own zone");
         check(LastWatchZones.IndustryFlag(new Block { Code = new AssetLocation("game:chest-east") }) == 0, "ordinary block entities ignored");
+    }
+
+    // 2.7: fires still burning at sunset attract zombies.
+    static void FireScan(Action<bool, string> check)
+    {
+        var world = new World();
+        var director = Director(world, out _);
+        var scan = typeof(LastWatchZones).GetMethod("ScanActivityInLoadedZone", BindingFlags.Instance | BindingFlags.NonPublic)!;
+        (int Flags, int Fires) Scan(WatchZone z) => ((int, int))scan.Invoke(director, new object[] { z })!;
+        var zone = new WatchZone(0, 0, 0);
+        for (int x = 0; x < 3; x++) for (int z = 0; z < 3; z++) world.LoadedColumns.Add((x, z));
+        var c = new Config();
+        check(c.ZoneFireActivityBonus == .05 && c.ZoneFireActivityMaxBonus == .15 && c.ZoneHuntNoise == .01, "fire/hunt defaults");
+
+        world.AddHeat(10, 61, 10, "game:firepit-lit", 10f);
+        check(Scan(zone) == (0, 1), "a lit campfire (fire pit) counts as one fire");
+        world.AddHeat(12, 61, 12, "game:firepit-extinct", 0f);
+        world.AddHeat(14, 61, 14, "game:firepit-lit", 0.25f);
+        check(Scan(zone).Fires == 1, "cold and smouldering fire pits do not count");
+        world.AddHeat(16, 20, 16, "game:clayoven", 8f);
+        check(Scan(zone).Fires == 1, "a fire deep underground (outside the surface band) does not count");
+        world.AddHeat(18, 61, 18, "game:forge", 7f);
+        check(Scan(zone) == (1, 1), "a lit forge counts as industry, not as an extra fire");
+        world.AddHeat(20, 61, 20, "somemod:brokenheater", 5f, throws: true);
+        check(Scan(zone).Fires == 1, "a heat source that throws is skipped, never breaks the scan");
+        world.AddHeat(22, 62, 22, "game:clayoven", 8f);
+        world.AddHeat(24, 62, 24, "game:bloomerybase", 7f);
+        world.AddHeat(26, 62, 26, "game:pitkiln", 10f);
+        check(Scan(zone).Fires == 3, "the scan stops counting fires once the cap is reached");
+        check(Scan(new WatchZone(0, 1, 1)).Fires == 0, "fires count only in their own zone");
+
+        check(LastWatchZones.FireAttraction(0, c) == 0 && Math.Abs(LastWatchZones.FireAttraction(1, c) - .05) < 1e-9 &&
+              Math.Abs(LastWatchZones.FireAttraction(3, c) - .15) < 1e-9 && Math.Abs(LastWatchZones.FireAttraction(9, c) - .15) < 1e-9,
+            "fire attraction: 0.05 per fire, capped at 0.15");
+        check(LastWatchZones.FireAttraction(5, new Config { ZoneFireActivityBonus = 0 }) == 0, "firebonus 0 turns fire attraction off");
+        var clamp = new Config { ZoneFireActivityBonus = 7, ZoneFireActivityMaxBonus = -1, ZoneHuntNoise = double.NaN };
+        clamp.Validate();
+        check(clamp.ZoneFireActivityBonus == 1 && clamp.ZoneFireActivityMaxBonus == 0 && clamp.ZoneHuntNoise == .01, "fire/hunt ranges clamp");
+        check(StandaloneConfigStorage.FileFor(nameof(Config.ZoneFireActivityBonus)) == StandaloneConfigStorage.MainFile &&
+              StandaloneConfigStorage.FileFor(nameof(Config.ZoneFireActivityMaxBonus)) == StandaloneConfigStorage.AdvancedFile &&
+              StandaloneConfigStorage.FileFor(nameof(Config.ZoneHuntNoise)) == StandaloneConfigStorage.AdvancedFile,
+            "firebonus is a main setting; the cap and hunt noise are advanced");
+        check(AdminConfiguration.Keys["firebonus"] == nameof(Config.ZoneFireActivityBonus) &&
+              AdminConfiguration.Keys["huntnoise"] == nameof(Config.ZoneHuntNoise), "/zombieconfig firebonus and huntnoise");
+
+        // Hunting: only a player killing an animal.
+        var hunter = new EntityPlayer();
+        var byPlayer = new DamageSource { Source = EnumDamageSource.Player, SourceEntity = hunter, CauseEntity = hunter };
+        check(LastWatchZones.IsHunt(new EntityAgent(), byPlayer), "a player killing an animal is a hunt");
+        check(!LastWatchZones.IsHunt(new EntityAgent(), new DamageSource { Source = EnumDamageSource.Fall }), "an animal dying on its own is not");
+        check(!LastWatchZones.IsHunt(new EntityPlayer(), byPlayer), "killing a player is not a hunt");
+        check(!LastWatchZones.IsHunt(new Zombie(), byPlayer), "killing a zombie is not a hunt");
+        var state = new WatchZoneState();
+        for (int i = 0; i < 100; i++) LastWatchZones.AddNoise(state, c.ZoneHuntNoise, c);
+        check(Math.Abs(state.NoiseScore - c.ZoneMaxNoiseScore) < 1e-9, "hunting noise stays within the zone noise cap");
     }
 }

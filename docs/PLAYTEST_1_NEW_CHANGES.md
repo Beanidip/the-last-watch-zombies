@@ -528,6 +528,11 @@ Back up the world first: once 2.5 saves, older versions refuse it.
 
 ## 4E. 2.6 players who turn
 
+> **Superseded in 2.9.0:** survivor zombies replace turned players. Test them
+> with `docs/TESTING.md` §M ("2.7 survivor zombies") instead; the `/zombieconfig turnedplayers` and
+> `turnedgear` names below no longer exist. Keep this section only for old
+> worlds that already contain 2.6 turned zombies.
+
 Use a throwaway world. Quick infection: `/zombieconfig normalhits 1` and
 `/zombieconfig fataldays 1` (the shortest allowed), then let a zombie bite you
 once. Put a few marked items in your hotbar, a backpack with items
@@ -564,6 +569,45 @@ inside it, and wear some clothing.
 
 Reset afterwards: `/zombieconfig normalhits 4`, `/zombieconfig fataldays 7`,
 `/zombieconfig turnedplayers on`, `/zombieconfig turnedgear on`.
+
+## 4F. 2.7 fires and hunting
+
+`/lastwatch` now ends with "noise …, fires burning now N (+X attraction if
+still lit at sunset)". `/zombiecycle` runs the sunset roll now.
+
+- [ ] Light a campfire (fire pit) and keep it fuelled: `/lastwatch` shows
+  "fires burning now 1 (+0.05 …)". Let it go out: back to 0.
+- [ ] Light three or four fires (fire pit, clay oven, pit kiln): the count stops
+  at 3 and the bonus at +0.15.
+- [ ] A fire pit that has burned down to embers counts as 0.
+- [ ] With zombies stored a zone or two away, keep fires lit over a few
+  sunsets: more of them drift toward you than without (compare `/zombiemap`).
+- [ ] Leave a fire burning, walk 200+ blocks away (chunk still loaded, e.g. a
+  second player nearby), `/zombiecycle`: it still counts if you built or broke
+  blocks there recently.
+- [ ] Kill a few animals, `/lastwatch`: "noise" goes up by 0.010 each.
+- [ ] `/zombieconfig firebonus 0`: fires stop counting. Set it back to 0.05.
+- [ ] A big base with many block entities: no lag spike at 18:00 (`/zombieperf`).
+
+## 4G. 2.8 migration fixes
+
+- [ ] Two bells in one zone, migrants arrive: `/lastwatch` noise rises by 0.08
+  once, not 0.16. With more than 30 stored zombies (3 rings, overrun), no noise.
+- [ ] A wild herd of 11+ sheep in a zone with nobody there: no livestock bonus
+  (`/zombiecycle` with verbose logging, or watch `/zombiemap`). Breed or tame
+  animals: they count.
+- [ ] Kill a wolf or a drifter: noise does not change. Kill a deer: +0.010.
+- [ ] In Creative, place and break blocks: noise does not change. In Survival
+  it does.
+- [ ] A settlement (25+ paths and a stronghold): break the stronghold, leave
+  the area for 4+ sunsets (`/time add 1day`, stay far away): its pull fades.
+  Come back at sunset or place a stronghold: full again.
+- [ ] Old 2.7 world: loads fine, zones and pins intact, `/lastwatch` works.
+- [ ] Many players or a big base: at 18:00 `/zombieperf` shows
+  `migration.scanSlice` in small pieces and no single big spike; the
+  migration still completes a few seconds later (chat announcement or log).
+- [ ] `/zombieconfig presencecap 0.1`: a crowd counts as one player. Set it
+  back to 0.3.
 
 ## 5. Save and upgrade checks
 

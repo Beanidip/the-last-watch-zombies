@@ -4,7 +4,53 @@ All notable changes to The Last Watch Zombies. Gameplay versions follow
 `modinfo.json`. Repository-only changes (docs, tooling, CI) are listed under
 the version they were made against and do not change the packaged gameplay.
 
-## [2.7.0] — unreleased (branch `claude/project-thread-u86g11`)
+## [2.9.0] — unreleased (branch `claude/project-thread-u86g11`)
+### Merged
+- Two lines that were both called 2.7.0 come together: the survivor-zombie
+  line (survivor zombies replace the 2.6 turned players, whole-mod review
+  fixes) and the migration line (2.7.0 fires and hunting attract zombies, 2.8.0
+  migration audit fixes and the sliced 18:00 roll). Survivor zombies are kept;
+  everything below from both lines is included. Save format: `LastWatchSave`
+  v11 (2.8.0) with the survivor line's `LastDailyRoll` default fix.
+
+## [2.8.0] — unreleased (branch `fix/2.8-migration-audit`)
+### Changed (migration audit)
+- **Bells:** a zone gains bell noise once per roll however many bells ring
+  there, and the overrun ring (3 rings) adds none, so bells no longer feed the
+  horde they warn about.
+- **Livestock:** only domesticated animals count toward the farm bonus (bred in
+  captivity, `generation` above 0, or tamed, `ownedby`). Wild herds no longer
+  make an empty meadow a "settlement".
+- **Hunting noise:** animals only. Drifters, locusts, bowtorn, shivers and other
+  mechanical/rust creatures, wolves, hyenas, bees, traders and villagers no
+  longer count.
+- **Settlements fade:** a permanent settlement with no stronghold and no player
+  at sunset for 3 sunsets loses its pull over the next 7
+  (`ZoneSettlementFadeStartDays`, `ZoneSettlementFadeDays`, advanced; fade days
+  0 = never). A stronghold or a player at sunset restores it in full.
+- **Creative and spectator players** make no building/digging noise.
+- **Player presence** is capped at +0.30 per zone
+  (`ZonePlayerPresenceMaxBonus`, advanced, `/zombieconfig presencecap`), so a
+  crowded hub can't reach the 10-ring tier on headcount alone.
+### Performance
+- **The 18:00 roll is spread over several ticks.** The fire/industry block
+  scan now covers `MigrationScanZonesPerTick` zones (default 8) every 0.2 s;
+  scoring, planning and applying the moves still happen in one tick as one
+  all-or-nothing transaction once the scan is done. A test with 300 loaded
+  player zones measured 34 ms in one tick before and at most about 1 ms per
+  slice after (test harness timings, not a live server). `/zombiecycle` still
+  runs the whole roll at once. A shutdown mid-scan skips that day's roll (the
+  existing missed-roll rule).
+- **Fire scan exits early:** ground piles are only checked when actually
+  burning, and the burning checks run before the heightmap lookup.
+- **Rift leak after a restart:** at most 256 zones have their temporal
+  stability sampled per sunset; the rest are sampled on later sunsets.
+### Save format
+- `LastWatchSave` v11 adds `SettlementIdleDays` per zone (omitted when 0).
+  Saves v1–10 load unchanged; an older mod version refuses a v11 save (fail
+  closed, as before).
+
+## [2.7.0] — survivor zombies line, unreleased (branch `claude/project-thread-u86g11`)
 ### Changed
 - **Survivor zombies replace the 2.6 turned players.** The 2.6 turned zombie
   did not work reliably in play and looked like an ordinary zombie. Now, when a
@@ -64,6 +110,22 @@ the version they were made against and do not change the packaged gameplay.
   (2,776 assertions in total).
   **Not yet tested on a dedicated server.** Single-player check of the
   survivor look and drops by the owner (2.0.9-based build): OK.
+## [2.7.0] — fires and hunting line, unreleased (branch `feature/2.7-activity-attraction`)
+### Added
+- **Fires attract zombies.** Every fire still burning at the sunset migration
+  roll adds +0.05 to its zone's attraction, up to +0.15 (three fires): lit
+  campfires (fire pits), clay ovens, bloomeries, pit kilns, burning coal piles
+  and any modded heat source. Detected by the existing once-per-sunset scan of
+  loaded block entities (`IHeatSource`, heat ≥ 1, so smouldering embers don't
+  count); forges keep counting as industry. Settings `ZoneFireActivityBonus`
+  (main, `/zombieconfig firebonus`, 0 turns it off) and
+  `ZoneFireActivityMaxBonus` (advanced).
+- **Hunting makes noise.** Each animal a player kills adds +0.01 zone noise
+  (`ZoneHuntNoise`, advanced, `/zombieconfig huntnoise`), event-driven, within
+  the existing noise cap and decay.
+- The sunset scan now also covers zones with recent player activity (noise),
+  the 32 noisiest, so a camp left burning while the player is away still counts.
+  No save-format change.
 
 ## [2.6.1] — unreleased (branch `feature/2.6-turned-players`)
 ### Changed

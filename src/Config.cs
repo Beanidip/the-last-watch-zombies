@@ -102,6 +102,22 @@ public class Config
     public double ZoneForgeActivityBonus = 0.08;
     public double ZoneCharcoalActivityBonus = 0.10;
     public double ZoneAnvilActivityBonus = 0.06;
+    // 2.7: every fire still burning at sunset (campfire/fire pit, clay oven,
+    // bloomery, pit kiln, burning coal pile; any vanilla or modded heat source
+    // except the forge, which counts as industry) adds this, up to the cap.
+    public double ZoneFireActivityBonus = 0.05;
+    public double ZoneFireActivityMaxBonus = 0.15;
+    // 2.7: noise added to a zone each time a player kills an animal there.
+    public double ZoneHuntNoise = 0.01;
+    // 2.8: cap on the total player-presence pull per zone (0.30 = three players).
+    public double ZonePlayerPresenceMaxBonus = 0.30;
+    // 2.8: a settlement with no stronghold and no Survival player at sunset
+    // keeps full pull for this many sunsets, then fades to nothing over
+    // ZoneSettlementFadeDays (0 = never fades).
+    public int ZoneSettlementFadeStartDays = 3;
+    public int ZoneSettlementFadeDays = 7;
+    // 2.8: zones scanned for industry/fires per 200 ms slice after sunset.
+    public int MigrationScanZonesPerTick = 8;
     public int ZoneFarmAnimalThreshold = 10;
     public double ZoneFarmAnimalAttractionBonus = 0.12;
     public int ZoneTraderDormantSeed = 10;
@@ -461,6 +477,13 @@ public class Config
         ZoneForgeActivityBonus = Finite(ZoneForgeActivityBonus, .08, 0, 1);
         ZoneCharcoalActivityBonus = Finite(ZoneCharcoalActivityBonus, .10, 0, 1);
         ZoneAnvilActivityBonus = Finite(ZoneAnvilActivityBonus, .06, 0, 1);
+        ZoneFireActivityBonus = Finite(ZoneFireActivityBonus, .05, 0, 1);
+        ZoneFireActivityMaxBonus = Finite(ZoneFireActivityMaxBonus, .15, 0, 1);
+        ZoneHuntNoise = Finite(ZoneHuntNoise, .01, 0, 1);
+        ZonePlayerPresenceMaxBonus = Finite(ZonePlayerPresenceMaxBonus, .30, 0, 5);
+        ZoneSettlementFadeStartDays = Math.Clamp(ZoneSettlementFadeStartDays, 0, 365);
+        ZoneSettlementFadeDays = Math.Clamp(ZoneSettlementFadeDays, 0, 365);
+        MigrationScanZonesPerTick = Math.Clamp(MigrationScanZonesPerTick, 1, 100);
         ZoneFarmAnimalThreshold = Math.Clamp(ZoneFarmAnimalThreshold, 0, 1000);
         ZoneFarmAnimalAttractionBonus = Finite(ZoneFarmAnimalAttractionBonus, .12, 0, 1);
         ZoneTraderDormantSeed = Math.Clamp(ZoneTraderDormantSeed, 0, 100);

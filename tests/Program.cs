@@ -169,6 +169,7 @@ StakesRegression.Run(Check);
 BonfireRegression.Run(Check);
 VariantRegression.RunStability(Check);
 StabilityRegression.Run(Check);
+MigrationAuditRegression.Run(Check);
 VariantRegression.RunCounterplay(Check);
 EcologyRegression.Run(Check);
 VariantRegression.RunWeather(Check);

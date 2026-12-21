@@ -74,6 +74,7 @@ public static class StandaloneConfigStorage
         nameof(Config.ZoneBellOverrunThreshold),
         nameof(Config.ZoneFarmAnimalThreshold),
         nameof(Config.ZoneFarmAnimalAttractionBonus),
+        nameof(Config.ZoneFireActivityBonus),
     };
     public static readonly HashSet<string> LastWatchMainKeys =
         new(LastWatchMainKeyOrder, StringComparer.OrdinalIgnoreCase);

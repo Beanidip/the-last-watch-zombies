@@ -31,7 +31,7 @@ v2.0.9 source; syntax is exactly as registered (VS chat command API).
 
 | Command | Args | Effect / notes |
 |---|---|---|
-| `/lastwatch` | — | Your zone: active zombies in zone, dormant (zone/global/cap), ambient used/limit, dormant wakes today, your contribution, spawn status, settlement, paths, deaths, strongholds, bells, bonfire state, migration hour. Player only. |
+| `/lastwatch` | — | Your zone: active zombies in zone, dormant (zone/global/cap), ambient used/limit, dormant wakes today, your contribution, spawn status, settlement, paths, deaths, strongholds, bells, bonfire state, zone noise and fires burning now (2.7), migration hour. Player only. |
 | `/zombiemap` | — | Toggle the admin map overlay **for this session** (not saved); then close/reopen the map (M) to receive one snapshot. Red = loaded zombies, orange = dormant. Max 10,000 zones per snapshot. |
 | `/zombiecycle` | — | Run a migration roll now. Does **not** reset daily allowances or change `LastDailyRoll`. Saves population and zones. |
 | `/zombieturned` | (none) | Admin (`controlserver`): lists survivor zombies (and 2.6 turned zombies): whose they are, the item stacks each carries and the last known position as a `/tp =X =Y =Z` command. Dormant survivors are listed with where they sleep; they wake when a player comes within 96 blocks during the dormant wake window. |
@@ -88,6 +88,8 @@ v2.0.9 source; syntax is exactly as registered (VS chat command API).
 | `scaninterval` | `AiPreyScanIntervalSeconds` | `stormwakesdormant` | `TemporalStormWakesDormantAnytime` |
 | `lastseen` | `ZombieLostTargetPursuitSeconds` | `unstablevariantmult` | `UnstableZoneMaxVariantMultiplier` |
 | `keepaliverange` | `ZombieKeepActiveRadiusBlocks` | `riftleak` | `UnstableZoneRiftLeakEnabled` |
+| `firebonus` | `ZoneFireActivityBonus` | `huntnoise` | `ZoneHuntNoise` |
+| `presencecap` | `ZonePlayerPresenceMaxBonus` | | |
 
 Any other setting must be edited in the JSON files while the server is stopped
 (see `CONFIGURATION.md`). Server owners: `QUICKSTART.md` (shipped in the mod ZIP)
