@@ -11,14 +11,21 @@ entities never move between zones by this system.
 
 1. `TryStartScheduledHordeBeforeMigration(atMigrationRoll: true)` — guarantees a
    due seventh-night horde starts first even after a `/time` jump.
-2. `RunMigration(today)` — exactly one roll per in-game day. Skipped days
+2. The roll — exactly one per in-game day. Since 2.8 it is spread over
+   several ticks: `BeginSunset` snapshots players, domesticated livestock and
+   the zones to scan; `SunsetSliceTick` (every 200 ms) scans
+   `MigrationScanZonesPerTick` (8) of those zones for fires and industry; when
+   the scan is done, scoring, planning and applying the moves run in one tick
+   as one all-or-nothing transaction, from the stored-zombie counts at that
+   moment. A zone whose scan throws is logged and skipped. A shutdown
+   mid-scan skips that day's roll (missed-roll rule below). Skipped days
    (sleeping, time jumps, server offline) are **not** replayed; on load,
    daily allowances are reset once if a roll was missed.
 3. Bonfires still burning at sunset book their fuel for the next cycle.
 4. Daily allowances reset (ambient/dormant counters, per-player stats,
    `PlayerDeaths`, used bonfire records).
 
-`/zombiecycle` runs the same roll immediately **without** the daily reset.
+`/zombiecycle` runs the same roll immediately (whole scan in one call) **without** the daily reset.
 
 ## 2. Attraction score per target zone
 
@@ -31,20 +38,32 @@ than `ZoneFarmAnimalThreshold` loaded farm animals.
 | Stone paths | `StonePaths × 0.002` (max 300 paths → 0.6) | block code contains `stonepath`/`stone-path` |
 | Player deaths this cycle | `× 0.075` each | reset every sunset |
 | Any stronghold in zone | `+0.40` (`ZoneStrongholdBonus`) | flat, any tier |
-| Permanent settlement | `+0.30` | ≥25 paths **and** a stronghold |
-| Unmasked Survival players present at sunset | `+0.10` each | a player wearing a usable funeral mask (crouching not required) is not counted |
-| Livestock | `+0.12` if > 10 loaded sheep/goat/pig/chicken/cow… | loaded entities only |
+| Permanent settlement | `+0.30`, fading when abandoned (2.8) | ≥25 paths **and** a stronghold; see "Settlement fade" |
+| Unmasked Survival players present at sunset | `+0.10` each, max `+0.30` per zone (2.8, `ZonePlayerPresenceMaxBonus`) | a player wearing a usable funeral mask (crouching not required) is not counted |
+| Livestock | `+0.12` if > 10 loaded **domesticated** sheep/goat/pig/chicken/cow… | loaded entities only; since 2.8 only animals bred in captivity (`generation` > 0) or tamed (`ownedby`) count |
 | Forge | `+0.08` | industry scan, see below |
 | Active charcoal pit | `+0.10` | |
 | Anvil | `+0.06` | |
 | Each fire still burning (2.7) | `+0.05` (`ZoneFireActivityBonus`), max `+0.15` | campfire (fire pit), clay oven, bloomery, pit kiln, burning coal pile, modded heat sources; forges count as industry instead |
 
-Industry and fires are found by a once-per-sunset scan of the **block entities** in
+Industry and fires are found by a once-per-sunset scan (sliced over ticks since 2.8) of the **block entities** in
 **loaded** chunks of zones that contain a Survival player or a stronghold, or
 (2.7) recent player activity (noise; the 32 noisiest zones),
 counting only those from 8 below to 24 above the heightmap surface (block code
 contains `forge`, `charcoalpit`, `anvil`). Since 2.0.10 finished charcoal piles
-(plain blocks) no longer count; an active charcoal pit does.
+(plain blocks) no longer count; an active charcoal pit does. Fires: only
+`IHeatSource` block entities with heat ≥ 1; ground piles only while actually
+burning (2.8 early exit, before the heightmap lookup).
+
+### Settlement fade (2.8)
+
+Each permanent settlement counts the sunsets in a row it had no stronghold
+and no Survival player in the zone (`SettlementIdleDays`, saved, `LastWatchSave`
+v11). Its `+0.30` stays full for `ZoneSettlementFadeStartDays` (3) idle
+sunsets, then falls linearly to 0 over `ZoneSettlementFadeDays` (7). A
+stronghold or a player at sunset resets the count and restores it in full.
+`ZoneSettlementFadeDays = 0` never fades (2.7 behaviour). Only real sunsets
+count; `/zombiecycle` does not age settlements.
 
 Score → attraction **radius (zone rings)** via `AttractionTierRadius`:
 
@@ -59,8 +78,12 @@ Score → attraction **radius (zone rings)** via `AttractionTierRadius`:
 ### Zone noise (2.1)
 
 Each zone also carries an event-driven `NoiseScore` (saved, `LastWatchSave` v9):
-+0.002 per block a player places, +0.003 per block a player breaks, +0.01 per
-animal a player kills (2.7, `ZoneHuntNoise`), +0.08 per bell ring, capped at `ZoneMaxNoiseScore` (0.35). Zones with noise are scoring
++0.002 per block a Survival player places, +0.003 per block a Survival player
+breaks (2.8: Creative and spectator players make none), +0.01 per
+animal a player kills (2.7, `ZoneHuntNoise`; 2.8: animals only, not drifters,
+locusts, bowtorn, shivers or other mechanical creatures, wolves, hyenas, bees,
+traders or villagers), +0.08 once per zone per roll when its bells ring 1 or 2
+times (2.8: however many bells; the overrun ring adds none), capped at `ZoneMaxNoiseScore` (0.35). Zones with noise are scoring
 candidates; the noise is added to the zone's attraction score at the daily roll
 and then multiplied by `ZoneNoiseDecayMultiplier` (0.5; values below 0.01
 become 0). Bells ring after the roll, so a ring counts toward the next sunset.
@@ -136,7 +159,9 @@ ring; a loaded position that is no longer a bell is removed):
 
 Players within `ZoneBellRangeZones` (1) zone rings hear the sound and get a
 chat message. A global chat line announces the total moved if
-`ZoneMigrationChatAnnouncement` is on. Each ring adds noise to the bell's zone.
+`ZoneMigrationChatAnnouncement` is on. A 1- or 2-ring warning adds noise to the
+bell's zone once per roll, however many bells ring there; the 3-ring overrun
+warning adds none (2.8), so bells don't feed the horde they report.
 
 **Inspection (2.1):** right-clicking a bell (2 s per-player cooldown) gives a
 qualitative reading of the bell's zone (quiet, restless, gathering, overrun) and

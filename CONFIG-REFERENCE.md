@@ -157,6 +157,10 @@ The mod writes two JSON files under `VintagestoryData/ModConfig/`. Defaults belo
 | `ZoneAnvilActivityBonus` | `0.06` |
 | `ZoneFireActivityMaxBonus` | `0.15` |
 | `ZoneHuntNoise` | `0.01` |
+| `ZonePlayerPresenceMaxBonus` | `0.3` |
+| `ZoneSettlementFadeStartDays` | `3` |
+| `ZoneSettlementFadeDays` | `7` |
+| `MigrationScanZonesPerTick` | `8` |
 | `ZoneIndustrySurfaceBelowBlocks` | `8` |
 | `ZoneIndustrySurfaceAboveBlocks` | `24` |
 | `ZoneMaxNoiseScore` | `0.35` |

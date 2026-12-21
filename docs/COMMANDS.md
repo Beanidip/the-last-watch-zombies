@@ -87,6 +87,8 @@ v2.0.9 source; syntax is exactly as registered (VS chat command API).
 | `scaninterval` | `AiPreyScanIntervalSeconds` | `stormwakesdormant` | `TemporalStormWakesDormantAnytime` |
 | `lastseen` | `ZombieLostTargetPursuitSeconds` | `unstablevariantmult` | `UnstableZoneMaxVariantMultiplier` |
 | `keepaliverange` | `ZombieKeepActiveRadiusBlocks` | `riftleak` | `UnstableZoneRiftLeakEnabled` |
+| `firebonus` | `ZoneFireActivityBonus` | `huntnoise` | `ZoneHuntNoise` |
+| `presencecap` | `ZonePlayerPresenceMaxBonus` | | |
 
 Any other setting must be edited in the JSON files while the server is stopped
 (see `CONFIGURATION.md`). Server owners: `QUICKSTART.md` (shipped in the mod ZIP)

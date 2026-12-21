@@ -584,6 +584,26 @@ still lit at sunset)". `/zombiecycle` runs the sunset roll now.
 - [ ] `/zombieconfig firebonus 0`: fires stop counting. Set it back to 0.05.
 - [ ] A big base with many block entities: no lag spike at 18:00 (`/zombieperf`).
 
+## 4G. 2.8 migration fixes
+
+- [ ] Two bells in one zone, migrants arrive: `/lastwatch` noise rises by 0.08
+  once, not 0.16. With more than 30 stored zombies (3 rings, overrun), no noise.
+- [ ] A wild herd of 11+ sheep in a zone with nobody there: no livestock bonus
+  (`/zombiecycle` with verbose logging, or watch `/zombiemap`). Breed or tame
+  animals: they count.
+- [ ] Kill a wolf or a drifter: noise does not change. Kill a deer: +0.010.
+- [ ] In Creative, place and break blocks: noise does not change. In Survival
+  it does.
+- [ ] A settlement (25+ paths and a stronghold): break the stronghold, leave
+  the area for 4+ sunsets (`/time add 1day`, stay far away): its pull fades.
+  Come back at sunset or place a stronghold: full again.
+- [ ] Old 2.7 world: loads fine, zones and pins intact, `/lastwatch` works.
+- [ ] Many players or a big base: at 18:00 `/zombieperf` shows
+  `migration.scanSlice` in small pieces and no single big spike; the
+  migration still completes a few seconds later (chat announcement or log).
+- [ ] `/zombieconfig presencecap 0.1`: a crowd counts as one player. Set it
+  back to 0.3.
+
 ## 5. Save and upgrade checks
 
 - [ ] Copy a 2.0.9 or 2.0.10 world, note `/lastwatch` in a couple of zones and

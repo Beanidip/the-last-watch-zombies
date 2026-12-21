@@ -9,18 +9,18 @@
 
 | Field | Value |
 |---|---|
-| Project version | **2.7.0** (unreleased) on `feature/2.7-activity-attraction` (chain: `fix/2.0.10-stability` → `feature/2.1-counterplay-ecology` → `feature/2.2-weather-instability` → `fix/2.2.1-release-blockers` → `feature/2.2.2-zombie-model` → `feature/2.3-horde-entity` → `feature/2.4-performance` → `feature/2.5-zone-pins` → `feature/2.6-turned-players` → this); `main` = 2.0.9 gameplay + docs/tooling |
+| Project version | **2.8.0** (unreleased) on `fix/2.8-migration-audit` (chain: `fix/2.0.10-stability` → `feature/2.1-counterplay-ecology` → `feature/2.2-weather-instability` → `fix/2.2.1-release-blockers` → `feature/2.2.2-zombie-model` → `feature/2.3-horde-entity` → `feature/2.4-performance` → `feature/2.5-zone-pins` → `feature/2.6-turned-players` → `feature/2.7-activity-attraction` → this); `main` = 2.0.9 gameplay + docs/tooling |
 | Game target | Vintage Story 1.22.7, .NET 10 |
 | Repository | https://github.com/Beanidip/the-last-watch-zombies (visibility: **public** — owner confirmed public is fine) |
 | Primary branch | `main` |
-| Current development branch | `feature/2.7-activity-attraction`. Use `feature/<topic>` or `fix/<issue#>-<slug>` branches for code changes |
+| Current development branch | `fix/2.8-migration-audit`. Use `feature/<topic>` or `fix/<issue#>-<slug>` branches for code changes |
 | Pristine baseline | commit `b1f4675` on branch **`baseline/v2.0.9`** (never move/rebase it). Tree is byte-identical to `TheLastWatchZombies_Source_v2.0.9_Stable.zip` (SHA-256 `8c43186eb50a11f65ef7620f56a744259054bef74c7e51f985b5facc5b6ad062`). Parent `11b5b30` is the owner's GitHub "Initial commit" (LICENSE only) |
 | Tag `v2.0.9` | **Not on GitHub yet.** The cloud agent session's proxy blocks tag pushes. Owner: run the command below once |
-| Last completed task | 2.7: fires and hunting attract migration (owner request via another session: "more varieties of player action like a lit campfire"). Lit heat sources at sunset (+0.05 each, max +0.15), hunting noise (+0.01 per animal), scan also covers the 32 noisiest zones, `/lastwatch` shows noise and fires. Before that, 2.6.1: owner playtest found an infected death raised no turned zombie. Now ANY death while infected turns (2.6.0 turned only the infection's own blow), a PlayerDeath-event fallback (`TryTurn(fallback: true)`) catches a missed entity-death event, and every infected death is logged with the outcome. Verified on a real server that OnEntityDeath reaches the mod and `SpawnTurned` creates a `TurnedZombie`. 2.6: players who turn (`src/TurnedPlayers.cs`, entity `turnedplayer`, `/zombieturned`, save key `lastwatch-turned`): an infection death raises a named zombie carrying the player's belongings (taken in OnEntityDeath before vanilla's queued drop; no duplicates); killing it drops them. Before that: 2.5 zone pins and stakes, 2.4 crash guards |
+| Last completed task | 2.8: migration audit fixes (owner: "Make these fixes", via another session): bells add noise once per zone and none when overrun, only domesticated livestock, hunting noise for animals only, abandoned settlements fade, Creative players make no noise, ground piles only when burning, rift-leak sampling capped at 256 zones per sunset, the 18:00 scan sliced 8 zones per 200 ms tick, player presence capped at +0.30 per zone. Save v11 (`SettlementIdleDays`). Before that, 2.7: fires and hunting attract migration (owner request via another session: "more varieties of player action like a lit campfire"). Lit heat sources at sunset (+0.05 each, max +0.15), hunting noise (+0.01 per animal), scan also covers the 32 noisiest zones, `/lastwatch` shows noise and fires. Before that, 2.6.1: owner playtest found an infected death raised no turned zombie. Now ANY death while infected turns (2.6.0 turned only the infection's own blow), a PlayerDeath-event fallback (`TryTurn(fallback: true)`) catches a missed entity-death event, and every infected death is logged with the outcome. Verified on a real server that OnEntityDeath reaches the mod and `SpawnTurned` creates a `TurnedZombie`. 2.6: players who turn (`src/TurnedPlayers.cs`, entity `turnedplayer`, `/zombieturned`, save key `lastwatch-turned`): an infection death raises a named zombie carrying the player's belongings (taken in OnEntityDeath before vanilla's queued drop; no duplicates); killing it drops them. Before that: 2.5 zone pins and stakes, 2.4 crash guards |
 | Build status | ✅ Release build 0 warnings / 0 errors (local Linux + GitHub Actions) |
-| Test status | ✅ 2729/2729 regression assertions locally on 2.7.0 (+FireScan in StabilityRegression). 2.6.1: 2711 (+TurnedPlayerRegression incl. bite-while-infected and PlayerDeath fallback, fallback mutation-checked; mutation-checked bag-content skip, pause exemption, unload keep, duplicate-death guard). ✅ Owner: the horde creature works in game. ❌ 2.1–2.2.1 features, restored special models, zone pins and turned players not yet tested in a game client |
+| Test status | ✅ 2776/2776 regression assertions locally on 2.8.0 (+MigrationAuditRegression, incl. a 300-zone sliced-scan timing; bell, rift-budget and livestock fixes mutation-checked). 2.7.0: 2729 (+FireScan in StabilityRegression). 2.6.1: 2711 (+TurnedPlayerRegression incl. bite-while-infected and PlayerDeath fallback, fallback mutation-checked; mutation-checked bag-content skip, pause exemption, unload keep, duplicate-death guard). ✅ Owner: the horde creature works in game. ❌ 2.1–2.2.1 features, restored special models, zone pins and turned players not yet tested in a game client |
 | Open known issues | `docs/KNOWN_ISSUES.md`: #17–#26 fixed in 2.2.1; open: #1 smoke test, #2/#8 zombieween cure loss, #11 horde restart, #12-scale growth, #13 late-join horde, #27 remaining review findings (sneak flicker, attack LOS at open doors, knockback key, hard-coded item IDs, bonfire unload, worldgen stakes, …; pathfinding bursts fixed in 2.4) |
-| Immediate next steps | Owner playtest of turned players (`docs/PLAYTEST_1_NEW_CHANGES.md` §4E), zone pins (§4D), the horde creature (§4C) and the 2.2.2 body (§4B); remaining review items (#27); merge order `fix/2.0.10-stability` → `main` → 2.1 → 2.2 → 2.2.1 → 2.2.2 → 2.3 → 2.4 → 2.5 → 2.6 → 2.7 (**on hold** until the owner says so) |
+| Immediate next steps | Owner playtest of the 2.8 migration fixes (§4G), turned players (`docs/PLAYTEST_1_NEW_CHANGES.md` §4E), zone pins (§4D), the horde creature (§4C) and the 2.2.2 body (§4B); remaining review items (#27); merge order `fix/2.0.10-stability` → `main` → 2.1 → 2.2 → 2.2.1 → 2.2.2 → 2.3 → 2.4 → 2.5 → 2.6 → 2.7 → 2.8 (**on hold** until the owner says so) |
 | Issue backlog | #1 build smoke test · #2 population tests · #3 migration tests + vacuous check · #4 spawning verification · #5 AI perf · #6 infection/cure feasibility · #7 siege/ghost strongholds · #8 zombieween cure loss/growth · #9 stress tests · #10 docs/config review · #11 horde restart · #12 unreachable bait · #13 late-join horde (design) |
 
 Create the tag (owner, from any clone):
@@ -94,6 +94,30 @@ python3 scripts/gen-config-doc.py config-dump > docs/CONFIGURATION.md
 ```
 
 ## Dev log (newest first)
+
+### 2026-12-21 — migration audit fixes (`fix/2.8-migration-audit`, 2.8.0)
+- Owner approved the audit plan ("Make these fixes") via another session.
+- `src/LastWatchZones.cs`: `BellNoise` (once per zone per roll, none for 3
+  rings); `IsDomesticated` (`generation` > 0 or `ownedby`) gates livestock;
+  `IsHunt` excludes mechanical/rust creatures plus wolf, hyena, bee, trader,
+  villager, humanoid; `MakesNoise` (Survival only) gates block noise;
+  `SettlementFade` + `UpdateSettlementActivity` with `SettlementIdleDays`
+  (save v11); `PlayerPresenceAttraction` cap overload; ground piles only when
+  `IsBurning`, burning checks before the heightmap lookup; rift leak samples at
+  most `RiftLeakSamplesPerSunset` (256) new zones per sunset.
+- The 18:00 roll is split: `BeginSunset` (snapshot) → `SunsetSliceTick` every
+  200 ms runs `ScanSunset` on `MigrationScanZonesPerTick` (8) zones → when done,
+  `RunMigration(SunsetSnapshot)` scores, plans and applies atomically in one
+  tick. `/zombiecycle` and tests use the one-call path. `Tick` waits while a
+  scan is pending; a shutdown mid-scan skips that day's roll.
+- New settings (advanced): `ZonePlayerPresenceMaxBonus` 0.30
+  (`/zombieconfig presencecap`), `ZoneSettlementFadeStartDays` 3,
+  `ZoneSettlementFadeDays` 7, `MigrationScanZonesPerTick` 8.
+- Tests: `tests/MigrationAuditRegression.cs` (+46). 300-zone scan in the test
+  harness: 34 ms in one call vs ≤ about 1 ms per 8-zone slice over 38 ticks
+  (harness timings with proxy fakes, not a live server). Save-version tests now
+  expect v11 and refuse v12.
+- Not seen in a game client.
 
 ### 2026-12-21 — fires and hunting attract zombies (`feature/2.7-activity-attraction`, 2.7.0)
 

@@ -192,7 +192,7 @@ public static class StabilityRegression
     }
 
     // Fake world for LastWatchZones: a block map, loaded-chunk set, block entities.
-    sealed class World
+    internal sealed class World
     {
         public readonly Dictionary<(int, int, int), Block> Blocks = new();
         public readonly HashSet<(int, int)> LoadedColumns = new();
@@ -237,6 +237,13 @@ public static class StabilityRegression
             var pos = new BlockPos(x, y, z, 0);
             list[pos] = new TestBlockEntity { Pos = pos, Block = new Block { Code = new AssetLocation(code) } };
         }
+        public void AddBlockEntity(BlockEntity entity)
+        {
+            var p = entity.Pos;
+            var key = ((int)Math.Floor(p.X / 32.0), (int)Math.Floor(p.Y / 32.0), (int)Math.Floor(p.Z / 32.0));
+            if (!ChunkEntities.TryGetValue(key, out var list)) ChunkEntities[key] = list = new();
+            list[p] = entity;
+        }
         public void AddHeat(int x, int y, int z, string code, float heat, bool throws = false)
         {
             var key = ((int)Math.Floor(x / 32.0), (int)Math.Floor(y / 32.0), (int)Math.Floor(z / 32.0));
@@ -246,7 +253,7 @@ public static class StabilityRegression
         }
     }
 
-    static LastWatchZones Director(World world, out Dictionary<WatchZone, WatchZoneState> zones)
+    internal static LastWatchZones Director(World world, out Dictionary<WatchZone, WatchZoneState> zones)
     {
         var director = new LastWatchZones();
         var core = new SeventhNightSystem { Server = world.Api };

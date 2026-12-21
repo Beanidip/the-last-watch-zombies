@@ -4,6 +4,43 @@ All notable changes to The Last Watch Zombies. Gameplay versions follow
 `modinfo.json`. Repository-only changes (docs, tooling, CI) are listed under
 the version they were made against and do not change the packaged gameplay.
 
+## [2.8.0] — unreleased (branch `fix/2.8-migration-audit`)
+### Changed (migration audit)
+- **Bells:** a zone gains bell noise once per roll however many bells ring
+  there, and the overrun ring (3 rings) adds none, so bells no longer feed the
+  horde they warn about.
+- **Livestock:** only domesticated animals count toward the farm bonus (bred in
+  captivity, `generation` above 0, or tamed, `ownedby`). Wild herds no longer
+  make an empty meadow a "settlement".
+- **Hunting noise:** animals only. Drifters, locusts, bowtorn, shivers and other
+  mechanical/rust creatures, wolves, hyenas, bees, traders and villagers no
+  longer count.
+- **Settlements fade:** a permanent settlement with no stronghold and no player
+  at sunset for 3 sunsets loses its pull over the next 7
+  (`ZoneSettlementFadeStartDays`, `ZoneSettlementFadeDays`, advanced; fade days
+  0 = never). A stronghold or a player at sunset restores it in full.
+- **Creative and spectator players** make no building/digging noise.
+- **Player presence** is capped at +0.30 per zone
+  (`ZonePlayerPresenceMaxBonus`, advanced, `/zombieconfig presencecap`), so a
+  crowded hub can't reach the 10-ring tier on headcount alone.
+### Performance
+- **The 18:00 roll is spread over several ticks.** The fire/industry block
+  scan now covers `MigrationScanZonesPerTick` zones (default 8) every 0.2 s;
+  scoring, planning and applying the moves still happen in one tick as one
+  all-or-nothing transaction once the scan is done. A test with 300 loaded
+  player zones measured 34 ms in one tick before and at most about 1 ms per
+  slice after (test harness timings, not a live server). `/zombiecycle` still
+  runs the whole roll at once. A shutdown mid-scan skips that day's roll (the
+  existing missed-roll rule).
+- **Fire scan exits early:** ground piles are only checked when actually
+  burning, and the burning checks run before the heightmap lookup.
+- **Rift leak after a restart:** at most 256 zones have their temporal
+  stability sampled per sunset; the rest are sampled on later sunsets.
+### Save format
+- `LastWatchSave` v11 adds `SettlementIdleDays` per zone (omitted when 0).
+  Saves v1–10 load unchanged; an older mod version refuses a v11 save (fail
+  closed, as before).
+
 ## [2.7.0] — unreleased (branch `feature/2.7-activity-attraction`)
 ### Added
 - **Fires attract zombies.** Every fire still burning at the sunset migration

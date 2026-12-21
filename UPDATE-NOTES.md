@@ -1,3 +1,17 @@
+# 2.8.0 — fairer migration, smoother 18:00 (unreleased)
+- **Bells no longer feed the horde.** Bells add noise once per area per evening,
+  and the "overrun" ring adds none.
+- **Only your animals count as livestock.** Wild herds no longer attract zombies.
+- **Only real hunting is noise.** Killing drifters, locusts, wolves or bees
+  makes no noise.
+- **Abandoned settlements go quiet.** Leave a settlement with no stronghold and
+  nobody there for about 10 days and it stops pulling zombies; come back or
+  place a stronghold and the pull returns.
+- **Creative builders make no noise.**
+- **Big servers:** the 18:00 migration check is now spread over a few seconds
+  instead of one spike, and a crowd of players in one place adds at most +0.30
+  attraction (`/zombieconfig presencecap`).
+
 # 2.7.0 — fires and hunting draw the dead (unreleased)
 - **Fires attract zombies.** A campfire, clay oven, bloomery, pit kiln or burning
   coal pile still lit at sunset pulls zombies toward that area (each fire counts,

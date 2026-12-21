@@ -19,6 +19,7 @@ public static class AdminConfiguration
         ["grabberchance"] = nameof(Config.GrabberSpawnChance),
         ["firebonus"] = nameof(Config.ZoneFireActivityBonus),
         ["huntnoise"] = nameof(Config.ZoneHuntNoise),
+        ["presencecap"] = nameof(Config.ZonePlayerPresenceMaxBonus),
         ["hivechance"] = nameof(Config.HiveSpawnChance),
         ["screamerchance"] = nameof(Config.ScreamerSpawnChance),
         ["bloaterchance"] = nameof(Config.BloaterSpawnChance),
