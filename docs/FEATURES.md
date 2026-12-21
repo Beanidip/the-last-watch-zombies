@@ -69,7 +69,8 @@ mission description; deviations from it are called out.
 
 See `POPULATION_SYSTEM.md` and `MIGRATION.md`. Dormant pool, zone index,
 dormant-first reactivation (2.1; ambient-first optional), Alpha-led migration
-packs (2.1), event-driven zone noise (2.1), sunset migration with tiered attraction, bonfire
+packs (2.1), event-driven zone noise (2.1; hunting adds noise in 2.7), lit fires at
+sunset attract (2.7), sunset migration with tiered attraction, bonfire
 pinning/lures, bells, trader seeding, explored-zone ledger: **Implemented**.
 Radius-based wake mode: **inert**.
 

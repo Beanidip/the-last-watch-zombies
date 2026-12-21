@@ -146,6 +146,7 @@ public sealed class LastWatchZones : ModSystem, IZombieWorldDirector
         api.Event.OnEntitySpawn += e => SafeCall.Run(api.Logger, "zones.entitySpawn", () => OnPotentialTrader(e));
         api.Event.OnEntityLoaded += e => SafeCall.Run(api.Logger, "zones.entityLoaded", () => OnPotentialTrader(e));
         api.Event.PlayerDeath += (p, d) => SafeCall.Run(api.Logger, "zones.playerDeath", () => Died(p, d));
+        api.Event.OnEntityDeath += (e, d) => SafeCall.Run(api.Logger, "zones.hunt", () => Hunted(e, d));
         api.Event.BreakBlock += PlayerBreak;
         api.Event.ChunkColumnLoaded += (c, ch) => SafeCall.Run(api.Logger, "zones.columnLoaded", () => RememberLoadedColumn(c, ch));
         ticker = api.Event.RegisterGameTickListener(SafeCall.Tick(api.Logger, "zones.tick", Tick), 5000);
@@ -271,11 +272,14 @@ public sealed class LastWatchZones : ModSystem, IZombieWorldDirector
                 var key = WatchZone.FromBlock((int)Math.Floor(p.X), (int)Math.Floor(p.Z), p.Dimension);
                 var data = SnapshotAt(key);
                 string rollClock = TimeSpan.FromHours(core.Settings.ZoneMigrationHour).ToString(@"hh\:mm");
+                double noise = zones.TryGetValue(key, out var zoneState) ? zoneState.NoiseScore : 0;
+                int firesNow = ScanActivityInLoadedZone(key).Fires;
                 return TextCommandResult.Success($"zone {key.X},{key.Z} dimension {key.Dimension}: " +
                     $"active loaded zombies in this zone {data.ActiveZombies}, dormant this zone {data.Dormant}, global dormant {Population.DormantCount} ({Population.NaturalDormantCount} natural of storage cap {core.Settings.DormantPopulationCap}, {Population.EventSeededCount} from events outside the cap), new ambient spawns this zone {data.AmbientAdded}/{AmbientLimit(key)} this cycle (shared), dormant reactivated today {ReactivatedToday(key)}/{(core.Settings.DormantReactivationPerZonePerDay == 0 ? "unlimited" : core.Settings.DormantReactivationPerZonePerDay.ToString())}, your contribution {AmbientAddedForPlayer(key, player.PlayerUID)}, spawn status: {core.ZoneSpawnStatus(key)}, settlement {data.Settlement}, " +
                     $"paths {data.Paths}, deaths {data.Deaths}, strongholds {data.Strongholds}, " +
                     $"bells {data.Bells}, burning bonfires {data.BurningBonfires}, live bonfire {data.BonfireStacks} stacks, " +
-                    $"sunset-cycle bonfire peak {data.BonfireDayStacks} stacks, next-roll lure {data.BonfireDayRadius} zones. " +
+                    $"sunset-cycle bonfire peak {data.BonfireDayStacks} stacks, next-roll lure {data.BonfireDayRadius} zones, " +
+                    $"noise {noise:0.000}, fires burning now {firesNow} (+{FireAttraction(firesNow, core.Settings):0.00} attraction if still lit at sunset). " +
                     $"Migration rolls daily at {rollClock} (world time). Admins: use /zombiemap, then open M for a single zone snapshot." +
                     "\n" + ZonePins.DescribeEffect(PinEffect(key)));
             });
@@ -680,6 +684,19 @@ public sealed class LastWatchZones : ModSystem, IZombieWorldDirector
     public const double NoisePerBlockPlaced = 0.002;
     public const double NoisePerBlockBroken = 0.003;
     public const double NoisePerBellRing = 0.08;
+    // A player killing an animal (anything alive that is not a player or a
+    // zombie) makes noise where it fell. Event-driven, no scan.
+    internal static bool IsHunt(Entity killed, DamageSource source) =>
+        killed is EntityAgent && killed is not EntityPlayer && killed is not Zombie &&
+        source?.GetCauseEntity() is EntityPlayer;
+    internal void Hunted(Entity killed, DamageSource source)
+    {
+        if (!zonesLoaded || !core.Settings.LastWatchEnabled || core.Settings.ZoneHuntNoise <= 0 ||
+            !IsHunt(killed, source)) return;
+        var pos = killed.Pos;
+        AddNoise(GetOrCreate(WatchZone.FromBlock((int)Math.Floor(pos.X), (int)Math.Floor(pos.Z), pos.Dimension)),
+            core.Settings.ZoneHuntNoise, core.Settings);
+    }
     internal static void AddNoise(WatchZoneState zone, double amount, Config c)
     {
         if (zone == null || amount <= 0) return;
@@ -749,14 +766,37 @@ public sealed class LastWatchZones : ModSystem, IZombieWorldDirector
         if (code.Contains("anvil", StringComparison.OrdinalIgnoreCase)) return 4;
         return 0;
     }
-    // Forges, anvils and charcoal pits are block entities, so the once-per-
-    // sunset scan enumerates the block entities of the zone's LOADED chunks
+    // A fire still burning: any heat-source block entity (fire pit/campfire,
+    // clay oven, bloomery, pit kiln, burning coal pile, modded heat sources)
+    // giving real heat. Forges are left out: they count as industry. A
+    // smouldering fire pit (heat 0.25) is not a fire. A broken modded heat
+    // source never stops the scan.
+    internal static bool IsLitFire(BlockEntity entity, IWorldAccessor world)
+    {
+        if (entity is not IHeatSource heat || entity.Pos == null || IndustryFlag(entity.Block) != 0) return false;
+        try { return heat.GetHeatStrength(world, entity.Pos, entity.Pos) >= 1f; }
+        catch { return false; }
+    }
+    internal static double FireAttraction(int fires, Config c) =>
+        fires <= 0 ? 0 : Math.Min(c.ZoneFireActivityMaxBonus, fires * c.ZoneFireActivityBonus);
+    // Zones with recent player activity (noise) are scanned too, so a camp a
+    // player left burning still counts; the noisiest first, at most this many.
+    public const int MaxActivityZonesScanned = 32;
+
+    int ScanIndustryInLoadedZone(WatchZone zone) => ScanActivityInLoadedZone(zone).Flags;
+
+    // Forges, anvils, charcoal pits and fires are block entities, so the once-
+    // per-sunset scan enumerates the block entities of the zone's LOADED chunks
     // (3x3 columns, every height) instead of reading ~300k individual blocks.
     // Only entities within the configured band around the terrain surface
-    // count. Unloaded chunks are skipped, never loaded.
-    int ScanIndustryInLoadedZone(WatchZone zone)
+    // count. Unloaded chunks are skipped, never loaded. Stops once every
+    // industry type and enough fires to reach the fire cap are found.
+    (int Flags, int Fires) ScanActivityInLoadedZone(WatchZone zone)
     {
-        int flags = 0;
+        int flags = 0, fires = 0;
+        var c = core.Settings;
+        int firesNeeded = c.ZoneFireActivityBonus <= 0 ? 0
+            : (int)Math.Ceiling(c.ZoneFireActivityMaxBonus / c.ZoneFireActivityBonus - 1e-9);
         var world = sapi.World.BlockAccessor;
         int below = core.Settings.ZoneIndustrySurfaceBelowBlocks;
         int above = core.Settings.ZoneIndustrySurfaceAboveBlocks;
@@ -771,15 +811,19 @@ public sealed class LastWatchZones : ModSystem, IZombieWorldDirector
             core.Profiler.Count("migration.industryBlockEntities", entities.Count);
             foreach (var entity in entities.Values)
             {
-                int type = IndustryFlag(entity?.Block);
-                if (type == 0 || (flags & type) == type || entity.Pos == null) continue;
+                if (entity?.Pos == null) continue;
+                int type = IndustryFlag(entity.Block);
+                bool wantIndustry = type != 0 && (flags & type) != type;
+                bool wantFire = type == 0 && fires < firesNeeded && entity is IHeatSource;
+                if (!wantIndustry && !wantFire) continue;
                 int surface = world.GetTerrainMapheightAt(entity.Pos);
                 if (entity.Pos.Y < surface - below || entity.Pos.Y > surface + above) continue;
-                flags |= type;
-                if (flags == 7) return flags;
+                if (wantIndustry) flags |= type;
+                else if (IsLitFire(entity, sapi.World)) fires++;
+                if (flags == 7 && fires >= firesNeeded) return (flags, fires);
             }
         }
-        return flags;
+        return (flags, fires);
     }
     void OnPotentialTrader(Entity entity)
     {
@@ -1205,17 +1249,21 @@ public sealed class LastWatchZones : ModSystem, IZombieWorldDirector
             .Select(p => WatchZone.FromBlock((int)Math.Floor(p.Entity.Pos.X),
                 (int)Math.Floor(p.Entity.Pos.Z), p.Entity.Pos.Dimension))
             .Concat(zones.Values.Where(z => z.Strongholds.Count > 0).Select(z => z.Key))
+            .Concat(zones.Values.Where(z => z.NoiseScore > 0).OrderByDescending(z => z.NoiseScore)
+                .Take(MaxActivityZonesScanned).Select(z => z.Key))
             .Distinct().ToArray();
         var industryAtSunset = new Dictionary<WatchZone, int>();
+        var firesAtSunset = new Dictionary<WatchZone, int>();
         foreach (var key in industryZones)
         {
-            int found = ScanIndustryInLoadedZone(key);
-            if (found != 0) industryAtSunset[key] = found;
+            var found = ScanActivityInLoadedZone(key);
+            if (found.Flags != 0) industryAtSunset[key] = found.Flags;
+            if (found.Fires > 0) firesAtSunset[key] = found.Fires;
         }
         core.Profiler.Count("migration.industryZonesInspected", industryZones.Length);
         var targets = zones.Values.Where(z => z.PermanentSettlement || z.NoiseScore > 0 ||
             z.StonePaths > 0 || z.PlayerDeaths > 0 || z.Strongholds.Count > 0 ||
-            industryAtSunset.ContainsKey(z.Key)).ToArray();
+            industryAtSunset.ContainsKey(z.Key) || firesAtSunset.ContainsKey(z.Key)).ToArray();
         // Use the strongest bonfire ignited DURING THE FINISHED DAY (today-1),
         // regardless of whether its nine-hour physical fire is still alight.
         // 3+ stacks block outbound migration; 6/9/12 attract from 1/2/3 zones.
@@ -1232,6 +1280,7 @@ public sealed class LastWatchZones : ModSystem, IZombieWorldDirector
         // automatically extend the settlement tier.
         var targetKeys = targets.Select(z => z.Key).Concat(playersAtSunset.Keys)
             .Concat(industryAtSunset.Keys)
+            .Concat(firesAtSunset.Keys)
             .Concat(livestockByZone.Where(p => p.Value > C.ZoneFarmAnimalThreshold).Select(p => p.Key))
             .Distinct().ToArray();
         // Four simple attraction tiers plus a rare ten-ring maximum. Compute
@@ -1249,6 +1298,7 @@ public sealed class LastWatchZones : ModSystem, IZombieWorldDirector
                 ((industryAtSunset.GetValueOrDefault(key) & 1) != 0 ? C.ZoneForgeActivityBonus : 0) +
                 ((industryAtSunset.GetValueOrDefault(key) & 2) != 0 ? C.ZoneCharcoalActivityBonus : 0) +
                 ((industryAtSunset.GetValueOrDefault(key) & 4) != 0 ? C.ZoneAnvilActivityBonus : 0) +
+                FireAttraction(firesAtSunset.GetValueOrDefault(key), C) +
                 ZoneNoiseContribution(key, t?.NoiseScore ?? 0, sapi.World.SeaLevel);
             if (score <= 0) continue;
             int reach = AttractionTierRadius(score, C);

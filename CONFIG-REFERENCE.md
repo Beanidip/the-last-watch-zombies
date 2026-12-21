@@ -40,6 +40,7 @@ The mod writes two JSON files under `VintagestoryData/ModConfig/`. Defaults belo
 | `ZoneMigrationChatAnnouncement` | `true` |
 | `ZoneBellRangeZones` | `1` |
 | `ZoneBonfireAttractionBonus` | `0.7` |
+| `ZoneFireActivityBonus` | `0.05` |
 | `ZoneFarmAnimalThreshold` | `10` |
 | `ZoneFarmAnimalAttractionBonus` | `0.12` |
 | `ZoneTraderDormantSeed` | `10` |
@@ -154,6 +155,8 @@ The mod writes two JSON files under `VintagestoryData/ModConfig/`. Defaults belo
 | `ZoneForgeActivityBonus` | `0.08` |
 | `ZoneCharcoalActivityBonus` | `0.1` |
 | `ZoneAnvilActivityBonus` | `0.06` |
+| `ZoneFireActivityMaxBonus` | `0.15` |
+| `ZoneHuntNoise` | `0.01` |
 | `ZoneIndustrySurfaceBelowBlocks` | `8` |
 | `ZoneIndustrySurfaceAboveBlocks` | `24` |
 | `ZoneMaxNoiseScore` | `0.35` |

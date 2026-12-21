@@ -17,6 +17,8 @@ public static class AdminConfiguration
     public static readonly Dictionary<string, string> Keys = new(StringComparer.OrdinalIgnoreCase)
     {
         ["grabberchance"] = nameof(Config.GrabberSpawnChance),
+        ["firebonus"] = nameof(Config.ZoneFireActivityBonus),
+        ["huntnoise"] = nameof(Config.ZoneHuntNoise),
         ["hivechance"] = nameof(Config.HiveSpawnChance),
         ["screamerchance"] = nameof(Config.ScreamerSpawnChance),
         ["bloaterchance"] = nameof(Config.BloaterSpawnChance),

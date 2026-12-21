@@ -21,6 +21,8 @@
   "ZoneForgeActivityBonus": 0.08,
   "ZoneCharcoalActivityBonus": 0.1,
   "ZoneAnvilActivityBonus": 0.06,
+  "ZoneFireActivityMaxBonus": 0.15,
+  "ZoneHuntNoise": 0.01,
   "ZoneIndustrySurfaceBelowBlocks": 8,
   "ZoneIndustrySurfaceAboveBlocks": 24,
   "ZoneMaxNoiseScore": 0.35,

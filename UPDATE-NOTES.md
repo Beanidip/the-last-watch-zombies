@@ -1,3 +1,11 @@
+# 2.7.0 — fires and hunting draw the dead (unreleased)
+- **Fires attract zombies.** A campfire, clay oven, bloomery, pit kiln or burning
+  coal pile still lit at sunset pulls zombies toward that area (each fire counts,
+  up to three). Let it burn out before dusk to stay quieter.
+- **Hunting makes noise.** Every animal you kill adds a little to your area's
+  noise, like building does.
+- Admins: `/zombieconfig firebonus 0` turns fire attraction off.
+
 # 2.6.1 — players who turn, fixed (unreleased)
 - **Any death while infected turns you**: the infection, a zombie's bite, a fall.
   Before, only the infection's own damage did, so being finished off by a zombie

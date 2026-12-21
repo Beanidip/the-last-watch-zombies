@@ -4,6 +4,23 @@ All notable changes to The Last Watch Zombies. Gameplay versions follow
 `modinfo.json`. Repository-only changes (docs, tooling, CI) are listed under
 the version they were made against and do not change the packaged gameplay.
 
+## [2.7.0] — unreleased (branch `feature/2.7-activity-attraction`)
+### Added
+- **Fires attract zombies.** Every fire still burning at the sunset migration
+  roll adds +0.05 to its zone's attraction, up to +0.15 (three fires): lit
+  campfires (fire pits), clay ovens, bloomeries, pit kilns, burning coal piles
+  and any modded heat source. Detected by the existing once-per-sunset scan of
+  loaded block entities (`IHeatSource`, heat ≥ 1, so smouldering embers don't
+  count); forges keep counting as industry. Settings `ZoneFireActivityBonus`
+  (main, `/zombieconfig firebonus`, 0 turns it off) and
+  `ZoneFireActivityMaxBonus` (advanced).
+- **Hunting makes noise.** Each animal a player kills adds +0.01 zone noise
+  (`ZoneHuntNoise`, advanced, `/zombieconfig huntnoise`), event-driven, within
+  the existing noise cap and decay.
+- The sunset scan now also covers zones with recent player activity (noise),
+  the 32 noisiest, so a camp left burning while the player is away still counts.
+  No save-format change.
+
 ## [2.6.1] — unreleased (branch `feature/2.6-turned-players`)
 ### Changed
 - **Any death while infected now turns the player**, not only a death from the

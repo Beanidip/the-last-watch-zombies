@@ -565,6 +565,25 @@ inside it, and wear some clothing.
 Reset afterwards: `/zombieconfig normalhits 4`, `/zombieconfig fataldays 7`,
 `/zombieconfig turnedplayers on`, `/zombieconfig turnedgear on`.
 
+## 4F. 2.7 fires and hunting
+
+`/lastwatch` now ends with "noise …, fires burning now N (+X attraction if
+still lit at sunset)". `/zombiecycle` runs the sunset roll now.
+
+- [ ] Light a campfire (fire pit) and keep it fuelled: `/lastwatch` shows
+  "fires burning now 1 (+0.05 …)". Let it go out: back to 0.
+- [ ] Light three or four fires (fire pit, clay oven, pit kiln): the count stops
+  at 3 and the bonus at +0.15.
+- [ ] A fire pit that has burned down to embers counts as 0.
+- [ ] With zombies stored a zone or two away, keep fires lit over a few
+  sunsets: more of them drift toward you than without (compare `/zombiemap`).
+- [ ] Leave a fire burning, walk 200+ blocks away (chunk still loaded, e.g. a
+  second player nearby), `/zombiecycle`: it still counts if you built or broke
+  blocks there recently.
+- [ ] Kill a few animals, `/lastwatch`: "noise" goes up by 0.010 each.
+- [ ] `/zombieconfig firebonus 0`: fires stop counting. Set it back to 0.05.
+- [ ] A big base with many block entities: no lag spike at 18:00 (`/zombieperf`).
+
 ## 5. Save and upgrade checks
 
 - [ ] Copy a 2.0.9 or 2.0.10 world, note `/lastwatch` in a couple of zones and

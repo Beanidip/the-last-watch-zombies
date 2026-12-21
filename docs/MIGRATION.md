@@ -37,9 +37,11 @@ than `ZoneFarmAnimalThreshold` loaded farm animals.
 | Forge | `+0.08` | industry scan, see below |
 | Active charcoal pit | `+0.10` | |
 | Anvil | `+0.06` | |
+| Each fire still burning (2.7) | `+0.05` (`ZoneFireActivityBonus`), max `+0.15` | campfire (fire pit), clay oven, bloomery, pit kiln, burning coal pile, modded heat sources; forges count as industry instead |
 
-Industry is found by a once-per-sunset scan of the **block entities** in
-**loaded** chunks of zones that contain a Survival player or a stronghold,
+Industry and fires are found by a once-per-sunset scan of the **block entities** in
+**loaded** chunks of zones that contain a Survival player or a stronghold, or
+(2.7) recent player activity (noise; the 32 noisiest zones),
 counting only those from 8 below to 24 above the heightmap surface (block code
 contains `forge`, `charcoalpit`, `anvil`). Since 2.0.10 finished charcoal piles
 (plain blocks) no longer count; an active charcoal pit does.
@@ -57,12 +59,12 @@ Score → attraction **radius (zone rings)** via `AttractionTierRadius`:
 ### Zone noise (2.1)
 
 Each zone also carries an event-driven `NoiseScore` (saved, `LastWatchSave` v9):
-+0.002 per block a player places, +0.003 per block a player breaks, +0.08 per
-bell ring, capped at `ZoneMaxNoiseScore` (0.35). Zones with noise are scoring
++0.002 per block a player places, +0.003 per block a player breaks, +0.01 per
+animal a player kills (2.7, `ZoneHuntNoise`), +0.08 per bell ring, capped at `ZoneMaxNoiseScore` (0.35). Zones with noise are scoring
 candidates; the noise is added to the zone's attraction score at the daily roll
 and then multiplied by `ZoneNoiseDecayMultiplier` (0.5; values below 0.01
 become 0). Bells ring after the roll, so a ring counts toward the next sunset.
-No world scans: only existing place/break events and bell announcements.
+No world scans: only existing place/break/death events and bell announcements.
 
 ## 3. Pit bonfires (independent lure)
 

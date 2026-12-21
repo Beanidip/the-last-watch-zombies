@@ -31,7 +31,7 @@ v2.0.9 source; syntax is exactly as registered (VS chat command API).
 
 | Command | Args | Effect / notes |
 |---|---|---|
-| `/lastwatch` | — | Your zone: active zombies in zone, dormant (zone/global/cap), ambient used/limit, dormant wakes today, your contribution, spawn status, settlement, paths, deaths, strongholds, bells, bonfire state, migration hour. Player only. |
+| `/lastwatch` | — | Your zone: active zombies in zone, dormant (zone/global/cap), ambient used/limit, dormant wakes today, your contribution, spawn status, settlement, paths, deaths, strongholds, bells, bonfire state, zone noise and fires burning now (2.7), migration hour. Player only. |
 | `/zombiemap` | — | Toggle the admin map overlay **for this session** (not saved); then close/reopen the map (M) to receive one snapshot. Red = loaded zombies, orange = dormant. Max 10,000 zones per snapshot. |
 | `/zombiecycle` | — | Run a migration roll now. Does **not** reset daily allowances or change `LastDailyRoll`. Saves population and zones. |
 | `/zombieturned` | (none) | 2.6 admin (`controlserver`): lists players who turned into zombies, the item stacks each carries, how long ago and the last known position as a `/tp =X =Y =Z` command. Positions update when the zombie's chunk unloads and at each world save. |

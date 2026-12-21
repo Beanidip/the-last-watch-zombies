@@ -102,6 +102,13 @@ public class Config
     public double ZoneForgeActivityBonus = 0.08;
     public double ZoneCharcoalActivityBonus = 0.10;
     public double ZoneAnvilActivityBonus = 0.06;
+    // 2.7: every fire still burning at sunset (campfire/fire pit, clay oven,
+    // bloomery, pit kiln, burning coal pile; any vanilla or modded heat source
+    // except the forge, which counts as industry) adds this, up to the cap.
+    public double ZoneFireActivityBonus = 0.05;
+    public double ZoneFireActivityMaxBonus = 0.15;
+    // 2.7: noise added to a zone each time a player kills an animal there.
+    public double ZoneHuntNoise = 0.01;
     public int ZoneFarmAnimalThreshold = 10;
     public double ZoneFarmAnimalAttractionBonus = 0.12;
     public int ZoneTraderDormantSeed = 10;
@@ -453,6 +460,9 @@ public class Config
         ZoneForgeActivityBonus = Finite(ZoneForgeActivityBonus, .08, 0, 1);
         ZoneCharcoalActivityBonus = Finite(ZoneCharcoalActivityBonus, .10, 0, 1);
         ZoneAnvilActivityBonus = Finite(ZoneAnvilActivityBonus, .06, 0, 1);
+        ZoneFireActivityBonus = Finite(ZoneFireActivityBonus, .05, 0, 1);
+        ZoneFireActivityMaxBonus = Finite(ZoneFireActivityMaxBonus, .15, 0, 1);
+        ZoneHuntNoise = Finite(ZoneHuntNoise, .01, 0, 1);
         ZoneFarmAnimalThreshold = Math.Clamp(ZoneFarmAnimalThreshold, 0, 1000);
         ZoneFarmAnimalAttractionBonus = Finite(ZoneFarmAnimalAttractionBonus, .12, 0, 1);
         ZoneTraderDormantSeed = Math.Clamp(ZoneTraderDormantSeed, 0, 100);
