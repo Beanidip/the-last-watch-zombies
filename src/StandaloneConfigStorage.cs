@@ -83,6 +83,7 @@ public static class StandaloneConfigStorage
     {
         nameof(Config.GrabberSpawnChance), nameof(Config.HiveSpawnChance),
         nameof(Config.ScreamerSpawnChance), nameof(Config.BloaterSpawnChance),
+        nameof(Config.AlphaSpawnChance),
         nameof(Config.GrabberLeapCooldownSeconds), nameof(Config.HiveBeeCooldownSeconds),
         nameof(Config.BloaterBurstRadius), nameof(Config.BloaterBurstDamage),
         nameof(Config.BloaterRotDrop), nameof(Config.BloaterPoisonSeconds),

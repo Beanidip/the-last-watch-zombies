@@ -40,16 +40,20 @@ public static class WeatherRegression
         var off = new Config { UnstableZoneStabilityThreshold = 0 }; off.Validate();
         check(Rules.UnstableVariantMultiplier(0, off) == 1, "threshold 0 disables variant scaling");
         var s = ZombieVariantRules.ScaledChances(c, 2.5);
-        check(Math.Abs(s.Grabber - .1) < 1e-9 && Math.Abs(s.Hive - .05) < 1e-9 && Math.Abs(s.Screamer - .025) < 1e-9 && Math.Abs(s.Bloater - .075) < 1e-9,
-              "defaults ×2.5: 10% / 5% / 2.5% / 7.5%");
-        var heavy = new Config { GrabberSpawnChance = .2, HiveSpawnChance = .2, ScreamerSpawnChance = .2, BloaterSpawnChance = .2 }; heavy.Validate();
+        check(Math.Abs(s.Grabber - .1) < 1e-9 && Math.Abs(s.Hive - .05) < 1e-9 && Math.Abs(s.Screamer - .025) < 1e-9 && Math.Abs(s.Bloater - .075) < 1e-9 &&
+              Math.Abs(s.Alpha - .025) < 1e-9, "defaults ×2.5: 10% / 5% / 2.5% / 7.5% / alpha 2.5%");
+        var heavy = new Config { GrabberSpawnChance = .2, HiveSpawnChance = .2, ScreamerSpawnChance = .2, BloaterSpawnChance = .2, AlphaSpawnChance = 0 }; heavy.Validate();
         var n = ZombieVariantRules.ScaledChances(heavy, 2.5);
         check(Math.Abs(n.Grabber + n.Hive + n.Screamer + n.Bloater - 1) < 1e-9 && Math.Abs(n.Grabber - .25) < 1e-9,
               "scaled chances above 1 are normalized (no ordinary zombies left)");
         check(ZombieVariantRules.Roll(.99, heavy, 2.5) == ZombieVariant.Bloater && ZombieVariantRules.Roll(.5, heavy, 2.5) == ZombieVariant.Screamer &&
               ZombieVariantRules.Roll(.99, heavy, 1) == ZombieVariant.Normal, "roll uses the normalized scaled chances");
         check(Enumerable.Range(0, 1000).All(i => ZombieVariantRules.Roll(i / 1000.0, heavy, 10) != ZombieVariant.Alpha),
-              "Alphas are never rolled by variant chance");
+              "alphachance 0: Alphas are never rolled");
+        var withAlpha = new Config { GrabberSpawnChance = .2, HiveSpawnChance = .2, ScreamerSpawnChance = .2, BloaterSpawnChance = .2, AlphaSpawnChance = .2 }; withAlpha.Validate();
+        var na = ZombieVariantRules.ScaledChances(withAlpha, 2.5);
+        check(Math.Abs(na.Grabber + na.Hive + na.Screamer + na.Bloater + na.Alpha - 1) < 1e-9 && Math.Abs(na.Alpha - .2) < 1e-9 &&
+              ZombieVariantRules.Roll(.99, withAlpha, 2.5) == ZombieVariant.Alpha, "alphas are normalized with the other specials");
         check(Rules.GetSpawnLightMode(false, c, stormDormantWake: true) == Rules.SpawnLightMode.BlockLightOnly &&
               Rules.GetSpawnLightMode(false, c) == Rules.SpawnLightMode.SunAndBlockLight, "storm-allowed dormant wakes ignore sunlight only");
     }

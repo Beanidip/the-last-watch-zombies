@@ -4,6 +4,20 @@ All notable changes to The Last Watch Zombies. Gameplay versions follow
 `modinfo.json`. Repository-only changes (docs, tooling, CI) are listed under
 the version they were made against and do not change the packaged gameplay.
 
+## [2.9.1] — unreleased (branch `claude/project-thread-u86g11`)
+### Added
+- **Alpha zombies join the special-zombie pool**: `AlphaSpawnChance` (default
+  1%, `/zombieconfig alphachance`) rolls an Alpha for ambient, horde and
+  dormant-wake spawns, scaled by unstable zones and normalized with the other
+  special chances like Grabber/Hive/Screamer/Bloater.
+### Changed
+- When survivor zombies are switched off (or none can rise) and a player dies
+  **infected**, an Alpha zombie rises after they respawn instead. This ignores
+  `SpawnAlphaOnPlayerDeath` and the night-only schedule, but still respects
+  `/zombiepause`, the active cap, land claims and Safe pins (dormant Alpha
+  fallback if there is no room).
+- Regression: 2,849 assertions.
+
 ## [2.9.0] — unreleased (branch `claude/project-thread-u86g11`)
 ### Merged
 - Two lines that were both called 2.7.0 come together: the survivor-zombie

@@ -28,6 +28,7 @@ D = {
     "HiveSpawnChance": "Chance of a Hive Zombie.",
     "ScreamerSpawnChance": "Chance of a Screamer.",
     "BloaterSpawnChance": "Chance of a Bloater.",
+    "AlphaSpawnChance": "Chance that a rolled spawn (ambient, horde, dormant wake) is an Alpha zombie. Part of the special pool: scaled by unstable zones and normalized with the other chances.",
     "GrabberLeapCooldownSeconds": "Seconds between Grabber leaps (leap at prey 2–7 blocks away, clear line, <3 blocks height difference). Range 3–120.",
     "HiveBeeCooldownSeconds": "Seconds between Hive bee releases (≤3 swarms within 16 blocks; swarms live 20 s). Range 20–300.",
     "BloaterBurstRadius": "Death-burst radius in blocks (Survival players with a clear line). Range 1–8.",
@@ -184,7 +185,7 @@ D = {
     "TemporalStormWakesDormantAnytime": "During a temporal storm, dormant zombies may wake at any hour; sunlight is ignored (block light still protects). Pause, claims, the active cap and wake budgets still apply.",
     "UnstableZoneStabilityThreshold": "Temporal stability at a spawn site below which special-variant chances start to rise (0 disables). Vanilla drains player stability below 1.0.",
     "UnstableZoneStabilityFloor": "Stability at which instability is complete (the full multiplier applies). Vanilla surface ground never drops below 0.8 outside storms. Ignored (treated as 0) if not below the threshold.",
-    "UnstableZoneMaxVariantMultiplier": "Special-variant chance multiplier at the stability floor (linear from 1 at the threshold); normalized if chances exceed 1. Alphas are never rolled.",
+    "UnstableZoneMaxVariantMultiplier": "Special-variant chance multiplier at the stability floor (linear from 1 at the threshold); normalized if chances exceed 1. Scales `AlphaSpawnChance` too (2.9.1).",
     "UnstableZoneRiftLeakEnabled": "Each sunset, explored dimension-0 zones with centre stability below UnstableZoneRiftLeakThreshold gain one dormant zombie (zone and global caps apply).",
     "UnstableZoneRiftLeakThreshold": "Zone-centre stability below which the sunset rift leak applies (cached per zone, never sampled during storms).",
     "UnstableZoneRiftLeakZoneCap": "A zone stops receiving rift-leak zombies once it holds this many dormant zombies.",
@@ -243,7 +244,7 @@ D = {
 }
 
 GROUPS = [
-    ("Special variants", ["GrabberSpawnChance", "HiveSpawnChance", "ScreamerSpawnChance", "BloaterSpawnChance", "GrabberLeapCooldownSeconds", "HiveBeeCooldownSeconds", "BloaterBurstRadius", "BloaterBurstDamage", "BloaterRotDrop", "BloaterPoisonSeconds", "BloaterPoisonDamagePerSecond", "BloaterReinforcementDamage", "BloaterReinforcementRadius", "ScreamerWindupSeconds", "UnstableZoneStabilityThreshold", "UnstableZoneStabilityFloor", "UnstableZoneMaxVariantMultiplier", "UnstableZoneRiftLeakEnabled", "UnstableZoneRiftLeakThreshold", "UnstableZoneRiftLeakZoneCap", "UnstableZoneRiftLeakPerSunsetCap"]),
+    ("Special variants", ["GrabberSpawnChance", "HiveSpawnChance", "ScreamerSpawnChance", "BloaterSpawnChance", "AlphaSpawnChance", "GrabberLeapCooldownSeconds", "HiveBeeCooldownSeconds", "BloaterBurstRadius", "BloaterBurstDamage", "BloaterRotDrop", "BloaterPoisonSeconds", "BloaterPoisonDamagePerSecond", "BloaterReinforcementDamage", "BloaterReinforcementRadius", "ScreamerWindupSeconds", "UnstableZoneStabilityThreshold", "UnstableZoneStabilityFloor", "UnstableZoneMaxVariantMultiplier", "UnstableZoneRiftLeakEnabled", "UnstableZoneRiftLeakThreshold", "UnstableZoneRiftLeakZoneCap", "UnstableZoneRiftLeakPerSunsetCap"]),
     ("Spawning, light and time", ["MaxActiveZombies", "ZombieSpawnNightOnly", "ZombieSpawnHordeNightOnly", "AmbientSpawnRequiresNight", "NightStartsAtHour", "NightEndsAtHour", "AmbientSpawnChancePerSecond", "zombiepopdailyaddlimit", "SpawnMaxLightLevel", "SpawnMinDistance", "SpawnMaxDistance", "SpawnMinimumOtherPlayerDistance", "SpawnPositionAttempts", "AmbientSpawnSurfaceOnly", "SpawnSurfaceVerticalTolerance", "SpawnAlphaOnPlayerDeath", "AlphaDeathSpawnDelayMilliseconds", "SpawnDebugLogging"]),
     ("Active lifetime and dormancy", ["ZombieIdleDespawnSeconds", "ZombieStayActiveNearPlayers", "ZombieKeepActiveRadiusBlocks", "ZombiePresenceCheckSeconds", "DormantPopulationCap", "DormantReactivationPerZonePerDay", "DormantWakeBeforeAmbient", "DormantWakeBatchSize", "DormantWakeIntervalSeconds", "DormantMaxTotalWakesPerPass"]),
     ("Migration and settlements", ["ZoneMigrationHour", "ZoneBaseDailyMigrationChance", "ZoneMaxDailyMigrationChance", "ZoneStayWeight", "ZoneRandomNeighborWeight", "ZonePlayerPresenceBonus", "ZoneSettlementBonus", "ZoneStrongholdBonus", "ZoneStonePathBonusPerBlock", "ZoneMaxPathsCounted", "ZoneDeathBonusPerDeath", "ZoneBonfireAttractionBonus", "ZoneFarmAnimalThreshold", "ZoneFarmAnimalAttractionBonus", "ZoneForgeActivityBonus", "ZoneCharcoalActivityBonus", "ZoneAnvilActivityBonus", "ZoneFireActivityBonus", "ZoneFireActivityMaxBonus", "ZoneHuntNoise", "ZonePlayerPresenceMaxBonus", "ZoneSettlementFadeStartDays", "ZoneSettlementFadeDays", "MigrationScanZonesPerTick", "ZoneIndustrySurfaceBelowBlocks", "ZoneIndustrySurfaceAboveBlocks", "ZoneAttractionTier4Threshold", "ZoneAttractionTier6Threshold", "ZoneAttractionTier8Threshold", "ZoneAttractionTier10Threshold", "ZoneTraderDormantSeed", "ZoneBellRangeZones", "ZoneBellOverrunThreshold", "ZoneMigrationChatAnnouncement", "LastWatchVerboseLogging", "ZoneMaxNoiseScore", "ZoneNoiseDecayMultiplier", "AlphaMigrationPackSize"]),
@@ -287,6 +288,7 @@ if QUICKSTART:
             ("HiveSpawnChance", "Chance of a Hive Zombie"),
             ("ScreamerSpawnChance", "Chance of a Screamer"),
             ("BloaterSpawnChance", "Chance of a Bloater"),
+            ("AlphaSpawnChance", "Chance of an Alpha zombie"),
         ]),
         ("Seventh-night hordes", [
             ("HordeEveryDays", "A horde every N in-game days"),

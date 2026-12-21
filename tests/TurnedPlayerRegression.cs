@@ -110,6 +110,30 @@ public static partial class VariantRegression
             "turned: the player-death fallback raises exactly one survivor");
         onRespawn.Invoke(fx.Core, new object[] { serverPlayer });
 
+        // Survivor zombies switched off: an infected death raises an Alpha instead,
+        // even with the ordinary death Alpha off and outside the night schedule.
+        check(DeathAlphaRules.InfectedFallback(true, false, false) && !DeathAlphaRules.InfectedFallback(true, true, false) &&
+              !DeathAlphaRules.InfectedFallback(false, false, false) && !DeathAlphaRules.InfectedFallback(true, false, true),
+            "alpha fallback: only infected deaths without a survivor, never while paused");
+        check(DeathAlphaRules.Wanted(false, true, false, false) && !DeathAlphaRules.Wanted(true, true, true, true) &&
+              DeathAlphaRules.Wanted(false, false, true, true) && !DeathAlphaRules.Wanted(false, false, true, false) &&
+              !DeathAlphaRules.Wanted(false, false, false, true), "alpha fallback: ordinary death Alphas keep their switch and schedule");
+        var fa = new Fixture(cure: true);
+        fa.Core.Settings.SurvivorZombieOnPlayerDeath = false; fa.Core.Settings.SurvivorZombieOnInfectedDeath = false;
+        fa.Core.Settings.SpawnAlphaOnPlayerDeath = false;
+        var faPlayer = (IServerPlayer)fa.World.PlayerByUid("test");
+        fa.Player.World = fa.World; fa.Player.Api = fa.Api;
+        fa.Player.WatchedAttributes.SetDouble(SeventhNightSystem.InfectionKey, 0);
+        onDeath.Invoke(fa.Core, new object[] { faPlayer, poison });
+        var faPending = (System.Collections.IDictionary)typeof(SeventhNightSystem).GetField("pendingDeathAlphas", Hidden)!.GetValue(fa.Core)!;
+        check(!fa.Spawned.OfType<SurvivorZombie>().Any() && faPending.Contains("test"),
+            "alpha fallback: survivors off, an infected death queues an Alpha");
+        check(faPending["test"] is ValueTuple<Vec3d, int, bool> entry && entry.Item3, "alpha fallback: marked as the infected Alpha");
+        fa.Player.WatchedAttributes.RemoveAttribute(SeventhNightSystem.InfectionKey);
+        faPending.Clear();
+        onDeath.Invoke(fa.Core, new object[] { faPlayer, poison });
+        check(!faPending.Contains("test"), "alpha fallback: an uninfected death with death Alphas off gets none");
+
         // No survivor possible (no inventory behaviour): the vanilla drop applies.
         var fx2 = new Fixture(cure: true) { NoSurvivorGear = true };
         var dying2 = new DyingPlayer { Alive = true, World = fx2.World, Api = fx2.Api, EntityId = 78 };

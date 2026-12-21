@@ -33,6 +33,7 @@
 | `HiveSpawnChance` | `hivechance` | 0.02 | Chance of a Hive Zombie |
 | `ScreamerSpawnChance` | `screamerchance` | 0.01 | Chance of a Screamer |
 | `BloaterSpawnChance` | `bloaterchance` | 0.03 | Chance of a Bloater |
+| `AlphaSpawnChance` | `alphachance` | 0.01 | Chance of an Alpha zombie |
 
 ### Seventh-night hordes
 

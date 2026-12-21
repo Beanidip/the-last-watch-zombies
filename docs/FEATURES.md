@@ -25,10 +25,11 @@ mission description; deviations from it are called out.
   in its own colour:
   normal grey-green, Grabber cool green, Hive straw yellow, Screamer mauve,
   Bloater sickly olive, Alpha near-black with red eyes. There is no runtime tint.
-* Variant roll for every non-Alpha natural spawn (ambient, horde, dormant
+* Variant roll for every natural spawn (ambient, horde, dormant
   reactivation, `/snspawn`): Grabber 4%, Hive 2%, Screamer 1%, Bloater 3%,
-  otherwise normal. Alphas are never rolled; they come from player deaths or
-  dormant Alpha counts. Screamer summons are always normal.
+  Alpha 1% (2.9.1, `AlphaSpawnChance`), otherwise normal. Alphas also come from
+  player deaths, dormant Alpha counts and Threat/Epicenter pins. Screamer
+  summons are always normal.
 * All variants share the `SeventhNightZombie` class; variant = entity code.
 * Legacy codes `seventhnight:zombie` / `seventhnight:alphazombie` still exist so
   pre-merge worlds load (note: legacy entity JSON has `canClimb: false`).
@@ -64,6 +65,7 @@ mission description; deviations from it are called out.
 | Per-zone placement backoff 15/30/60 s | — | Implemented (unit-tested) |
 | Only Survival players in dimension 0 drive spawning | — | Implemented |
 | Death-created Alpha placed 12–16 blocks away after respawn (dormant fallback) | on | Implemented |
+| An infected death that raises no survivor zombie (survivor zombies off) always gets an Alpha, even with death Alphas off or outside the night schedule | — | Implemented 2.9.1 (unit-tested) |
 
 ## Persistent population & migration
 

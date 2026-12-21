@@ -235,7 +235,10 @@ public partial class SeventhNightSystem : ModSystem
     readonly Dictionary<(string PlayerUid, bool Alpha), Queue<double>> hits = new();
     // Capture only death coordinates during the death animation. Spawn the Alpha
     // after a successful normal respawn, never while the death camera is active.
-    readonly Dictionary<string, (Vec3d Position, int Dimension)> pendingDeathAlphas = new();
+    // Infected: an infected player who did not rise as a survivor zombie (e.g.
+    // survivor zombies switched off). Their Alpha ignores the death-Alpha
+    // switch and the night-only schedule, but never pause, the cap or claims.
+    readonly Dictionary<string, (Vec3d Position, int Dimension, bool Infected)> pendingDeathAlphas = new();
     long tickId;
     // Only dormant returns use a fixed cadence: ambient zombies use a vanilla-style probability roll.
     readonly SpawnRetryBackoff spawnRetry = new();
@@ -1515,13 +1518,16 @@ public partial class SeventhNightSystem : ModSystem
         // A UID-keyed record also prevents duplicate Alpha spawns if a mod or
         // engine edge case delivers the same death more than once.
         // A player who rose as a turned zombie IS this death's monster: no Alpha too.
-        if (rose || !Settings.SpawnAlphaOnPlayerDeath || !AutomaticSpawnWindowOpen())
+        bool infectedAlpha = DeathAlphaRules.InfectedFallback(infected || turned, rose, SpawnsPaused);
+        if (!DeathAlphaRules.Wanted(rose, infectedAlpha, Settings.SpawnAlphaOnPlayerDeath, AutomaticSpawnWindowOpen()))
         {
             pendingDeathAlphas.Remove(p.PlayerUID);
             return;
         }
+        if (infectedAlpha)
+            Server.Logger.Notification("The Last Watch Zombies: {0} died infected without rising as a survivor zombie; an Alpha zombie will rise instead.", p.PlayerName);
         if (!pendingDeathAlphas.ContainsKey(p.PlayerUID))
-            pendingDeathAlphas[p.PlayerUID] = (LocalPosition(p.Entity.Pos), p.Entity.Pos.Dimension);
+            pendingDeathAlphas[p.PlayerUID] = (LocalPosition(p.Entity.Pos), p.Entity.Pos.Dimension, infectedAlpha);
     }
     // Avoid clipping the death camera/corpse with a hostile full-size entity.
     // This checks actual block collisions rather than touching player motion.
@@ -1615,7 +1621,7 @@ public partial class SeventhNightSystem : ModSystem
         {
             try
             {
-                if (!AutomaticSpawnWindowOpen()) return;
+                if (SpawnsPaused || (!pending.Infected && !AutomaticSpawnWindowOpen())) return;
                 if (!TrySpawnDeathAlpha(pending.Position, pending.Dimension))
                 {
                     // No physical space is available: the optional expansion
@@ -1653,4 +1659,13 @@ public partial class SeventhNightSystem : ModSystem
         Server.Event.PlayerRespawn -= OnRespawn;
         Server.Event.PlayerReady -= OnPlayerReady;
     }
+}
+
+// Which deaths raise a death Alpha (after respawn).
+public static class DeathAlphaRules
+{
+    // An infected death that produced no survivor zombie always gets an Alpha.
+    public static bool InfectedFallback(bool infectedDeath, bool rose, bool paused) => infectedDeath && !rose && !paused;
+    public static bool Wanted(bool rose, bool infectedFallback, bool deathAlphaSetting, bool automaticWindowOpen) =>
+        !rose && (infectedFallback || (deathAlphaSetting && automaticWindowOpen));
 }

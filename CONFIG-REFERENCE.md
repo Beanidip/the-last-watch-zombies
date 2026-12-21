@@ -12,6 +12,7 @@ The mod writes two JSON files under `VintagestoryData/ModConfig/`. Defaults belo
 | `HiveSpawnChance` | `0.02` |
 | `ScreamerSpawnChance` | `0.01` |
 | `BloaterSpawnChance` | `0.03` |
+| `AlphaSpawnChance` | `0.01` |
 | `GrabberLeapCooldownSeconds` | `8.0` |
 | `HiveBeeCooldownSeconds` | `30.0` |
 | `BloaterBurstRadius` | `4.0` |

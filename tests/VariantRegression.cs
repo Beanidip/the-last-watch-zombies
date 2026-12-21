@@ -22,7 +22,10 @@ public static partial class VariantRegression
         check(ZombieVariantRules.Roll(.065,config)==ZombieVariant.Screamer,"screamer chance branch");
         check(ZombieVariantRules.Roll(.08,config)==ZombieVariant.Bloater,"bloater chance branch");
         check(ZombieVariantRules.Roll(.5,config)==ZombieVariant.Normal,"ordinary remainder");
-        for(int i=0;i<100;i++)check(ZombieVariantRules.Roll(i/100.0,config)!=ZombieVariant.Alpha,"random rolls never create Alpha");
+        check(ZombieVariantRules.Roll(.105,config)==ZombieVariant.Alpha,"alpha chance branch (special pool, after the bloater)");
+        check(Enumerable.Range(0,1000).Count(i=>ZombieVariantRules.Roll(i/1000.0,config)==ZombieVariant.Alpha)==10,"alphas: 1% of rolls by default");
+        var noAlpha=new Config{AlphaSpawnChance=0};
+        for(int i=0;i<100;i++)check(ZombieVariantRules.Roll(i/100.0,noAlpha)!=ZombieVariant.Alpha,"alphachance 0: rolls never create Alpha");
         config.GrabberSpawnChance=1;config.HiveSpawnChance=1;config.Validate();
         check(config.GrabberSpawnChance+config.HiveSpawnChance+config.ScreamerSpawnChance+config.BloaterSpawnChance<=1.000001,"variant chances normalize");
         var leap=ZombieVariantRules.LeapMotion(-3,4);

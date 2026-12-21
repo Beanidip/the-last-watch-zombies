@@ -31,6 +31,7 @@ bash scripts/refresh-config-files.sh vs-server
 | `HiveSpawnChance` | main | `0.02` | A | Chance of a Hive Zombie. |
 | `ScreamerSpawnChance` | main | `0.01` | A | Chance of a Screamer. |
 | `BloaterSpawnChance` | main | `0.03` | A | Chance of a Bloater. |
+| `AlphaSpawnChance` | main | `0.01` | A | Chance that a rolled spawn (ambient, horde, dormant wake) is an Alpha zombie. Part of the special pool: scaled by unstable zones and normalized with the other chances. |
 | `GrabberLeapCooldownSeconds` | main | `8.0` | A | Seconds between Grabber leaps (leap at prey 2–7 blocks away, clear line, <3 blocks height difference). Range 3–120. |
 | `HiveBeeCooldownSeconds` | main | `30.0` | A | Seconds between Hive bee releases (≤3 swarms within 16 blocks; swarms live 20 s). Range 20–300. |
 | `BloaterBurstRadius` | main | `4.0` | A | Death-burst radius in blocks (Survival players with a clear line). Range 1–8. |
@@ -43,7 +44,7 @@ bash scripts/refresh-config-files.sh vs-server
 | `ScreamerWindupSeconds` | advanced | `2.0` | A | Seconds a Screamer stands still telegraphing after its scream before the 10 summons arm; killing it during the wind-up cancels them. 0 = instant (pre-2.1). |
 | `UnstableZoneStabilityThreshold` | advanced | `1.0` | A | Temporal stability at a spawn site below which special-variant chances start to rise (0 disables). Vanilla drains player stability below 1.0. |
 | `UnstableZoneStabilityFloor` | advanced | `0.8` | A | Stability at which instability is complete (the full multiplier applies). Vanilla surface ground never drops below 0.8 outside storms. Ignored (treated as 0) if not below the threshold. |
-| `UnstableZoneMaxVariantMultiplier` | main | `2.5` | A | Special-variant chance multiplier at the stability floor (linear from 1 at the threshold); normalized if chances exceed 1. Alphas are never rolled. |
+| `UnstableZoneMaxVariantMultiplier` | main | `2.5` | A | Special-variant chance multiplier at the stability floor (linear from 1 at the threshold); normalized if chances exceed 1. Scales `AlphaSpawnChance` too (2.9.1). |
 | `UnstableZoneRiftLeakEnabled` | main | `true` | A | Each sunset, explored dimension-0 zones with centre stability below UnstableZoneRiftLeakThreshold gain one dormant zombie (zone and global caps apply). |
 | `UnstableZoneRiftLeakThreshold` | advanced | `0.9` | A | Zone-centre stability below which the sunset rift leak applies (cached per zone, never sampled during storms). |
 | `UnstableZoneRiftLeakZoneCap` | advanced | `10` | A | A zone stops receiving rift-leak zombies once it holds this many dormant zombies. |

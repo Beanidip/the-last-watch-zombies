@@ -27,24 +27,27 @@ public static class ZombieVariantRules
     public static ZombieVariant Roll(double roll, Config c) => Roll(roll, c, 1);
     // Special-variant chances scaled by a multiplier (temporal instability);
     // if they then sum above 1 they are normalized, as Config.Validate does.
-    public static (double Grabber, double Hive, double Screamer, double Bloater) ScaledChances(Config c, double multiplier)
+    public static (double Grabber, double Hive, double Screamer, double Bloater, double Alpha) ScaledChances(Config c, double multiplier)
     {
         double m = double.IsFinite(multiplier) ? Math.Max(0, multiplier) : 1;
-        double g = c.GrabberSpawnChance * m, h = c.HiveSpawnChance * m, s = c.ScreamerSpawnChance * m, b = c.BloaterSpawnChance * m;
-        double total = g + h + s + b;
-        if (total > 1) { g /= total; h /= total; s /= total; b /= total; }
-        return (g, h, s, b);
+        double g = c.GrabberSpawnChance * m, h = c.HiveSpawnChance * m, s = c.ScreamerSpawnChance * m, b = c.BloaterSpawnChance * m,
+            a = c.AlphaSpawnChance * m;
+        double total = g + h + s + b + a;
+        if (total > 1) { g /= total; h /= total; s /= total; b /= total; a /= total; }
+        return (g, h, s, b, a);
     }
     public static ZombieVariant Roll(double roll, Config c, double multiplier)
     {
-        var (g, h, s, b) = ScaledChances(c, multiplier);
+        var (g, h, s, b, a) = ScaledChances(c, multiplier);
         if (roll < g) return ZombieVariant.Grabber;
         roll -= g;
         if (roll < h) return ZombieVariant.Hive;
         roll -= h;
         if (roll < s) return ZombieVariant.Screamer;
         roll -= s;
-        return roll < b ? ZombieVariant.Bloater : ZombieVariant.Normal;
+        if (roll < b) return ZombieVariant.Bloater;
+        roll -= b;
+        return roll < a ? ZombieVariant.Alpha : ZombieVariant.Normal;
     }
     public static Vec3d LeapMotion(double dx, double dz)
     {

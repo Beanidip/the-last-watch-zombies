@@ -23,6 +23,7 @@ public static class AdminConfiguration
         ["hivechance"] = nameof(Config.HiveSpawnChance),
         ["screamerchance"] = nameof(Config.ScreamerSpawnChance),
         ["bloaterchance"] = nameof(Config.BloaterSpawnChance),
+        ["alphachance"] = nameof(Config.AlphaSpawnChance),
         ["leapcooldown"] = nameof(Config.GrabberLeapCooldownSeconds),
         ["beecooldown"] = nameof(Config.HiveBeeCooldownSeconds),
         ["diagnostics"] = nameof(Config.PerformanceDiagnostics),

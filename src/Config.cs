@@ -4,11 +4,13 @@ namespace SeventhNightZombies;
 
 public class Config
 {
-    // One roll per non-Alpha spawn. The remainder is an ordinary zombie.
+    // One roll per rolled spawn. The remainder is an ordinary zombie.
     public double GrabberSpawnChance = .04;
     public double HiveSpawnChance = .02;
     public double ScreamerSpawnChance = .01;
     public double BloaterSpawnChance = .03;
+    // 2.9.1: Alphas are part of the special pool too (also scaled by unstable zones).
+    public double AlphaSpawnChance = .01;
     public double GrabberLeapCooldownSeconds = 8;
     public double HiveBeeCooldownSeconds = 30;
     public double BloaterBurstRadius = 4;
@@ -443,9 +445,10 @@ public class Config
         HiveSpawnChance = Finite(HiveSpawnChance, .02, 0, 1);
         ScreamerSpawnChance = Finite(ScreamerSpawnChance, .01, 0, 1);
         BloaterSpawnChance = Finite(BloaterSpawnChance, .03, 0, 1);
-        double variantTotal = GrabberSpawnChance + HiveSpawnChance + ScreamerSpawnChance + BloaterSpawnChance;
+        AlphaSpawnChance = Finite(AlphaSpawnChance, .01, 0, 1);
+        double variantTotal = GrabberSpawnChance + HiveSpawnChance + ScreamerSpawnChance + BloaterSpawnChance + AlphaSpawnChance;
         if (variantTotal > 1) { GrabberSpawnChance /= variantTotal; HiveSpawnChance /= variantTotal;
-            ScreamerSpawnChance /= variantTotal; BloaterSpawnChance /= variantTotal; }
+            ScreamerSpawnChance /= variantTotal; BloaterSpawnChance /= variantTotal; AlphaSpawnChance /= variantTotal; }
         GrabberLeapCooldownSeconds = Finite(GrabberLeapCooldownSeconds, 8, 3, 120);
         HiveBeeCooldownSeconds = Finite(HiveBeeCooldownSeconds, 30, 20, 300);
         BloaterBurstRadius = Finite(BloaterBurstRadius, 4, 1, 8);
