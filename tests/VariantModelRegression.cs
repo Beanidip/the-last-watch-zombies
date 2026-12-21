@@ -199,7 +199,8 @@ public static class VariantModelRegression
         foreach (var ent in Directory.GetFiles(Path.Combine(assets, "seventhnightzombies/entities"), "*.json"))
         {
             string c = Path.GetFileNameWithoutExtension(ent);
-            if (c == "zombiebees") continue;
+            // Survivors copy a real player's look and gear: /zombiesurvivortest spawns one, not a creative item.
+            if (c == "zombiebees" || c == "survivorzombie") continue;
             check(states.Contains(c), $"creative menu: has a spawn item for {c}");
             var shapeBase = (string)item["shapeByType"]?["*-" + c]?["base"];
             check(shapeBase != null && File.Exists(Path.Combine(assets, "seventhnightzombies/shapes", shapeBase.Split(':')[1] + ".json")), $"creative menu: {c} spawn item has a model");

@@ -17,7 +17,7 @@ import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 EXPECTED_GAME = "1.22.7"
-ZOMBIE_CODES = ["zombie", "alphazombie", "grabber", "hivezombie", "screamer", "bloater"]
+ZOMBIE_CODES = ["zombie", "alphazombie", "grabber", "hivezombie", "screamer", "bloater", "survivorzombie"]
 
 failures = []
 

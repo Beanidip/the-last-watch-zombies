@@ -8,70 +8,22 @@ using Vintagestory.API.Server;
 
 namespace SeventhNightZombies;
 
-// Players who turn (2.6). An infected player who dies, however they die, rises
-// as a zombie named after them, carrying their belongings. Killing it drops them.
+// Players who turn. Since 2.7 a dead player (always, if infected) rises as a
+// survivor zombie (SurvivorZombie.cs / SurvivorSpawning.cs) that looks like
+// them and carries their belongings. Killing it drops them.
 //
 // Engine order this relies on (Vintage Story 1.22.7, Entity.Die):
 //   1. Alive = false
 //   2. Api.Event.TriggerEntityDeath   <- OnPlayerEntityDeath runs here
 //   3. behaviors' OnEntityDeath       <- the player inventory behaviour only
 //      ENQUEUES its drop (EnqueueMainThreadTask), which runs later
-// So the belongings are taken out of the slots before vanilla drops anything;
+// So the belongings are moved out of the slots before vanilla drops anything;
 // vanilla then finds the slots empty and nothing is duplicated. With the
 // world's "keep inventory" death rule (server attribute keepContents) the
-// player keeps everything and the zombie carries nothing.
+// player keeps everything and the zombie carries copies for looks only.
 public static class TurnedPlayerRules
 {
     public const string EntityCode = "turnedplayer";
-    // Inventory class names (GlobalConstants) vanilla drops on death. Backpack
-    // contents live inside the bag stacks, so taking the bags takes them too.
-    public static readonly string[] CarriedInventories =
-    {
-        GlobalConstants.hotBarInvClassName, GlobalConstants.backpackInvClassName,
-        GlobalConstants.craftingInvClassName, GlobalConstants.mousecursorInvClassName,
-    };
-    // Worn clothing and armour: vanilla keeps these on death by default.
-    public const string WornInventory = GlobalConstants.characterInvClassName;
-
-    public static IEnumerable<string> InventoriesToTake(bool takeWornGear) =>
-        takeWornGear ? CarriedInventories.Append(WornInventory) : CarriedInventories;
-
-    // Empties the slots and returns what was in them. The slot list is copied
-    // first: taking a bag out of a backpack slot rebuilds that inventory's
-    // content slots. Content slots (ItemSlotBagContent) are skipped because
-    // their items travel inside the bag stack.
-    public static List<ItemStack> TakeAll(IEnumerable<ItemSlot> slots)
-    {
-        var taken = new List<ItemStack>();
-        if (slots == null) return taken;
-        foreach (var slot in slots.ToList())
-        {
-            if (slot == null || slot is ItemSlotBagContent || slot.Empty) continue;
-            var stack = slot.TakeOutWhole();
-            slot.MarkDirty();
-            if (stack != null && stack.StackSize > 0) taken.Add(stack);
-        }
-        return taken;
-    }
-
-    public static List<ItemStack> TakeFromPlayer(EntityPlayer player, bool takeWornGear)
-    {
-        var taken = new List<ItemStack>();
-        var manager = player?.Player?.InventoryManager;
-        if (manager == null) return taken;
-        foreach (var className in InventoriesToTake(takeWornGear))
-        {
-            var inventory = manager.GetOwnInventory(className);
-            if (inventory != null) taken.AddRange(TakeAll(inventory));
-        }
-        return taken;
-    }
-
-    // An infected player turns however they die (the infection itself, a
-    // zombie, a fall, bad food). The infection's own killing blow always counts
-    // too, even if the infection mark were already gone.
-    public static bool Turns(bool enabled, bool survival, bool infected, bool infectionBlow) =>
-        enabled && survival && (infected || infectionBlow);
 
     public static bool KeepsInventory(EntityPlayer player)
     {
@@ -81,7 +33,18 @@ public static class TurnedPlayerRules
     }
 }
 
-public sealed class TurnedZombie : Zombie
+// A zombie that carries a player's belongings: the 2.6 turned zombie (kept so
+// existing worlds load and still drop what they carry) and the survivor zombie.
+public interface IBelongingsCarrier
+{
+    string OwnerUid { get; }
+    string OwnerName { get; }
+    int CarriedStacks { get; }
+}
+
+// 2.6 turned player. No longer created (survivor zombies replaced it); kept so
+// turned zombies already in a world keep their belongings and drop them.
+public sealed class TurnedZombie : Zombie, IBelongingsCarrier
 {
     public const string BelongingsKey = "lastwatch-turned-belongings";
     public const string OwnerUidKey = "lastwatch-turned-uid";
@@ -201,9 +164,6 @@ public partial class SeventhNightSystem
     // Entity.Die synchronously inside ReceiveDamage, so a death seen while
     // this is set was caused by the infection itself.
     long infectionBlowEntityId;
-    // Test seam: takes a dead player's belongings out of their inventories.
-    internal System.Func<EntityPlayer, bool, List<ItemStack>> TakeBelongings = TurnedPlayerRules.TakeFromPlayer;
-
     public IReadOnlyCollection<TurnedRecord> TurnedRecords => turnedRecords.Values;
     internal bool TurnedThisDeath(string uid) => uid != null && turnedThisDeath.Contains(uid);
 
@@ -235,60 +195,41 @@ public partial class SeventhNightSystem
         if (turnedThisDeath.Contains(uid)) return true;
         bool infected = player.WatchedAttributes.HasAttribute(InfectionKey);
         bool infectionBlow = infectionBlowEntityId != 0 && infectionBlowEntityId == player.EntityId;
-        if (!infected && !infectionBlow) return false;
         string name = player.Player?.PlayerName ?? uid;
         var mode = player.Player?.WorldData?.CurrentGameMode;
-        bool survival = mode == EnumGameMode.Survival;
-        if (!TurnedPlayerRules.Turns(Settings.TurnedPlayersEnabled, survival, infected, infectionBlow))
+        bool infectedDeath = infected || infectionBlow;
+        if (mode != EnumGameMode.Survival || !SurvivorRules.ShouldRise(Settings, infectedDeath, SpawnsPaused))
         {
-            Server.Logger.Notification("The Last Watch Zombies: {0} died infected but did not turn ({1}).", name,
-                !Settings.TurnedPlayersEnabled ? "TurnedPlayersEnabled is off" : "game mode " + (mode?.ToString() ?? "unknown"));
+            if (infectedDeath)
+                Server.Logger.Notification("The Last Watch Zombies: {0} died infected but did not turn ({1}).", name,
+                    SpawnsPaused ? "zombie spawning is paused"
+                    : mode != EnumGameMode.Survival ? "game mode " + (mode?.ToString() ?? "unknown")
+                    : "SurvivorZombieOnInfectedDeath is off");
             return false;
         }
+        if (player.Player is not IServerPlayer serverPlayer) return false;
         if (fallback)
-            Server.Logger.Warning("The Last Watch Zombies: {0}'s death reached the mod only through the player-death event; turning them now (items already dropped by the game stay on the ground).", name);
-
-        var stacks = TurnedPlayerRules.KeepsInventory(player)
-            ? new List<ItemStack>()
-            : TakeBelongings(player, Settings.TurnedPlayerTakesWornGear) ?? new List<ItemStack>();
-        TurnedZombie zombie = null;
-        try { zombie = SpawnTurned(LocalPosition(player.Pos), player.Pos.Dimension, player.Pos.Yaw, uid, name, stacks); }
-        catch (Exception ex) { Server.Logger.Error("The Last Watch Zombies: turned zombie spawn failed: " + ex); }
-        if (zombie == null)
+            Server.Logger.Warning("The Last Watch Zombies: {0}'s death reached the mod only through the player-death event; raising their survivor now (items already dropped by the game stay on the ground).", name);
+        // A survivor takes the belongings itself, only once it exists. If it
+        // cannot be created, everything stays for the vanilla death drop.
+        var survivor = TryRaiseSurvivor(serverPlayer, LocalPosition(player.Pos), player.Pos.Dimension,
+            infectedDeath, cosmeticAll: TurnedPlayerRules.KeepsInventory(player),
+            riseSeconds: Settings.SurvivorZombieRiseSeconds);
+        if (survivor == null)
         {
-            // Never lose a player's things: put them on the ground as vanilla would.
-            foreach (var stack in stacks) Server.World.SpawnItemEntity(stack, player.Pos.XYZ.AddCopy(0, .25, 0));
-            Server.Logger.Warning("The Last Watch Zombies: {0} turned but no zombie could be created; their belongings were dropped where they died.", name);
+            Server.Logger.Warning("The Last Watch Zombies: no survivor zombie could be created for {0}; the normal death drop applies.", name);
             return false;
         }
         turnedThisDeath.Add(uid);
-        Server.Logger.Notification("The Last Watch Zombies: {0} turned at {1:0} {2:0} {3:0} (dim {4}) carrying {5} item stack(s) (death: {6} {7}).",
-            name, player.Pos.X, player.Pos.Y, player.Pos.Z, player.Pos.Dimension, stacks.Count, source?.Source, source?.Type);
+        Server.Logger.Notification("The Last Watch Zombies: {0} rose as a survivor zombie at {1:0} {2:0} {3:0} (dim {4}) carrying {5} item stack(s) (infected: {6}; death: {7} {8}).",
+            name, player.Pos.X, player.Pos.Y, player.Pos.Z, player.Pos.Dimension, survivor.CarriedStacks, infectedDeath,
+            source?.Source, source?.Type);
         return true;
-    }
-
-    internal TurnedZombie SpawnTurned(Vec3d pos, int dimension, float yaw, string uid, string name, IReadOnlyList<ItemStack> stacks)
-    {
-        var type = Server.World.GetEntityType(new AssetLocation("seventhnightzombies:" + TurnedPlayerRules.EntityCode));
-        if (type == null) return null;
-        if (Server.World.ClassRegistry.CreateEntity(type) is not TurnedZombie zombie) return null;
-        zombie.Prepare(uid, name, stacks);
-        zombie.Pos.SetPos(pos);
-        zombie.Pos.Dimension = dimension;
-        zombie.Pos.Yaw = yaw;
-        Server.World.SpawnEntity(zombie);
-        turnedRecords[zombie.EntityId] = new TurnedRecord
-        {
-            EntityId = zombie.EntityId, PlayerUid = uid ?? "", PlayerName = name ?? "",
-            X = pos.X, Y = pos.Y, Z = pos.Z, Dimension = dimension,
-            Stacks = zombie.CarriedStacks, TurnedDay = Server.World.Calendar?.TotalDays ?? 0,
-        };
-        return zombie;
     }
 
     // Called from TurnedZombie.OnEntityDespawn: an unload updates the last
     // known position; anything else means it is gone for good.
-    internal void OnTurnedZombieGone(TurnedZombie zombie, EntityDespawnData reason)
+    internal void OnTurnedZombieGone(Zombie zombie, EntityDespawnData reason)
     {
         if (zombie == null) return;
         if (reason?.Reason == EnumDespawnReason.Unload)
@@ -299,21 +240,22 @@ public partial class SeventhNightSystem
         turnedRecords.Remove(zombie.EntityId);
     }
 
-    void UpdateRecord(TurnedRecord record, TurnedZombie zombie)
+    void UpdateRecord(TurnedRecord record, Zombie zombie)
     {
         record.X = zombie.Pos.X; record.Y = zombie.Pos.Y; record.Z = zombie.Pos.Z;
-        record.Dimension = zombie.Pos.Dimension; record.Stacks = zombie.CarriedStacks;
+        record.Dimension = zombie.Pos.Dimension; record.Stacks = (zombie as IBelongingsCarrier)?.CarriedStacks ?? 0;
     }
 
     // A turned zombie that is loaded but not in the list (record lost, or a
     // creature spawned another way) is added back with what it carries.
     void TrackTurned(Entity entity)
     {
-        if (entity is not TurnedZombie zombie || !zombie.Alive || zombie.EntityId <= 0) return;
+        if (entity is not Zombie zombie || entity is not IBelongingsCarrier carrier ||
+            !zombie.Alive || zombie.EntityId <= 0) return;
         if (!turnedRecords.TryGetValue(zombie.EntityId, out var record))
             turnedRecords[zombie.EntityId] = record = new TurnedRecord
             {
-                EntityId = zombie.EntityId, PlayerUid = zombie.OwnerUid ?? "", PlayerName = zombie.OwnerName ?? "",
+                EntityId = zombie.EntityId, PlayerUid = carrier.OwnerUid ?? "", PlayerName = carrier.OwnerName ?? "",
                 TurnedDay = Server.World.Calendar?.TotalDays ?? 0,
             };
         UpdateRecord(record, zombie);
@@ -344,7 +286,7 @@ public partial class SeventhNightSystem
         var loaded = Server.World.LoadedEntities;
         if (loaded != null)
             foreach (var record in turnedRecords.Values)
-                if (loaded.TryGetValue(record.EntityId, out var e) && e is TurnedZombie zombie && zombie.Alive)
+                if (loaded.TryGetValue(record.EntityId, out var e) && e is Zombie zombie && e is IBelongingsCarrier && zombie.Alive)
                     UpdateRecord(record, zombie);
         var json = JsonConvert.SerializeObject(turnedRecords.Values.OrderBy(r => r.TurnedDay).ToList());
         Server.WorldManager.SaveGame.StoreData(TurnedSaveKey, System.Text.Encoding.UTF8.GetBytes(json));
@@ -352,11 +294,16 @@ public partial class SeventhNightSystem
 
     internal string TurnedReport()
     {
-        if (turnedRecords.Count == 0) return "No turned players are walking the world.";
+        var dormant = StoredSurvivors.Where(s => !s.Awake && !s.Tombstone).ToList();
+        if (turnedRecords.Count == 0 && dormant.Count == 0) return "No turned players are walking the world.";
         double today = Server.World.Calendar?.TotalDays ?? 0;
         var lines = turnedRecords.Values.OrderBy(r => r.TurnedDay).Select(r =>
             $"{r.PlayerName}: {r.Stacks} item stack(s), turned {Math.Max(0, today - r.TurnedDay):0.#} day(s) ago, " +
-            $"last seen at /tp ={r.X:0} ={r.Y:0} ={r.Z:0}" + (r.Dimension != 0 ? $" (dimension {r.Dimension})" : ""));
+            $"last seen at /tp ={r.X:0} ={r.Y:0} ={r.Z:0}" + (r.Dimension != 0 ? $" (dimension {r.Dimension})" : ""))
+            .Concat(dormant.OrderBy(s => s.StoredDay).Select(s =>
+            $"{s.OwnerName}: {s.Stacks.Count} item stack(s), DORMANT for {Math.Max(0, today - s.StoredDay):0.#} day(s) " +
+            $"at /tp ={s.X:0} ={s.Y:0} ={s.Z:0}" + (s.Dimension != 0 ? $" (dimension {s.Dimension})" : "") +
+            " (wakes when a player comes near during the wake window)"));
         return "Turned players (last known positions):\n" + string.Join("\n", lines);
     }
 

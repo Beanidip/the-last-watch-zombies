@@ -25,10 +25,11 @@ mission description; deviations from it are called out.
   in its own colour:
   normal grey-green, Grabber cool green, Hive straw yellow, Screamer mauve,
   Bloater sickly olive, Alpha near-black with red eyes. There is no runtime tint.
-* Variant roll for every non-Alpha natural spawn (ambient, horde, dormant
+* Variant roll for every natural spawn (ambient, horde, dormant
   reactivation, `/snspawn`): Grabber 4%, Hive 2%, Screamer 1%, Bloater 3%,
-  otherwise normal. Alphas are never rolled; they come from player deaths or
-  dormant Alpha counts. Screamer summons are always normal.
+  Alpha 1% (2.9.1, `AlphaSpawnChance`), otherwise normal. Alphas also come from
+  player deaths, dormant Alpha counts and Threat/Epicenter pins. Screamer
+  summons are always normal.
 * All variants share the `SeventhNightZombie` class; variant = entity code.
 * Legacy codes `seventhnight:zombie` / `seventhnight:alphazombie` still exist so
   pre-merge worlds load (note: legacy entity JSON has `canClimb: false`).
@@ -64,12 +65,16 @@ mission description; deviations from it are called out.
 | Per-zone placement backoff 15/30/60 s | — | Implemented (unit-tested) |
 | Only Survival players in dimension 0 drive spawning | — | Implemented |
 | Death-created Alpha placed 12–16 blocks away after respawn (dormant fallback) | on | Implemented |
+| An infected death that raises no survivor zombie (survivor zombies off) always gets an Alpha, even with death Alphas off or outside the night schedule | — | Implemented 2.9.1 (unit-tested) |
 
 ## Persistent population & migration
 
 See `POPULATION_SYSTEM.md` and `MIGRATION.md`. Dormant pool, zone index,
 dormant-first reactivation (2.1; ambient-first optional), Alpha-led migration
-packs (2.1), event-driven zone noise (2.1), sunset migration with tiered attraction, bonfire
+packs (2.1), event-driven zone noise (2.1; hunting adds noise in 2.7), lit fires at
+sunset attract (2.7), sunset migration with tiered attraction (2.8: sliced
+over ticks, presence capped, abandoned settlements fade, only domesticated
+livestock, bells add noise once and not when overrun), bonfire
 pinning/lures, bells, trader seeding, explored-zone ledger: **Implemented**.
 Radius-based wake mode: **inert**.
 
@@ -99,18 +104,22 @@ Radius-based wake mode: **inert**.
 | Settles back into storage as its standing bodies; one corpse on death | — | Implemented 2.3 |
 | `/zombiespawn horde` | — | Implemented 2.3 (spawned on a real 1.22.7 server) |
 
-## Players who turn (2.6)
+## Survivor zombies (2.7; replaced the 2.6 turned players)
 
 | Mechanic | Default | Status |
 |---|---|---|
-| A Survival player who dies while infected (any cause) rises as a zombie named after them, where they died | on (`TurnedPlayersEnabled`) | Implemented (unit-tested); not yet seen in game |
-| It carries their hotbar, backpacks with contents, crafting grid and cursor item | — | Implemented (unit-tested) |
-| …and their worn clothing and armour | on (`TurnedPlayerTakesWornGear`) | Implemented (unit-tested) |
-| Killing it (or any removal except a chunk unload) drops everything once | — | Implemented (unit-tested) |
-| Never expires, never stored, not removed by `/zombiepause`; belongings saved with its chunk | — | Implemented (unit-tested) |
-| Keep-inventory worlds: player keeps items, zombie still rises | — | Implemented (unit-tested) |
-| `/zombieturned` admin list of turned players | — | Implemented (unit-tested) |
-| The zombie wears the player's gear visibly | — | Not implemented: it looks like a normal zombie with the player's name above it |
+| A dead Survival player's body rises as a survivor zombie next to where they died, named "Turned <name>" | on (`SurvivorZombieOnPlayerDeath`) | Implemented; seen working in single player (2.0.9-based build) |
+| A death while infected (any cause) always rises | on (`SurvivorZombieOnInfectedDeath`) | Implemented (unit-tested) |
+| Looks like the player: skin, hair, face, voice; wears their clothes, armour, backpacks; held items in its hands | — | Implemented; seen in single player |
+| Carries hotbar and backpack contents; killing it drops everything once | — | Implemented (unit-tested) |
+| Takes worn clothing (vanilla keeps it); off = cosmetic copies | on (`SurvivorZombieTakesClothing`) | Implemented (unit-tested) |
+| Lies still, then rises | `SurvivorZombieRiseSeconds=15` | Implemented |
+| Never deleted: unload keeps it in its chunk; idle/out-of-range goes dormant whole and wakes near players like other dormant zombies | — | Implemented (unit-tested); not yet seen on a dedicated server |
+| Crash/restart safe: write-through journal + save mirror; stale chunk copies removed without drops | — | Implemented (unit-tested) |
+| Keep-inventory worlds: cosmetic survivor, drops nothing | — | Implemented (unit-tested) |
+| No death Alpha for that death; `/zombiepause` stops new survivors | — | Implemented (unit-tested) |
+| `/zombieturned` lists survivors (walking and dormant); `/zombiesurvivortest` | — | Implemented |
+| 2.6 `turnedplayer` zombies already in a world keep and drop their belongings | — | Kept for old saves (unit-tested) |
 
 ## Infection and Mycobiotic treatment
 
@@ -126,7 +135,7 @@ Radius-based wake mode: **inert**.
 | Each accepted dose heals 20 HP | — | Implemented |
 | Psychedelic visuals 0.4 → 2.0 over the course | on | Implemented (visual only) |
 | Death + respawn clears infection, tunic sickness, rot poison | — | Implemented |
-| "Eaten" / "turned" death announcements | — | Implemented |
+| "Eaten" / "turned" / "has turned and walks with the dead" death announcements | — | Implemented |
 | State persistence | watched/entity attributes on the player | Implemented |
 
 Crafting chain: 24 rot (6 per pot slot) → **Rot Concentrate** (cooking pot); concentrate + a

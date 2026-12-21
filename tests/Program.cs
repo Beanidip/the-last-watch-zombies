@@ -145,6 +145,7 @@ Check(AdminConfiguration.Keys["lastseen"]==nameof(Config.ZombieLostTargetPursuit
 
 VariantRegression.Run(Check);
 VariantRegression.RunRelease5(Check);
+VariantRegression.RunSurvivor(Check);
 var baitItem = new Vintagestory.API.Common.Item { Code = new("seventhnightzombies:rotconcentrate") };
 var ordinaryRot = new Vintagestory.API.Common.Item { Code = new("game:rot") };
 var baitStack = new Vintagestory.API.Common.ItemStack(baitItem, 3);
@@ -168,6 +169,7 @@ StakesRegression.Run(Check);
 BonfireRegression.Run(Check);
 VariantRegression.RunStability(Check);
 StabilityRegression.Run(Check);
+MigrationAuditRegression.Run(Check);
 VariantRegression.RunCounterplay(Check);
 EcologyRegression.Run(Check);
 VariantRegression.RunWeather(Check);
@@ -180,6 +182,7 @@ HordeModelRegression.Run(Check);
 VariantModelRegression.Run(Check);
 SafetyRegression.Run(Check);
 ZonePinRegression.Run(Check);
+ReviewFixRegression.Run(Check);
 Console.WriteLine($"PASS: {passed} regression assertions");
 
 public class Fake : DispatchProxy

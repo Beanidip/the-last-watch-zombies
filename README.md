@@ -35,6 +35,11 @@ Every seventh night a horde arrives.
   You have 2 in-game days to start treatment; untreated infection is fatal
   after 7. It is cured by six daily doses of **Mycobiotic Cure**, made from
   rot concentrate, a poisonous mushroom and a bandage.
+* **Survivor zombies.** When you die, your body rises as a zombie that looks
+  like you and wears and carries your clothes, backpacks and hotbar. Dying
+  while infected always turns you. Kill it to get your things back. It is
+  never deleted: far from players it goes dormant with your items and wakes
+  again, through restarts and crashes.
 * **Sieges.** Zombies that get stuck chew through the blocks in their way.
   Reinforcement wears down, while land claims and blocks with stored contents
   are always protected.
@@ -95,7 +100,7 @@ Output: `dist/thelastwatchzombies_2.0.10.zip`. Details are in
 | `src/` | All C# (26 files; namespace `SeventhNightZombies`) |
 | `assets/seventhnightzombies/` | Entities, shapes, textures, sounds, recipes, lang, ground-storage patch |
 | `assets/seventhnight/` | Legacy entity and item codes for pre-merge worlds |
-| `tests/` | Regression console program (1,903 assertions) |
+| `tests/` | Regression console program (2,776 assertions) |
 | `tools/ConfigDump/` | Regenerates configuration defaults from source |
 | `scripts/` | VS reference fetcher, asset validator, config generators (`refresh-config-files.sh`) |
 | `validation/` | Author's historical build, test and server logs, and the throwaway QA mod source |
@@ -121,7 +126,7 @@ Output: `dist/thelastwatchzombies_2.0.10.zip`. Details are in
 
 ## Status
 
-The source compiles cleanly against 1.22.7 and all 1,903 regression assertions
+The source compiles cleanly against 1.22.7 and all 2,776 regression assertions
 pass locally. A live multiplayer acceptance test has **not**
 been performed yet; see [`docs/KNOWN_ISSUES.md`](docs/KNOWN_ISSUES.md) before
 running a public event.

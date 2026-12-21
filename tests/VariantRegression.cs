@@ -22,7 +22,10 @@ public static partial class VariantRegression
         check(ZombieVariantRules.Roll(.065,config)==ZombieVariant.Screamer,"screamer chance branch");
         check(ZombieVariantRules.Roll(.08,config)==ZombieVariant.Bloater,"bloater chance branch");
         check(ZombieVariantRules.Roll(.5,config)==ZombieVariant.Normal,"ordinary remainder");
-        for(int i=0;i<100;i++)check(ZombieVariantRules.Roll(i/100.0,config)!=ZombieVariant.Alpha,"random rolls never create Alpha");
+        check(ZombieVariantRules.Roll(.105,config)==ZombieVariant.Alpha,"alpha chance branch (special pool, after the bloater)");
+        check(Enumerable.Range(0,1000).Count(i=>ZombieVariantRules.Roll(i/1000.0,config)==ZombieVariant.Alpha)==10,"alphas: 1% of rolls by default");
+        var noAlpha=new Config{AlphaSpawnChance=0};
+        for(int i=0;i<100;i++)check(ZombieVariantRules.Roll(i/100.0,noAlpha)!=ZombieVariant.Alpha,"alphachance 0: rolls never create Alpha");
         config.GrabberSpawnChance=1;config.HiveSpawnChance=1;config.Validate();
         check(config.GrabberSpawnChance+config.HiveSpawnChance+config.ScreamerSpawnChance+config.BloaterSpawnChance<=1.000001,"variant chances normalize");
         var leap=ZombieVariantRules.LeapMotion(-3,4);
@@ -427,7 +430,8 @@ public static partial class VariantRegression
         public int BrokenBlocks;
         public TestPlayer Player=new(){Alive=true};
         public Dictionary<int,Item> Items=new();
-        public bool NoTurned;
+        public bool NoSurvivorGear;
+        public System.Collections.IDictionary Loaded;
         public EntityAgent Target=new(){Alive=true};
         long nextId=1000;
         public Fixture(bool cure=false)
@@ -452,18 +456,19 @@ public static partial class VariantRegression
                 if(m.Name=="RegisterCallback")Callbacks.Add((Action<float>)a[0]);return null;
             });
             var random=new Random(42);
-            var loaded=(System.Collections.IDictionary)Activator.CreateInstance(typeof(IServerWorldAccessor).GetProperty("LoadedEntities")!.PropertyType)!;
+            var loaded=Loaded=(System.Collections.IDictionary)Activator.CreateInstance(typeof(IServerWorldAccessor).GetProperty("LoadedEntities")!.PropertyType)!;
             IPlayer player=MakePlayer(Player,cure);
             var calendar=Fake.Make<IGameCalendar>((m,a)=>m.Name=="get_TotalDays"?Day:null);
             var registry=Fake.Make<IClassRegistryAPI>((m,a)=>{
                 if(m.Name!="CreateEntity")return null;
                 var props=(EntityProperties)a[0];
+                if(props.Code.Path=="survivorzombie"){var s=Survivor(!NoSurvivorGear);s.Code=props.Code;typeof(Entity).GetProperty("Properties")!.SetValue(s,props);return s;}
                 Entity e=props.Code.Path=="zombiebees"?new TestBees{Alive=true}:Zombie(props.Code.Path);
                 e.World=World;e.Api=Api;e.Code=props.Code;e.EntityId=nextId++;
                 typeof(Entity).GetProperty("Properties")!.SetValue(e,props);return e;
             });
             World=Fake.Make<IServerWorldAccessor>((m,a)=>{
-                if(m.Name=="SpawnEntity"){Spawned.Add((Entity)a[0]);return null;}
+                if(m.Name=="SpawnEntity"){Spawned.Add((Entity)a[0]);if(a[0] is SurvivorZombie sz)Loaded[sz.EntityId]=sz;return null;}
                 if(m.Name=="DespawnEntity"){Removed++;return null;}
                 if(m.Name=="SpawnItemEntity"){var stack=(ItemStack)a[0];RotDropped+=stack.StackSize;Drops.Add((stack.Collectible?.Code?.ToString(),stack.StackSize));return null;}
                 return m.Name switch {
@@ -476,14 +481,27 @@ public static partial class VariantRegression
             var logger=Fake.Make<ILogger>((m,a)=>null);
             Api=Fake.Make<ICoreServerAPI>((m,a)=>m.Name switch {
                 "get_World"=>World,"get_WorldManager"=>manager,"get_Event"=>events,"get_Side"=>EnumAppSide.Server,
-                "get_Logger"=>logger,_=>null});
+                "get_Logger"=>logger,"get_ClassRegistry"=>registry,_=>null});
             Core=new SeventhNightSystem{Server=Api};typeof(SeventhNightSystem).GetProperty("Population")!.SetValue(Core,new ZombiePopulation(Core));
             Player.World=World;Player.WatchedAttributes.SetString("playerUID","test");Player.Pos.SetPos(1,65,0);
             Target.World=World;Kind(Target,"testnpc");Target.Pos.SetPos(5,65,0);
         }
+        public SurvivorZombie Survivor(bool withGear=false)
+        {
+            var z=new SurvivorZombie{World=World,Api=Api,Alive=true,EntityId=nextId++,AnimManager=new NoAnimationManager()};Kind(z,"survivorzombie");z.Pos.SetPos(0,65,0);
+            typeof(Zombie).GetField("system",Hidden)!.SetValue(z,Core);
+            if(withGear)
+            {
+                // The real behaviour, minus the client/shape side the fake server lacks.
+                var gear=new EntityBehaviorSurvivorInventory(z);
+                ((InventoryBase)gear.Inventory).LateInitialize("survivorinv-"+z.EntityId,Api);
+                typeof(SurvivorZombie).GetField("gear",Hidden)!.SetValue(z,gear);
+            }
+            typeof(Zombie).GetField("path",Hidden)!.SetValue(z,RuntimeHelpers.GetUninitializedObject(typeof(Traverser)));return z;
+        }
         public Zombie Zombie(string code)
         {
-            Zombie z=code=="horde"?new HordeZombie():code=="turnedplayer"&&!NoTurned?new TurnedZombie():new Zombie();
+            Zombie z=code=="horde"?new HordeZombie():code=="turnedplayer"?new TurnedZombie():new Zombie();
             z.World=World;z.Api=Api;z.Alive=true;z.EntityId=nextId++;Kind(z,code);z.Pos.SetPos(0,65,0);
             typeof(Zombie).GetField("system",Hidden)!.SetValue(z,Core);
             typeof(Zombie).GetField("path",Hidden)!.SetValue(z,RuntimeHelpers.GetUninitializedObject(typeof(Traverser)));return z;

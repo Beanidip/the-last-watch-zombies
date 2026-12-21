@@ -79,8 +79,9 @@ def entities():
         d = json.load(open(f))
         if d["code"] == "zombie":
             continue
-        if d["code"] == "zombiebees":
-            out.append(f"**`seventhnightzombies/entities/zombiebees.json`**\n```json\n{compact(d)}\n```")
+        if d["code"] in ("zombiebees", "survivorzombie"):
+            # Not zombie-shape variants (the survivor renders the player's seraph model).
+            out.append(f"**`seventhnightzombies/entities/{d['code']}.json`**\n```json\n{compact(d)}\n```")
             continue
         diff = {k: d.get(k) for k in ["weight", "eyeHeight", "collisionBoxSize", "selectionBoxSize"] if d.get(k) != base.get(k)}
         if d["attributes"] != base["attributes"]:

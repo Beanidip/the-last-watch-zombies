@@ -12,6 +12,7 @@ The mod writes two JSON files under `VintagestoryData/ModConfig/`. Defaults belo
 | `HiveSpawnChance` | `0.02` |
 | `ScreamerSpawnChance` | `0.01` |
 | `BloaterSpawnChance` | `0.03` |
+| `AlphaSpawnChance` | `0.01` |
 | `GrabberLeapCooldownSeconds` | `8.0` |
 | `HiveBeeCooldownSeconds` | `30.0` |
 | `BloaterBurstRadius` | `4.0` |
@@ -40,6 +41,7 @@ The mod writes two JSON files under `VintagestoryData/ModConfig/`. Defaults belo
 | `ZoneMigrationChatAnnouncement` | `true` |
 | `ZoneBellRangeZones` | `1` |
 | `ZoneBonfireAttractionBonus` | `0.7` |
+| `ZoneFireActivityBonus` | `0.05` |
 | `ZoneFarmAnimalThreshold` | `10` |
 | `ZoneFarmAnimalAttractionBonus` | `0.12` |
 | `ZoneTraderDormantSeed` | `10` |
@@ -57,8 +59,6 @@ The mod writes two JSON files under `VintagestoryData/ModConfig/`. Defaults belo
 | `InfectionPauseWhileOffline` | `true` |
 | `StabilizerExtensionDays` | `1.5` |
 | `StabilizerMaxUses` | `3` |
-| `TurnedPlayersEnabled` | `true` |
-| `TurnedPlayerTakesWornGear` | `true` |
 | `TreatedInfectionTickSeconds` | `20.0` |
 | `CurePsychedelicEnabled` | `true` |
 | `CorpseDelaySeconds` | `30.0` |
@@ -92,6 +92,10 @@ The mod writes two JSON files under `VintagestoryData/ModConfig/`. Defaults belo
 | `HordeEntityDormantThreshold` | `15` |
 | `HordeEntityMaxActive` | `4` |
 | `SpawnAlphaOnPlayerDeath` | `true` |
+| `SurvivorZombieOnPlayerDeath` | `true` |
+| `SurvivorZombieOnInfectedDeath` | `true` |
+| `SurvivorZombieTakesClothing` | `true` |
+| `SurvivorZombieRiseSeconds` | `15.0` |
 | `NightStartsAtHour` | `18.0` |
 | `NightEndsAtHour` | `6.0` |
 | `AmbientSpawnChancePerSecond` | `0.3` |
@@ -154,6 +158,12 @@ The mod writes two JSON files under `VintagestoryData/ModConfig/`. Defaults belo
 | `ZoneForgeActivityBonus` | `0.08` |
 | `ZoneCharcoalActivityBonus` | `0.1` |
 | `ZoneAnvilActivityBonus` | `0.06` |
+| `ZoneFireActivityMaxBonus` | `0.15` |
+| `ZoneHuntNoise` | `0.01` |
+| `ZonePlayerPresenceMaxBonus` | `0.3` |
+| `ZoneSettlementFadeStartDays` | `3` |
+| `ZoneSettlementFadeDays` | `7` |
+| `MigrationScanZonesPerTick` | `8` |
 | `ZoneIndustrySurfaceBelowBlocks` | `8` |
 | `ZoneIndustrySurfaceAboveBlocks` | `24` |
 | `ZoneMaxNoiseScore` | `0.35` |
@@ -212,6 +222,6 @@ The mod writes two JSON files under `VintagestoryData/ModConfig/`. Defaults belo
 
 ## Retired keys
 
-Accepted when reading an old file, removed when the server rewrites it: `LastWatchEnabled`, `ZoneChangesBonusPerBlock`, `ZoneHotspotBonus`, `ZoneHotspotBlocksChanged`, `ZoneAttractionMinBlocksChanged`, `ManualHordeMinDistance`, `ManualHordeMaxDistance`, `HordeInitialFallbackMaxDistance`, `HordeInitialRecoveryMaxDistance`, `MaxNaturalZombiesPerPlayerPerNight`, `AlphaFollowPlayerBreakChance`, `NpcPlayerRetargetChance`, `NpcPlayerRetargetIntervalSeconds`, `DormantWakeRangeMultiplier`, `RoamShambleSideDriftBlocks`, `RoamShambleSpeedVariation`, `LostTargetFollowThroughSeconds`, `LostTargetTurnSeconds`, `LostTargetTurnAngleDegrees`, `LostTargetFollowThroughDistanceBlocks`, `SiegeRepathDelaySeconds`, `CorpseSmallHides`.
+Accepted when reading an old file, removed when the server rewrites it: `LastWatchEnabled`, `ZoneChangesBonusPerBlock`, `ZoneHotspotBonus`, `ZoneHotspotBlocksChanged`, `ZoneAttractionMinBlocksChanged`, `TurnedPlayersEnabled`, `TurnedPlayerTakesWornGear`, `ManualHordeMinDistance`, `ManualHordeMaxDistance`, `HordeInitialFallbackMaxDistance`, `HordeInitialRecoveryMaxDistance`, `MaxNaturalZombiesPerPlayerPerNight`, `AlphaFollowPlayerBreakChance`, `NpcPlayerRetargetChance`, `NpcPlayerRetargetIntervalSeconds`, `DormantWakeRangeMultiplier`, `RoamShambleSideDriftBlocks`, `RoamShambleSpeedVariation`, `LostTargetFollowThroughSeconds`, `LostTargetTurnSeconds`, `LostTargetTurnAngleDegrees`, `LostTargetFollowThroughDistanceBlocks`, `SiegeRepathDelaySeconds`, `CorpseSmallHides`.
 
 Spawn pause is immediate world state, controlled by `/zombiepause` and `/zombieunpause`, not a restart-only config field.

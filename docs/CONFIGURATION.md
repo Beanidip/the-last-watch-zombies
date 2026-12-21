@@ -31,6 +31,7 @@ bash scripts/refresh-config-files.sh vs-server
 | `HiveSpawnChance` | main | `0.02` | A | Chance of a Hive Zombie. |
 | `ScreamerSpawnChance` | main | `0.01` | A | Chance of a Screamer. |
 | `BloaterSpawnChance` | main | `0.03` | A | Chance of a Bloater. |
+| `AlphaSpawnChance` | main | `0.01` | A | Chance that a rolled spawn (ambient, horde, dormant wake) is an Alpha zombie. Part of the special pool: scaled by unstable zones and normalized with the other chances. |
 | `GrabberLeapCooldownSeconds` | main | `8.0` | A | Seconds between Grabber leaps (leap at prey 2–7 blocks away, clear line, <3 blocks height difference). Range 3–120. |
 | `HiveBeeCooldownSeconds` | main | `30.0` | A | Seconds between Hive bee releases (≤3 swarms within 16 blocks; swarms live 20 s). Range 20–300. |
 | `BloaterBurstRadius` | main | `4.0` | A | Death-burst radius in blocks (Survival players with a clear line). Range 1–8. |
@@ -43,7 +44,7 @@ bash scripts/refresh-config-files.sh vs-server
 | `ScreamerWindupSeconds` | advanced | `2.0` | A | Seconds a Screamer stands still telegraphing after its scream before the 10 summons arm; killing it during the wind-up cancels them. 0 = instant (pre-2.1). |
 | `UnstableZoneStabilityThreshold` | advanced | `1.0` | A | Temporal stability at a spawn site below which special-variant chances start to rise (0 disables). Vanilla drains player stability below 1.0. |
 | `UnstableZoneStabilityFloor` | advanced | `0.8` | A | Stability at which instability is complete (the full multiplier applies). Vanilla surface ground never drops below 0.8 outside storms. Ignored (treated as 0) if not below the threshold. |
-| `UnstableZoneMaxVariantMultiplier` | main | `2.5` | A | Special-variant chance multiplier at the stability floor (linear from 1 at the threshold); normalized if chances exceed 1. Alphas are never rolled. |
+| `UnstableZoneMaxVariantMultiplier` | main | `2.5` | A | Special-variant chance multiplier at the stability floor (linear from 1 at the threshold); normalized if chances exceed 1. Scales `AlphaSpawnChance` too (2.9.1). |
 | `UnstableZoneRiftLeakEnabled` | main | `true` | A | Each sunset, explored dimension-0 zones with centre stability below UnstableZoneRiftLeakThreshold gain one dormant zombie (zone and global caps apply). |
 | `UnstableZoneRiftLeakThreshold` | advanced | `0.9` | A | Zone-centre stability below which the sunset rift leak applies (cached per zone, never sampled during storms). |
 | `UnstableZoneRiftLeakZoneCap` | advanced | `10` | A | A zone stops receiving rift-leak zombies once it holds this many dormant zombies. |
@@ -108,6 +109,13 @@ bash scripts/refresh-config-files.sh vs-server
 | `ZoneForgeActivityBonus` | advanced | `0.08` | A | Attraction for a forge found by the sunset scan of loaded block entities. |
 | `ZoneCharcoalActivityBonus` | advanced | `0.1` | A | Attraction for an active charcoal pit (block entity). Finished charcoal piles no longer count (2.0.10). |
 | `ZoneAnvilActivityBonus` | advanced | `0.06` | A | Attraction for an anvil. |
+| `ZoneFireActivityBonus` | main | `0.05` | A | Attraction for each fire still burning at sunset: campfire (fire pit), clay oven, bloomery, pit kiln, burning coal pile or modded heat source (forges count as industry). 0 turns fire attraction off. |
+| `ZoneFireActivityMaxBonus` | advanced | `0.15` | A | Cap on the total fire attraction per zone (0.15 = three fires). |
+| `ZoneHuntNoise` | advanced | `0.01` | A | Zone noise added each time a player kills an animal there (animals only: not players, zombies, drifters, locusts, wolves, hyenas, bees or traders). |
+| `ZonePlayerPresenceMaxBonus` | advanced | `0.3` | A | Cap on the attraction from players standing in one zone at sunset (0.30 = three players; more players add nothing). |
+| `ZoneSettlementFadeStartDays` | advanced | `3` | A | Sunsets a settlement can sit with no stronghold and no player before its pull starts to fade. |
+| `ZoneSettlementFadeDays` | advanced | `7` | A | Sunsets over which an abandoned settlement's pull then fades to nothing (0 = never fades). A stronghold or a player at sunset restores it in full. |
+| `MigrationScanZonesPerTick` | advanced | `8` | A | Zones scanned for fires and industry per server tick (every 0.2 s) after 18:00; the roll is applied once the scan is done. Lower spreads the work further on big servers. |
 | `ZoneIndustrySurfaceBelowBlocks` | advanced | `8` | A | Industry block entities (forge, anvil, charcoal pit) count only from this far below the surface… |
 | `ZoneIndustrySurfaceAboveBlocks` | advanced | `24` | A | …to this far above it. |
 | `ZoneAttractionTier4Threshold` | advanced | `0.2` | A | Score for a 4-ring attraction radius (below: 2 rings). |
@@ -119,7 +127,7 @@ bash scripts/refresh-config-files.sh vs-server
 | `ZoneBellOverrunThreshold` | main | `30` | A | Dormant count in a bell zone that triggers three rings. |
 | `ZoneMigrationChatAnnouncement` | main | `true` | A | Server-wide chat line after each migration that moved zombies. |
 | `LastWatchVerboseLogging` | advanced | `false` | A | Log a line after each migration. |
-| `ZoneMaxNoiseScore` | advanced | `0.35` | A | Cap on a zone's event-driven noise (+0.002 per block placed, +0.003 per block broken by a player, +0.08 per bell ring), added to its sunset attraction score. |
+| `ZoneMaxNoiseScore` | advanced | `0.35` | A | Cap on a zone's event-driven noise (+0.002 per block placed, +0.003 per block broken by a player, +0.01 per animal a player kills, +0.08 once per zone when its bells warn of arrivals), added to its sunset attraction score. |
 | `ZoneNoiseDecayMultiplier` | advanced | `0.5` | A | Noise is multiplied by this after each daily roll (below 0.01 becomes 0). |
 | `AlphaMigrationPackSize` | advanced | `5` | A | Dormant normals each migrating Alpha pulls from its zone along the same step to the same landing chunk. 0 disables packs. |
 
@@ -152,6 +160,15 @@ bash scripts/refresh-config-files.sh vs-server
 | `ManualHordeSoundRange` | advanced | `38.0` | A | Range of the horde raven/moan cue. |
 | `ManualHordeMoans` | advanced | `3` | A | Moans played to each player at horde start. |
 
+## Survivor zombies
+
+| Key | File | Default | St | Description |
+|---|---|---|---|---|
+| `SurvivorZombieOnPlayerDeath` | main | `true` | A | A Survival player's body rises as a survivor zombie that looks like them and carries their clothes, backpacks and hotbar; killing it drops everything. It never despawns: away from players it goes dormant (saved with its items) and wakes again like other dormant zombies. Respects the world's keep-inventory death rule. Admin spawn pause blocks it. |
+| `SurvivorZombieOnInfectedDeath` | main | `true` | A | Infected players always turn into survivor zombies, even when `SurvivorZombieOnPlayerDeath` is false. |
+| `SurvivorZombieTakesClothing` | main | `true` | A | true: the survivor takes the worn clothes/armor (vanilla normally keeps them on the player). false: it wears copies for looks only; copies never drop. |
+| `SurvivorZombieRiseSeconds` | main | `15.0` | A | Seconds the body lies at the death site before it gets up (0–600). It can be killed while lying. |
+
 ## Infection and treatment
 
 | Key | File | Default | St | Description |
@@ -170,8 +187,6 @@ bash scripts/refresh-config-files.sh vs-server
 | `StabilizerExtensionDays` | main | `1.5` | A | Bitter Poultice: in-game days each use pushes the infection day forward (extends the cure start window and the fatal deadline). Only before the cure is started; up to StabilizerMaxUses uses per infection. |
 | `StabilizerMaxUses` | main | `3` | A | Bitter Poultice: uses allowed per infection (each needs StabilizerMinIntervalHours since the last). 1–10. |
 | `StabilizerMinIntervalHours` | advanced | `24.0` | A | Bitter Poultice: in-game hours required between uses on the same infection. 0–168. |
-| `TurnedPlayersEnabled` | main | `true` | A | Players who turn: a player who dies while infected (any cause) rises as a zombie named after them, carrying their belongings. Killing it drops everything. Respects the world's keep-inventory death rule. |
-| `TurnedPlayerTakesWornGear` | main | `true` | A | Players who turn: the zombie also takes the worn clothing and armour (vanilla normally keeps those on death). |
 | `StabilizerIntoxicationAmount` | advanced | `0.9` | A | Bitter Poultice: vanilla intoxication added (sway, blur, slurred chat), clamped to 1.0; vanilla decays it. |
 | `TreatedInfectionTickSeconds` | main | `20.0` | A | Poison tick interval after the first dose (≥ InfectionTickSeconds). |
 | `CurePsychedelicEnabled` | main | `true` | A | Visual 'psychedelic' strength 0.4→2.0 across the course of doses. |
@@ -281,7 +296,7 @@ bash scripts/refresh-config-files.sh vs-server
 
 ## Retired keys (accepted on read, removed on write)
 
-`LastWatchEnabled`, `ZoneChangesBonusPerBlock`, `ZoneHotspotBonus`, `ZoneHotspotBlocksChanged`, `ZoneAttractionMinBlocksChanged`, `ManualHordeMinDistance`, `ManualHordeMaxDistance`, `HordeInitialFallbackMaxDistance`, `HordeInitialRecoveryMaxDistance`, `MaxNaturalZombiesPerPlayerPerNight`, `AlphaFollowPlayerBreakChance`, `NpcPlayerRetargetChance`, `NpcPlayerRetargetIntervalSeconds`, `DormantWakeRangeMultiplier`, `RoamShambleSideDriftBlocks`, `RoamShambleSpeedVariation`, `LostTargetFollowThroughSeconds`, `LostTargetTurnSeconds`, `LostTargetTurnAngleDegrees`, `LostTargetFollowThroughDistanceBlocks`, `SiegeRepathDelaySeconds`, `CorpseSmallHides`
+`LastWatchEnabled`, `ZoneChangesBonusPerBlock`, `ZoneHotspotBonus`, `ZoneHotspotBlocksChanged`, `ZoneAttractionMinBlocksChanged`, `TurnedPlayersEnabled`, `TurnedPlayerTakesWornGear`, `ManualHordeMinDistance`, `ManualHordeMaxDistance`, `HordeInitialFallbackMaxDistance`, `HordeInitialRecoveryMaxDistance`, `MaxNaturalZombiesPerPlayerPerNight`, `AlphaFollowPlayerBreakChance`, `NpcPlayerRetargetChance`, `NpcPlayerRetargetIntervalSeconds`, `DormantWakeRangeMultiplier`, `RoamShambleSideDriftBlocks`, `RoamShambleSpeedVariation`, `LostTargetFollowThroughSeconds`, `LostTargetTurnSeconds`, `LostTargetTurnAngleDegrees`, `LostTargetFollowThroughDistanceBlocks`, `SiegeRepathDelaySeconds`, `CorpseSmallHides`
 
 ## Fixed constants (not configurable)
 

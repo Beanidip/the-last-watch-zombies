@@ -4,11 +4,13 @@ namespace SeventhNightZombies;
 
 public class Config
 {
-    // One roll per non-Alpha spawn. The remainder is an ordinary zombie.
+    // One roll per rolled spawn. The remainder is an ordinary zombie.
     public double GrabberSpawnChance = .04;
     public double HiveSpawnChance = .02;
     public double ScreamerSpawnChance = .01;
     public double BloaterSpawnChance = .03;
+    // 2.9.1: Alphas are part of the special pool too (also scaled by unstable zones).
+    public double AlphaSpawnChance = .01;
     public double GrabberLeapCooldownSeconds = 8;
     public double HiveBeeCooldownSeconds = 30;
     public double BloaterBurstRadius = 4;
@@ -102,6 +104,22 @@ public class Config
     public double ZoneForgeActivityBonus = 0.08;
     public double ZoneCharcoalActivityBonus = 0.10;
     public double ZoneAnvilActivityBonus = 0.06;
+    // 2.7: every fire still burning at sunset (campfire/fire pit, clay oven,
+    // bloomery, pit kiln, burning coal pile; any vanilla or modded heat source
+    // except the forge, which counts as industry) adds this, up to the cap.
+    public double ZoneFireActivityBonus = 0.05;
+    public double ZoneFireActivityMaxBonus = 0.15;
+    // 2.7: noise added to a zone each time a player kills an animal there.
+    public double ZoneHuntNoise = 0.01;
+    // 2.8: cap on the total player-presence pull per zone (0.30 = three players).
+    public double ZonePlayerPresenceMaxBonus = 0.30;
+    // 2.8: a settlement with no stronghold and no Survival player at sunset
+    // keeps full pull for this many sunsets, then fades to nothing over
+    // ZoneSettlementFadeDays (0 = never fades).
+    public int ZoneSettlementFadeStartDays = 3;
+    public int ZoneSettlementFadeDays = 7;
+    // 2.8: zones scanned for industry/fires per 200 ms slice after sunset.
+    public int MigrationScanZonesPerTick = 8;
     public int ZoneFarmAnimalThreshold = 10;
     public double ZoneFarmAnimalAttractionBonus = 0.12;
     public int ZoneTraderDormantSeed = 10;
@@ -145,10 +163,9 @@ public class Config
     // vanilla intoxication.
     public double StabilizerExtensionDays = 1.5;
     public int StabilizerMaxUses = 3;
-    // Players who turn (2.6): a player killed by the infection itself rises
-    // as a named zombie carrying their belongings (hotbar, backpacks and,
-    // with TurnedPlayerTakesWornGear, worn clothing and armour). Killing it
-    // drops everything. The world's "keep inventory on death" rule wins.
+    // Retired in 2.7 (see StandaloneConfigStorage.RetiredKeys): the 2.6
+    // turned-player zombie was replaced by survivor zombies
+    // (SurvivorZombie* settings). Accepted on read only.
     public bool TurnedPlayersEnabled = true;
     public bool TurnedPlayerTakesWornGear = true;
     public double StabilizerMinIntervalHours = 24;
@@ -269,6 +286,15 @@ public class Config
     // Death alpha is delayed and placed at a safe distance, never on the corpse/camera.
     public bool SpawnAlphaOnPlayerDeath = true;
     public int AlphaDeathSpawnDelayMilliseconds = 1200;
+    // Survivor zombies: a dead Survival player's body rises as a zombie that
+    // looks like them and carries their clothes, backpacks and hotbar. When one
+    // rises it replaces the death Alpha above. Killing it drops everything.
+    public bool SurvivorZombieOnPlayerDeath = true;
+    // Infected players always turn, even if SurvivorZombieOnPlayerDeath is false.
+    public bool SurvivorZombieOnInfectedDeath = true;
+    // false: the zombie wears copies of the clothes for looks; the player keeps the originals.
+    public bool SurvivorZombieTakesClothing = true;
+    public double SurvivorZombieRiseSeconds = 15;
     // One-time tuning migration when an existing ModConfig predates v1.5.15.
     public float ManualHordeSoundRange = 38;
     public int ManualHordeMoans = 3;
@@ -419,9 +445,10 @@ public class Config
         HiveSpawnChance = Finite(HiveSpawnChance, .02, 0, 1);
         ScreamerSpawnChance = Finite(ScreamerSpawnChance, .01, 0, 1);
         BloaterSpawnChance = Finite(BloaterSpawnChance, .03, 0, 1);
-        double variantTotal = GrabberSpawnChance + HiveSpawnChance + ScreamerSpawnChance + BloaterSpawnChance;
+        AlphaSpawnChance = Finite(AlphaSpawnChance, .01, 0, 1);
+        double variantTotal = GrabberSpawnChance + HiveSpawnChance + ScreamerSpawnChance + BloaterSpawnChance + AlphaSpawnChance;
         if (variantTotal > 1) { GrabberSpawnChance /= variantTotal; HiveSpawnChance /= variantTotal;
-            ScreamerSpawnChance /= variantTotal; BloaterSpawnChance /= variantTotal; }
+            ScreamerSpawnChance /= variantTotal; BloaterSpawnChance /= variantTotal; AlphaSpawnChance /= variantTotal; }
         GrabberLeapCooldownSeconds = Finite(GrabberLeapCooldownSeconds, 8, 3, 120);
         HiveBeeCooldownSeconds = Finite(HiveBeeCooldownSeconds, 30, 20, 300);
         BloaterBurstRadius = Finite(BloaterBurstRadius, 4, 1, 8);
@@ -453,6 +480,13 @@ public class Config
         ZoneForgeActivityBonus = Finite(ZoneForgeActivityBonus, .08, 0, 1);
         ZoneCharcoalActivityBonus = Finite(ZoneCharcoalActivityBonus, .10, 0, 1);
         ZoneAnvilActivityBonus = Finite(ZoneAnvilActivityBonus, .06, 0, 1);
+        ZoneFireActivityBonus = Finite(ZoneFireActivityBonus, .05, 0, 1);
+        ZoneFireActivityMaxBonus = Finite(ZoneFireActivityMaxBonus, .15, 0, 1);
+        ZoneHuntNoise = Finite(ZoneHuntNoise, .01, 0, 1);
+        ZonePlayerPresenceMaxBonus = Finite(ZonePlayerPresenceMaxBonus, .30, 0, 5);
+        ZoneSettlementFadeStartDays = Math.Clamp(ZoneSettlementFadeStartDays, 0, 365);
+        ZoneSettlementFadeDays = Math.Clamp(ZoneSettlementFadeDays, 0, 365);
+        MigrationScanZonesPerTick = Math.Clamp(MigrationScanZonesPerTick, 1, 100);
         ZoneFarmAnimalThreshold = Math.Clamp(ZoneFarmAnimalThreshold, 0, 1000);
         ZoneFarmAnimalAttractionBonus = Finite(ZoneFarmAnimalAttractionBonus, .12, 0, 1);
         ZoneTraderDormantSeed = Math.Clamp(ZoneTraderDormantSeed, 0, 100);
@@ -528,6 +562,7 @@ public class Config
         SpawnPositionAttempts = Math.Clamp(SpawnPositionAttempts, 8, 256);
         SpawnSurfaceVerticalTolerance = Math.Clamp(SpawnSurfaceVerticalTolerance, 0, 8);
         AlphaDeathSpawnDelayMilliseconds = Math.Clamp(AlphaDeathSpawnDelayMilliseconds, 250, 10000);
+        SurvivorZombieRiseSeconds = Finite(SurvivorZombieRiseSeconds, 15, 0, 600);
         ManualHordeSoundRange = (float)Finite(ManualHordeSoundRange, 38, 8, 128);
         ManualHordeMoans = Math.Clamp(ManualHordeMoans, 1, 8);
         EyeBandageCodeFragments ??= [];

@@ -9,18 +9,18 @@
 
 | Field | Value |
 |---|---|
-| Project version | **2.6.1** (unreleased) on `feature/2.6-turned-players` (chain: `fix/2.0.10-stability` → `feature/2.1-counterplay-ecology` → `feature/2.2-weather-instability` → `fix/2.2.1-release-blockers` → `feature/2.2.2-zombie-model` → `feature/2.3-horde-entity` → `feature/2.4-performance` → `feature/2.5-zone-pins` → this); `main` = 2.0.9 gameplay + docs/tooling |
+| Project version | **2.9.1** (unreleased) on `claude/project-thread-u86g11`: the survivor-zombie line (survivor zombies replace the 2.6 turned players, review fixes; it called itself 2.7.0, from `feature/2.6-turned-players`) merged with the migration line (`feature/2.7-activity-attraction` 2.7.0 fires/hunting → `fix/2.8-migration-audit` 2.8.0). `main` = 2.0.9 gameplay + docs/tooling |
 | Game target | Vintage Story 1.22.7, .NET 10 |
 | Repository | https://github.com/Beanidip/the-last-watch-zombies (visibility: **public** — owner confirmed public is fine) |
 | Primary branch | `main` |
-| Current development branch | `feature/2.6-turned-players`. Use `feature/<topic>` or `fix/<issue#>-<slug>` branches for code changes |
+| Current development branch | `claude/project-thread-u86g11` (PR #14, base `feature/2.6-turned-players`). Use `feature/<topic>` or `fix/<issue#>-<slug>` branches for code changes |
 | Pristine baseline | commit `b1f4675` on branch **`baseline/v2.0.9`** (never move/rebase it). Tree is byte-identical to `TheLastWatchZombies_Source_v2.0.9_Stable.zip` (SHA-256 `8c43186eb50a11f65ef7620f56a744259054bef74c7e51f985b5facc5b6ad062`). Parent `11b5b30` is the owner's GitHub "Initial commit" (LICENSE only) |
 | Tag `v2.0.9` | **Not on GitHub yet.** The cloud agent session's proxy blocks tag pushes. Owner: run the command below once |
-| Last completed task | 2.6.1: owner playtest found an infected death raised no turned zombie. Now ANY death while infected turns (2.6.0 turned only the infection's own blow), a PlayerDeath-event fallback (`TryTurn(fallback: true)`) catches a missed entity-death event, and every infected death is logged with the outcome. Verified on a real server that OnEntityDeath reaches the mod and `SpawnTurned` creates a `TurnedZombie`. 2.6: players who turn (`src/TurnedPlayers.cs`, entity `turnedplayer`, `/zombieturned`, save key `lastwatch-turned`): an infection death raises a named zombie carrying the player's belongings (taken in OnEntityDeath before vanilla's queued drop; no duplicates); killing it drops them. Before that: 2.5 zone pins and stakes, 2.4 crash guards |
-| Build status | ✅ Release build 0 warnings / 0 errors (local Linux + GitHub Actions) |
-| Test status | ✅ 2711/2711 regression assertions locally on 2.6.1 (+TurnedPlayerRegression incl. bite-while-infected and PlayerDeath fallback, fallback mutation-checked; mutation-checked bag-content skip, pause exemption, unload keep, duplicate-death guard). ✅ Owner: the horde creature works in game. ❌ 2.1–2.2.1 features, restored special models, zone pins and turned players not yet tested in a game client |
+| Last completed task | 2.9.0 merge (owner: "Merge into survivors"): 2.7 fires/hunting and 2.8 migration audit fixes merged into the survivor-zombie branch, survivor zombies kept. Before that, the survivor line's 2.7.0: owner said the 2.6 turned player "doesn't work" and asked for the survivor zombie (built first on 2.0.9, owner tested it OK in single player) to replace it on top of 2.6.1, and that survivors must never be deleted on despawn, crash or restart: they may go dormant but must wake like other zombies. `TryTurn` now raises a `SurvivorZombie` (`src/SurvivorZombie.cs`, `src/SurvivorSpawning.cs`); idle/out-of-range despawn stores the whole survivor (`StoredSurvivor`, journal file + save key `lastwatch-dormant-survivors`), woken near players in the dormant wake window; generation numbers + tombstones remove stale chunk copies after a crash without drops. 2.6 TurnedZombie kept for old saves; `TurnedPlayers*` settings retired Migration line: 2.8: migration audit fixes (owner: "Make these fixes", via another session): bells add noise once per zone and none when overrun, only domesticated livestock, hunting noise for animals only, abandoned settlements fade, Creative players make no noise, ground piles only when burning, rift-leak sampling capped at 256 zones per sunset, the 18:00 scan sliced 8 zones per 200 ms tick, player presence capped at +0.30 per zone. Save v11 (`SettlementIdleDays`). Before that, 2.7: fires and hunting attract migration (owner request via another session: "more varieties of player action like a lit campfire"). Lit heat sources at sunset (+0.05 each, max +0.15), hunting noise (+0.01 per animal), scan also covers the 32 noisiest zones, `/lastwatch` shows noise and fires. Before that, 2.6.1: owner playtest found an infected death raised no turned zombie. Now ANY death while infected turns (2.6.0 turned only the infection's own blow), a PlayerDeath-event fallback (`TryTurn(fallback: true)`) catches a missed entity-death event, and every infected death is logged with the outcome. Verified on a real server that OnEntityDeath reaches the mod and `SpawnTurned` creates a `TurnedZombie`. 2.6: players who turn (`src/TurnedPlayers.cs`, entity `turnedplayer`, `/zombieturned`, save key `lastwatch-turned`): an infection death raises a named zombie carrying the player's belongings (taken in OnEntityDeath before vanilla's queued drop; no duplicates); killing it drops them. Before that: 2.5 zone pins and stakes, 2.4 crash guards |
+| Build status | ✅ Release build 0 warnings / 0 errors (local Linux, 2.9.0) |
+| Test status | ✅ 2849/2849 regression assertions locally on 2.9.1 (Alpha fallback + Alpha chance). 2.9.0: 2841/2841 (merge); dedicated server: all types spawn, `/zombiecycle` and a real 18:00 roll ran, 0 exceptions. ❌ Not run in a game client. Survivor line: ✅ 2776/2776 regression assertions locally on 2.7.0 (rewritten `TurnedPlayerRegression.cs`: death flow, dormancy store/wake, restart, crash re-wake, stale-copy dedupe, tombstones, legacy turned zombies). ✅ Owner: survivor look and drops OK in single player (2.0.9-based build); the horde creature works in game. ❌ 2.7 dormancy/restart and 2.1–2.6 features not yet tested in a game client or dedicated server Migration line: ✅ 2776/2776 regression assertions locally on 2.8.0 (+MigrationAuditRegression, incl. a 300-zone sliced-scan timing; bell, rift-budget and livestock fixes mutation-checked). 2.7.0: 2729 (+FireScan in StabilityRegression). 2.6.1: 2711 (+TurnedPlayerRegression incl. bite-while-infected and PlayerDeath fallback, fallback mutation-checked; mutation-checked bag-content skip, pause exemption, unload keep, duplicate-death guard). ✅ Owner: the horde creature works in game. ❌ 2.1–2.2.1 features, restored special models, zone pins and turned players not yet tested in a game client |
 | Open known issues | `docs/KNOWN_ISSUES.md`: #17–#26 fixed in 2.2.1; open: #1 smoke test, #2/#8 zombieween cure loss, #11 horde restart, #12-scale growth, #13 late-join horde, #27 remaining review findings (sneak flicker, attack LOS at open doors, knockback key, hard-coded item IDs, bonfire unload, worldgen stakes, …; pathfinding bursts fixed in 2.4) |
-| Immediate next steps | Owner playtest of turned players (`docs/PLAYTEST_1_NEW_CHANGES.md` §4E), zone pins (§4D), the horde creature (§4C) and the 2.2.2 body (§4B); remaining review items (#27); merge order `fix/2.0.10-stability` → `main` → 2.1 → 2.2 → 2.2.1 → 2.2.2 → 2.3 → 2.4 → 2.5 → 2.6 (**on hold** until the owner says so) |
+| Immediate next steps | Owner playtest of the 2.8 migration fixes (`docs/PLAYTEST_1_NEW_CHANGES.md` §4G), fires and hunting (§4F), survivor zombies (`docs/TESTING.md` §4M), zone pins, the horde creature and the 2.2.2 body; remaining review items (#27); merge order `fix/2.0.10-stability` → `main` → 2.1 → … → 2.6 → 2.7 (**on hold** until the owner says so) |
 | Issue backlog | #1 build smoke test · #2 population tests · #3 migration tests + vacuous check · #4 spawning verification · #5 AI perf · #6 infection/cure feasibility · #7 siege/ghost strongholds · #8 zombieween cure loss/growth · #9 stress tests · #10 docs/config review · #11 horde restart · #12 unreachable bait · #13 late-join horde (design) |
 
 Create the tag (owner, from any clone):
@@ -94,6 +94,103 @@ python3 scripts/gen-config-doc.py config-dump > docs/CONFIGURATION.md
 ```
 
 ## Dev log (newest first)
+
+### 2026-12-21 — Alpha fallback and Alpha spawn chance (`claude/project-thread-u86g11`, 2.9.1)
+- Owner asked: with survivor zombies off, an infected death spawns an Alpha;
+  Alphas join the special pool. `DeathAlphaRules` (end of
+  SeventhNightSystem.cs): infected + no survivor + not paused → Alpha queued for
+  respawn, ignoring `SpawnAlphaOnPlayerDeath` and the night schedule
+  (`pendingDeathAlphas` tuple gained `Infected`). `AlphaSpawnChance` (0.01,
+  `alphachance`) is the fifth entry of `ZombieVariantRules.ScaledChances`
+  (rolled after the bloater, scaled and normalized with the others).
+- 2849/2849 tests; config artifacts regenerated. Not run in game.
+
+### 2026-12-21 — 2.9.0: migration line merged into survivors (`claude/project-thread-u86g11`)
+- Owner chose "Merge into survivors" when asked where 2.8 should go.
+- Merged `fix/2.8-migration-audit` (2.7.0 fires/hunting + 2.8.0) into the
+  survivor branch. Only code conflict: `LastWatchSave` header (kept Version 11
+  and the survivor line's `[DefaultValue(-1L)] LastDailyRoll`). Survivor
+  zombies kept; the migration line never touched turned-player code. Version
+  2.9.0; CHANGELOG keeps both 2.7.0 sections, labelled by line.
+- Checks: build 0 warnings, 2841/2841 tests, assets/config/appendix/model/JSON
+  checks pass, dedicated-server smoke tests (spawn all types + `/zombiecycle`;
+  clock jump to a real 18:00 sliced roll) 0 exceptions. Not run in a game client.
+
+### 2026-12-20 — survivor zombies replace turned players (`claude/project-thread-u86g11`, 2.7.0)
+- Merged `feature/2.6-turned-players` into the survivor branch (PR #14 rebased
+  onto 2.6 by merge; conflicts taken from 2.6, survivor parts re-applied).
+- `TryTurn` (still on `OnEntityDeath`, still with the PlayerDeath fallback and
+  `InfectionBlow`) now calls `TryRaiseSurvivor`: every Survival death by default,
+  always when infected. No survivor → vanilla drop. `TakeBelongings`,
+  `SpawnTurned`, `TurnedPlayerRules.Turns/TakeAll/...` removed; `TurnedZombie`
+  kept so 2.6 worlds keep and drop their items.
+- Zombie hooks: `IdleExpires` (separate from `CanBeStored`), `AiSuspended(dt)`
+  (survivor lies still while rising), `PlayMoan` protected.
+- Dormancy: `SurvivorRules.OnDespawn` → Keep (unload/disconnect/death) / Store
+  (expire, out of range) / Drop (other removals). `StoreSurvivor` captures look
+  and stacks by item code into `storedSurvivors`, written at once to
+  `ModData/<world id>/lastwatch-dormant-survivors.json` (temp file + move) and
+  mirrored in the save on world save. `TickStoredSurvivors` wakes records near
+  Survival players (96 blocks, same dimension) when `DormantWakeWindowOpen()`
+  and the active cap allows. A woken record stays `Awake` until the next world
+  save, then becomes a tombstone (60 in-game days). Entity `Generation`
+  (server Attributes) vs record generation: `IsStaleCopy` removes outdated
+  chunk copies (crash) without drops; killing a once-dormant survivor leaves a
+  tombstone. A corrupt survivor save throws in `LoadPopulation` like the pool.
+- Fixture: `Survivor(withGear)` builds the real inventory behaviour; the fake
+  Api exposes `ClassRegistry`; spawned survivors enter `LoadedEntities`.
+- Whole-mod code review (owner asked), fixed with tests
+  (`tests/ReviewFixRegression.cs`): horde resumes after restart (KNOWN_ISSUES
+  #1), horde start window lead..midnight (#6), /zombieween partial give (#2),
+  death Alpha claim/Safe-pin checks, zone pin `spawns 0` lost on reload
+  (`[DefaultValue]` vs IgnoreAndPopulate; mutation-checked), survivor journal
+  per-save token (backup restore safety). Remaining review items: #27.
+- Not run in game or on a dedicated server (server start from an agent was
+  blocked once before; not retried).
+
+### 2026-12-21 — migration audit fixes (`fix/2.8-migration-audit`, 2.8.0)
+- Owner approved the audit plan ("Make these fixes") via another session.
+- `src/LastWatchZones.cs`: `BellNoise` (once per zone per roll, none for 3
+  rings); `IsDomesticated` (`generation` > 0 or `ownedby`) gates livestock;
+  `IsHunt` excludes mechanical/rust creatures plus wolf, hyena, bee, trader,
+  villager, humanoid; `MakesNoise` (Survival only) gates block noise;
+  `SettlementFade` + `UpdateSettlementActivity` with `SettlementIdleDays`
+  (save v11); `PlayerPresenceAttraction` cap overload; ground piles only when
+  `IsBurning`, burning checks before the heightmap lookup; rift leak samples at
+  most `RiftLeakSamplesPerSunset` (256) new zones per sunset.
+- The 18:00 roll is split: `BeginSunset` (snapshot) → `SunsetSliceTick` every
+  200 ms runs `ScanSunset` on `MigrationScanZonesPerTick` (8) zones → when done,
+  `RunMigration(SunsetSnapshot)` scores, plans and applies atomically in one
+  tick. `/zombiecycle` and tests use the one-call path. `Tick` waits while a
+  scan is pending; a shutdown mid-scan skips that day's roll.
+- New settings (advanced): `ZonePlayerPresenceMaxBonus` 0.30
+  (`/zombieconfig presencecap`), `ZoneSettlementFadeStartDays` 3,
+  `ZoneSettlementFadeDays` 7, `MigrationScanZonesPerTick` 8.
+- Tests: `tests/MigrationAuditRegression.cs` (+46). 300-zone scan in the test
+  harness: 34 ms in one call vs ≤ about 1 ms per 8-zone slice over 38 ticks
+  (harness timings with proxy fakes, not a live server). Save-version tests now
+  expect v11 and refuse v12.
+- Not seen in a game client.
+
+### 2026-12-21 — fires and hunting attract zombies (`feature/2.7-activity-attraction`, 2.7.0)
+
+- Request (relayed from another of the owner's sessions): "more varieties of
+  player action like a lit campfire attract zombie migration".
+- Engine check (decompiled 1.22.7): fire pit, clay oven, bloomery, pit kiln,
+  coal pile, forge and burning ground storage implement `IHeatSource`
+  (VSSurvivalMod). Fire pit heat is 10 lit, 0.25 smouldering, 0 out; forge and
+  bloomery 7 when burning; pit kiln 10 when lit; oven scales with temperature.
+- `LastWatchZones.ScanActivityInLoadedZone` returns (industry flags, fires);
+  a fire = `IHeatSource` block entity, not industry, heat ≥ 1, in the surface
+  band; a throwing heat source is skipped. Stops at all industry + the fire
+  cap. `ScanIndustryInLoadedZone` kept as a wrapper. Scan set adds the 32
+  noisiest zones. Score adds `FireAttraction(fires)` = min(max, fires × bonus).
+- Hunting: `OnEntityDeath` → `Hunted` adds `ZoneHuntNoise` when a player kills
+  an `EntityAgent` that is not a player or zombie.
+- Settings: `ZoneFireActivityBonus` 0.05 (main, `firebonus`),
+  `ZoneFireActivityMaxBonus` 0.15 (advanced), `ZoneHuntNoise` 0.01 (advanced,
+  `huntnoise`). No save change. `/lastwatch` shows noise and fires burning now.
+- Tests 2711 → 2729. Not seen in game.
 
 ### 2026-12-20 — turned players fix (`feature/2.6-turned-players`, 2.6.1)
 

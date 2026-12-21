@@ -1,3 +1,38 @@
+# 2.9.0 — survivor zombies plus the migration updates (unreleased)
+- **When you die, your body rises as a survivor zombie** that looks like you,
+  wears your clothes and armour and carries your hotbar and backpacks. Kill it
+  to get everything back. It lies there for 15 seconds before it gets up. A
+  death while infected always rises. Survivor zombies are never deleted: away
+  from players they go dormant whole and wake where they were. This replaces
+  the 2.6 turned players; turned zombies already in a world still load and
+  drop their things.
+- Includes everything from 2.7.0 (fires and hunting draw zombies) and 2.8.0
+  (fairer migration, smoother 18:00) below.
+- Admins: `/zombieconfig survivorzombies`, `infectedsurvivors`,
+  `survivorclothing` and `survivorrise` replace `turnedplayers` and `turnedgear`.
+
+# 2.8.0 — fairer migration, smoother 18:00 (unreleased)
+- **Bells no longer feed the horde.** Bells add noise once per area per evening,
+  and the "overrun" ring adds none.
+- **Only your animals count as livestock.** Wild herds no longer attract zombies.
+- **Only real hunting is noise.** Killing drifters, locusts, wolves or bees
+  makes no noise.
+- **Abandoned settlements go quiet.** Leave a settlement with no stronghold and
+  nobody there for about 10 days and it stops pulling zombies; come back or
+  place a stronghold and the pull returns.
+- **Creative builders make no noise.**
+- **Big servers:** the 18:00 migration check is now spread over a few seconds
+  instead of one spike, and a crowd of players in one place adds at most +0.30
+  attraction (`/zombieconfig presencecap`).
+
+# 2.7.0 — fires and hunting draw the dead (unreleased)
+- **Fires attract zombies.** A campfire, clay oven, bloomery, pit kiln or burning
+  coal pile still lit at sunset pulls zombies toward that area (each fire counts,
+  up to three). Let it burn out before dusk to stay quieter.
+- **Hunting makes noise.** Every animal you kill adds a little to your area's
+  noise, like building does.
+- Admins: `/zombieconfig firebonus 0` turns fire attraction off.
+
 # 2.6.1 — players who turn, fixed (unreleased)
 - **Any death while infected turns you**: the infection, a zombie's bite, a fall.
   Before, only the infection's own damage did, so being finished off by a zombie

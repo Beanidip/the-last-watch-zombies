@@ -98,6 +98,11 @@ public partial class Zombie : EntityAgent
     // carries someone's belongings, so it never becomes a stored count, is
     // never removed by /zombiepause and never expires when idle.
     public virtual bool CanBeStored => true;
+    // Whether an idle zombie expires (Die(Expire)). A survivor zombie expires
+    // too, but into its own stored record (with its belongings), not a count.
+    protected virtual bool IdleExpires => CanBeStored;
+    // True skips this tick's AI; physics still runs (a survivor body lying down).
+    protected virtual bool AiSuspended(float dt) => false;
     // Combat hooks; the horde entity scales them with its bodies left.
     protected virtual float MeleeDamage() => C.AttackDamage * (IsAlpha ? C.AlphaAttackDamageMultiplier : 1f);
     protected virtual double MeleeReachSquared => 2.4;
@@ -337,6 +342,13 @@ public partial class Zombie : EntityAgent
     // traverser handles walking; only one route request is issued per interval.
     public override void OnGameTick(float dt)
     {
+        if (Api?.Side == EnumAppSide.Server && path != null && Alive && !IsDormant && AiSuspended(dt))
+        {
+            base.OnGameTick(dt);
+            StopNavigation();
+            SetWalking(false);
+            return;
+        }
         if (Api?.Side == EnumAppSide.Server && path != null && Alive && !IsDormant && TickPalisadeTrap(dt))
         {
             base.OnGameTick(dt);
@@ -427,7 +439,7 @@ public partial class Zombie : EntityAgent
                 Pos.Dimension, C.ZombieKeepActiveRadiusBlocks);
             nextPresenceCheckMs = now + (long)(C.ZombiePresenceCheckSeconds * 1000);
         }
-        if (AdvanceIdleTimer(dt, C.ZombieStayActiveNearPlayers && nearbySurvivalPlayer) && CanBeStored)
+        if (AdvanceIdleTimer(dt, C.ZombieStayActiveNearPlayers && nearbySurvivalPlayer) && IdleExpires)
         {
             StopNavigation();
             Die(EnumDespawnReason.Expire);
@@ -761,7 +773,7 @@ public partial class Zombie : EntityAgent
     float RandomMoanDelay() => C.MoanMinSeconds +
         (float)World.Rand.NextDouble() * (C.MoanMaxSeconds - C.MoanMinSeconds);
 
-    void PlayMoan()
+    protected void PlayMoan()
     {
         if (!Alive || Api?.Side != EnumAppSide.Server) return;
         World.PlaySoundAt(new AssetLocation("seventhnightzombies:sounds/moan" + (1 + World.Rand.Next(3))),

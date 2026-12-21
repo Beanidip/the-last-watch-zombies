@@ -37,8 +37,8 @@ wrong.
 
 | Check | Command | What it covers |
 |---|---|---|
-| Static assets | `python3 scripts/validate-assets.py` | 49 JSON files parse; modinfo/csproj version match; game = 1.22.7; lang + entity files for all six zombie codes |
-| Regression suite | `dotnet run --project tests/Regression.csproj -c Release -p:VintageStoryPath=…` | 1,875 assertions (2.0.10): night/horde calendar, light limit, infection/cure rules, hit windows, target patterns, zone math incl. negative coords, migration steps/conservation, daily resets, budgets, config validation and `/zombieconfig` parsing, dormant pool seed/migrate/cap, stake trap rules (`StakesRegression.cs`), bonfire rules (`BonfireRegression.cs`), variant rules & bait rules (`VariantRegression.cs`) |
+| Static assets | `python3 scripts/validate-assets.py` | JSON files parse; modinfo/csproj version match; game = 1.22.7; lang + entity files for every zombie code |
+| Regression suite | `dotnet run --project tests/Regression.csproj -c Release -p:VintageStoryPath=…` | 2,841 assertions (2.9.0): night/horde calendar, light limit, infection/cure rules, hit windows, target patterns, zone math incl. negative coords, migration steps/conservation, daily resets, budgets, config validation and `/zombieconfig` parsing, dormant pool seed/migrate/cap, stake trap rules (`StakesRegression.cs`), bonfire rules (`BonfireRegression.cs`), variant rules & bait rules (`VariantRegression.cs`), survivor zombies, dormancy and crash recovery (`SurvivorRegression.cs`, `TurnedPlayerRegression.cs`), fires/hunting (`StabilityRegression.cs`) and the 2.8 migration fixes (`MigrationAuditRegression.cs`) |
 | Config artifacts | `bash scripts/refresh-config-files.sh [--check] vs-server` | Regenerates (or checks) `DEFAULT-*.json`, `CONFIG-REFERENCE.md`, `docs/CONFIGURATION.md` from source |
 | CI | `.github/workflows/ci.yml` | All of the above on every push/PR + "package contains no game assemblies" audit |
 
@@ -63,6 +63,8 @@ harness.
 
 | Date | Commit | Build | Tests | Notes |
 |---|---|---|---|---|
+| 2026-12-21 | `claude/project-thread-u86g11` (2.9.0, survivor line + fires/hunting + 2.8 migration) | ✅ 0 warnings / 0 errors | ✅ 2841/2841 | Local + dedicated-server smoke test (see AGENT_HANDOFF dev log). Not run in a game client |
+| 2026-12-20 | `claude/project-thread-u86g11` (2.7.0, survivor zombies on 2.6.1) | ✅ 0 warnings / 0 errors (.NET 10.0.116, Linux, VS 1.22.7) | ✅ 2776/2776 | Local. Static asset check ✅, config artifacts up to date. Owner saw the 2.0.9-based survivor build work in single player; this build and dormancy/restart behaviour **not run** in game or on a dedicated server |
 | 2026-11-24 | `b1f4675` (v2.0.9 baseline) | ✅ 0 warnings / 0 errors (.NET 10.0.115, Linux, VS 1.22.7 server assemblies) | ✅ 1825/1825 | Local, this audit |
 | 2026-11-24 | `808aa6a` | ✅ | ✅ 1825/1825 | GitHub Actions run 1 (first valid workflow) |
 | 2026-11-24 | — | — | — | Dedicated-server load test **not run** (blocked in the audit environment) |
@@ -171,6 +173,28 @@ excerpts and `/lastwatch` output for each row.
 2. Same zombie, clear weather vs heavy rain (`/weather` commands): notice distance shrinks in rain.
 3. During a temporal storm at midday, stand in a zone with stored zombies (`/snseed`): they wake (not in torch light); `/zombiepause` stops it.
 4. Find a low-stability area (vanilla stability meter): `/zombiespawn` is unchanged, but natural spawns there show more Grabbers/Hives/Screamers/Bloaters; after a few sunsets, `/lastwatch` in that zone shows rift-leaked dormant zombies (max 10).
+
+### M. 2.7 survivor zombies
+1. `/zombiesurvivortest` as an admin in Survival: a copy of you with your skin,
+   hair, clothes, backpack and held item lies down, rises after 3 s, attacks.
+   Kill it: it drops **nothing** (cosmetic copy).
+2. Die in Survival with clothes, a filled backpack and a full hotbar: a
+   "Turned <name>" body lies next to yours and rises after 15 s; you respawn
+   without them; no vanilla pile except cursor/crafting-grid items. Kill it:
+   everything drops once. No death Alpha.
+3. Get infected, `/zombieconfig survivorzombies off`, die: you still turn.
+4. Leave a risen survivor, walk away until its chunk unloads, return: it is
+   still there with its gear.
+5. Dormancy: `/zombieconfig despawndelay 30`, leave it idle out of sight until
+   it despawns: the server log says it went dormant and `/zombieturned` lists it
+   as DORMANT. Come back within 96 blocks during the dormant wake window: it
+   wakes at the same place with the same look and items.
+6. Restart the server (and, separately, kill the server process) while one is
+   dormant and while one just woke: after start it is still listed / wakes
+   again; killing it drops each item exactly once.
+7. `/zombiepause`, die: no survivor, vanilla drop, no death Alpha.
+8. World with `deathPunishment: keep`: survivor looks like you, you keep your
+   items, killing it drops nothing.
 
 ### J. Performance / stress
 1. 250 active zombies (`/snseed` + night, or repeated `/zombiespawn`) around two players: record `/zombieperf` (`system.tick`, `ai.entityTick` max/avg, `ai.routes.deferred`) and server TPS over 10 minutes.

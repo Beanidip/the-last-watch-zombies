@@ -22,12 +22,12 @@ perf risk), Low (cosmetic, diagnostics, docs).
 
 | # | Issue | Area | Confidence | Severity | GitHub | Status |
 |---|---|---|---|---|---|---|
-| 1 | Active horde does not survive a server restart | Horde | Confirmed (code + engine) | Medium | #11 | Open |
-| 2 | `/zombieween` can silently lose a cure dose on partial inventory insert | Zombieween | Confirmed (code + engine) | Low | #8 | Open |
+| 1 | Active horde does not survive a server restart | Horde | Confirmed (code + engine) | Medium | #11 | Fixed 2.7.0 (remaining time saved; resumes after restart) |
+| 2 | `/zombieween` can silently lose a cure dose on partial inventory insert | Zombieween | Confirmed (code + engine) | Low | #8 | Fixed 2.7.0 |
 | 3 | Infection can become uncurable: fatal clock keeps running during treatment; no config cross-check | Infection | Confirmed (code) | Medium | #6 | Fixed 2.0.10 (rule changed) |
 | 4 | "Ghost" strongholds after non-player removal keep attracting and reinforcing | Settlements/siege | Confirmed (code) | Medium | #7 | Fixed 2.0.10 |
 | 5 | Unreachable rot-bait pile pacifies zombies indefinitely | AI / bait | Confirmed (code) | Medium | #12 | Fixed 2.0.10 |
-| 6 | Scheduled horde silently skipped when no Survival player is online at 17:55–18:00 | Horde | Confirmed (code) | Low–Medium (design?) | #13 | Open |
+| 6 | Scheduled horde silently skipped when no Survival player is online at 17:55–18:00 | Horde | Confirmed (code) | Low–Medium (design?) | #13 | Mostly fixed 2.7.0: the horde now starts any time from 5 minutes before 18:00 until midnight when a Survival player is online |
 | 7 | Migration conservation check can never fire | Population | Confirmed (code) | Low | #3 | Fixed 2.0.10 |
 | 8 | Inert / dead configuration and code paths | Config | Confirmed (code) | Low | #10 | Fixed 2.0.10 (partly, see below) |
 | 9 | Shipped `DEFAULT-*.json` and README out of date with source | Docs | Confirmed (tool) | Low | #10 | Fixed 2.0.10 |
@@ -63,6 +63,9 @@ Files: `src/SeventhNightSystem.cs` (`Horde`, `BeginHorde`,
 `TryStartScheduledHordeBeforeMigration`).
 Fix direction: persist the remaining horde duration (and natural/manual flag) in
 SaveGame data on `GameWorldSave`, restore on load.
+**Fixed 2.7.0:** the remaining time and next-wave delay are saved under
+`seventhnight-horde-remaining` at every world save and the horde resumes on
+load (`RestoreHorde`). A crash loses only the time since the last autosave.
 
 ### 2. `/zombieween` can lose a cure on partial insert
 
@@ -71,7 +74,7 @@ returns `true` if *any* items moved; leftovers stay in the passed stack.
 `/zombieween` only spawns the leftover on the ground when the call returns
 `false` (`src/LastWatchZones.cs` ~line 188). A player who can accept exactly one
 cure receives one; the second is discarded. Fix: after the call, always drop
-`stack.StackSize > 0`.
+`stack.StackSize > 0`. **Fixed 2.7.0** that way.
 
 ### 3. Infection can become uncurable
 
@@ -145,6 +148,9 @@ while; optionally keep player targeting within melee range.
 on the seventh night gets no horde, and the night is not marked as done (so it
 also never runs later). Probably acceptable for multiplayer, surprising for
 small servers. Design question.
+**2.7.0:** the start window now runs from the lead time until midnight, so a
+player joining at 19:00 still gets that night's horde, and a 0-minute lead or a
+sleep over 17:55–18:00 no longer skips the night.
 
 ### 7. Migration conservation check is vacuous
 
@@ -276,10 +282,23 @@ bars on clients. Server-side wear is authoritative.
 mod instances share it. `Install` is guarded, but whichever side disposes first
 unpatches for both. Low impact (both sides normally dispose together).
 
-### 17. Turned players look like ordinary zombies (2.6)
+### 17. Turned players look like ordinary zombies (2.6) — fixed 2.7.0
+
+Replaced by survivor zombies, which render the player's look and gear.
+Original note:
 
 A turned player's zombie carries their belongings but does not show them: it
 uses the normal zombie body and texture with the player's name above it. Worn
 clothing and held items are not drawn on it. Its belongings are released by
 any removal except a chunk unload; if an admin deletes the chunk it stands in,
 the items drop into that chunk as it is deleted.
+
+### 2.7.0 review fixes (no earlier issue number)
+
+- Death Alphas could spawn inside land claims or Safe-pinned zones; they now
+  use the same claim and Safe-pin checks as other automatic spawns.
+- A zone pin set to `spawns 0` reloaded as 1× after a restart (the zone save
+  omits default values); fixed with matching `[DefaultValue]` attributes.
+- Dormant survivor journal: only trusted when it belongs to the loaded save
+  (per-save token), so a restored backup cannot delete or duplicate a dead
+  player's belongings; an unreadable journal falls back to the save's copy.

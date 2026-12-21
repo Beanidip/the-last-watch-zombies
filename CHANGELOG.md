@@ -4,6 +4,143 @@ All notable changes to The Last Watch Zombies. Gameplay versions follow
 `modinfo.json`. Repository-only changes (docs, tooling, CI) are listed under
 the version they were made against and do not change the packaged gameplay.
 
+## [2.9.1] — unreleased (branch `claude/project-thread-u86g11`)
+### Added
+- **Alpha zombies join the special-zombie pool**: `AlphaSpawnChance` (default
+  1%, `/zombieconfig alphachance`) rolls an Alpha for ambient, horde and
+  dormant-wake spawns, scaled by unstable zones and normalized with the other
+  special chances like Grabber/Hive/Screamer/Bloater.
+### Changed
+- When survivor zombies are switched off (or none can rise) and a player dies
+  **infected**, an Alpha zombie rises after they respawn instead. This ignores
+  `SpawnAlphaOnPlayerDeath` and the night-only schedule, but still respects
+  `/zombiepause`, the active cap, land claims and Safe pins (dormant Alpha
+  fallback if there is no room).
+- Regression: 2,849 assertions.
+
+## [2.9.0] — unreleased (branch `claude/project-thread-u86g11`)
+### Merged
+- Two lines that were both called 2.7.0 come together: the survivor-zombie
+  line (survivor zombies replace the 2.6 turned players, whole-mod review
+  fixes) and the migration line (2.7.0 fires and hunting attract zombies, 2.8.0
+  migration audit fixes and the sliced 18:00 roll). Survivor zombies are kept;
+  everything below from both lines is included. Save format: `LastWatchSave`
+  v11 (2.8.0) with the survivor line's `LastDailyRoll` default fix.
+
+## [2.8.0] — unreleased (branch `fix/2.8-migration-audit`)
+### Changed (migration audit)
+- **Bells:** a zone gains bell noise once per roll however many bells ring
+  there, and the overrun ring (3 rings) adds none, so bells no longer feed the
+  horde they warn about.
+- **Livestock:** only domesticated animals count toward the farm bonus (bred in
+  captivity, `generation` above 0, or tamed, `ownedby`). Wild herds no longer
+  make an empty meadow a "settlement".
+- **Hunting noise:** animals only. Drifters, locusts, bowtorn, shivers and other
+  mechanical/rust creatures, wolves, hyenas, bees, traders and villagers no
+  longer count.
+- **Settlements fade:** a permanent settlement with no stronghold and no player
+  at sunset for 3 sunsets loses its pull over the next 7
+  (`ZoneSettlementFadeStartDays`, `ZoneSettlementFadeDays`, advanced; fade days
+  0 = never). A stronghold or a player at sunset restores it in full.
+- **Creative and spectator players** make no building/digging noise.
+- **Player presence** is capped at +0.30 per zone
+  (`ZonePlayerPresenceMaxBonus`, advanced, `/zombieconfig presencecap`), so a
+  crowded hub can't reach the 10-ring tier on headcount alone.
+### Performance
+- **The 18:00 roll is spread over several ticks.** The fire/industry block
+  scan now covers `MigrationScanZonesPerTick` zones (default 8) every 0.2 s;
+  scoring, planning and applying the moves still happen in one tick as one
+  all-or-nothing transaction once the scan is done. A test with 300 loaded
+  player zones measured 34 ms in one tick before and at most about 1 ms per
+  slice after (test harness timings, not a live server). `/zombiecycle` still
+  runs the whole roll at once. A shutdown mid-scan skips that day's roll (the
+  existing missed-roll rule).
+- **Fire scan exits early:** ground piles are only checked when actually
+  burning, and the burning checks run before the heightmap lookup.
+- **Rift leak after a restart:** at most 256 zones have their temporal
+  stability sampled per sunset; the rest are sampled on later sunsets.
+### Save format
+- `LastWatchSave` v11 adds `SettlementIdleDays` per zone (omitted when 0).
+  Saves v1–10 load unchanged; an older mod version refuses a v11 save (fail
+  closed, as before).
+
+## [2.7.0] — survivor zombies line, unreleased (branch `claude/project-thread-u86g11`)
+### Changed
+- **Survivor zombies replace the 2.6 turned players.** The 2.6 turned zombie
+  did not work reliably in play and looked like an ordinary zombie. Now, when a
+  Survival player dies, their body rises as a **survivor zombie** that looks
+  like them (skin, hair, face, voice) and wears their clothes, armour and
+  backpacks, with their held items in its hands. It carries their hotbar and
+  backpack contents; killing it drops everything where it falls.
+  - Every Survival death rises (`SurvivorZombieOnPlayerDeath`, default on);
+    a death **while infected always** rises (`SurvivorZombieOnInfectedDeath`),
+    however the player died.
+  - The body lies for `SurvivorZombieRiseSeconds` (15) before it gets up.
+  - Worn clothing is taken (vanilla keeps it); `SurvivorZombieTakesClothing=false`
+    shows copies instead. Keep-inventory worlds get a cosmetic survivor that
+    takes and drops nothing.
+  - No death Alpha for that death. If no survivor can be created the normal
+    death drop applies. `/zombiepause` stops new survivors.
+- `TurnedPlayersEnabled` and `TurnedPlayerTakesWornGear` are retired (read from
+  old files, no longer written); `/zombieconfig turnedplayers|turnedgear` are
+  replaced by `survivorzombies`, `infectedsurvivors`, `survivorclothing`,
+  `survivorrise`. 2.6 `turnedplayer` zombies already in a world still load,
+  keep and drop their belongings.
+### Added
+- **Survivor zombies are never deleted.** A chunk unload keeps one saved with
+  its chunk. When it idles out or is despawned out of range it goes **dormant
+  whole** (look, name and every item, saved by item code with attributes) and
+  wakes at the same place like other dormant zombies: when a Survival player
+  comes within 96 blocks during the dormant wake window and the active cap
+  allows. Other removals drop the items instead of deleting them.
+- Crash safety: dormant survivors are written at once to a journal next to the
+  world (`ModData/<world id>/lastwatch-dormant-survivors.json`) and mirrored in
+  the save under the new key `lastwatch-dormant-survivors`. A survivor woken
+  before a crash wakes again; outdated copies left in chunks by a crash are
+  recognised by a generation number and removed without dropping, so items
+  are neither lost nor duplicated. A corrupt dormant-survivor save stops the
+  population load (like the dormant pool) instead of being overwritten.
+- `/zombieturned` also lists dormant survivors and where they sleep.
+- `/zombiesurvivortest` (admin): a cosmetic copy of yourself that rises after
+  3 s and drops nothing.
+- New entity `seventhnightzombies:survivorzombie`. No existing codes, save keys
+  or JSON field names changed.
+### Fixed (whole-mod code review)
+- A horde running when the server restarts now resumes with its remaining
+  time (save key `seventhnight-horde-remaining`) instead of ending silently
+  (issue #1).
+- The scheduled horde starts any time from its lead time until midnight of the
+  horde day; a 0-minute lead, a sleep over the 5-minute window, or the first
+  player joining later that evening no longer skips the night (issue #6).
+- `/zombieween` no longer loses the second cure dose when a player has room
+  for only one (issue #2).
+- Death Alphas no longer spawn inside land claims (with `ProtectClaims`) or
+  Safe-pinned zones.
+- A zone pin set to `spawns 0` no longer reverts to 1× after a restart.
+- The dormant survivor journal is only used when it belongs to the loaded save,
+  so restoring a world backup cannot delete or duplicate belongings.
+- Regression: `tests/SurvivorRegression.cs`, the rewritten
+  `tests/TurnedPlayerRegression.cs` and `tests/ReviewFixRegression.cs`
+  (2,776 assertions in total).
+  **Not yet tested on a dedicated server.** Single-player check of the
+  survivor look and drops by the owner (2.0.9-based build): OK.
+## [2.7.0] — fires and hunting line, unreleased (branch `feature/2.7-activity-attraction`)
+### Added
+- **Fires attract zombies.** Every fire still burning at the sunset migration
+  roll adds +0.05 to its zone's attraction, up to +0.15 (three fires): lit
+  campfires (fire pits), clay ovens, bloomeries, pit kilns, burning coal piles
+  and any modded heat source. Detected by the existing once-per-sunset scan of
+  loaded block entities (`IHeatSource`, heat ≥ 1, so smouldering embers don't
+  count); forges keep counting as industry. Settings `ZoneFireActivityBonus`
+  (main, `/zombieconfig firebonus`, 0 turns it off) and
+  `ZoneFireActivityMaxBonus` (advanced).
+- **Hunting makes noise.** Each animal a player kills adds +0.01 zone noise
+  (`ZoneHuntNoise`, advanced, `/zombieconfig huntnoise`), event-driven, within
+  the existing noise cap and decay.
+- The sunset scan now also covers zones with recent player activity (noise),
+  the 32 noisiest, so a camp left burning while the player is away still counts.
+  No save-format change.
+
 ## [2.6.1] — unreleased (branch `feature/2.6-turned-players`)
 ### Changed
 - **Any death while infected now turns the player**, not only a death from the

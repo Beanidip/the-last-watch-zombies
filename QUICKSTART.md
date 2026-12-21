@@ -33,6 +33,7 @@
 | `HiveSpawnChance` | `hivechance` | 0.02 | Chance of a Hive Zombie |
 | `ScreamerSpawnChance` | `screamerchance` | 0.01 | Chance of a Screamer |
 | `BloaterSpawnChance` | `bloaterchance` | 0.03 | Chance of a Bloater |
+| `AlphaSpawnChance` | `alphachance` | 0.01 | Chance of an Alpha zombie |
 
 ### Seventh-night hordes
 
@@ -79,8 +80,9 @@
 | `InfectionPauseWhileOffline` | `infectionpauseoffline` | on | Infection deadlines pause while the player is offline |
 | `StabilizerExtensionDays` | `stabilizerdays` | 1.5 | Extra in-game days each Bitter Poultice buys an untreated infection |
 | `StabilizerMaxUses` | `stabilizeruses` | 3 | Bitter Poultices allowed per infection (24 in-game hours apart) |
-| `TurnedPlayersEnabled` | `turnedplayers` | on | A player who dies infected rises as a named zombie carrying their belongings |
-| `TurnedPlayerTakesWornGear` | `turnedgear` | on | That zombie also takes worn clothing and armour |
+| `SurvivorZombieOnPlayerDeath` | `survivorzombies` | on | Every dead Survival player rises as a survivor zombie wearing their gear |
+| `SurvivorZombieOnInfectedDeath` | `infectedsurvivors` | on | Infected players always rise, even if the setting above is off |
+| `SurvivorZombieTakesClothing` | `survivorclothing` | on | The survivor takes worn clothing and armour (off: copies for looks) |
 | `NormalHitsToInfect` | `normalhits` | 4 | Bites from regular zombies (within 60 s) that infect |
 | `AlphaHitsToInfect` | `alphahits` | 2 | Bites from Alpha zombies that infect |
 | `CureDosesRequired` | `curedoses` | 6 | Mycobiotic Cure doses for a full cure |

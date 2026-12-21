@@ -202,14 +202,15 @@ and players start losing stability below 1.0. Below
 by `1 + t × (UnstableZoneMaxVariantMultiplier − 1)` with
 `t = clamp((threshold − stability) / (threshold − UnstableZoneStabilityFloor))`
 (floor 0.8, so the full 2.5× applies on vanilla's least stable surface ground and
-during storms), then normalized if they exceed 1. Alphas are still never rolled.
+during storms), then normalized if they exceed 1. Since 2.9.1 this includes `AlphaSpawnChance`.
 (2.2.0 used `t = (threshold − stability) / threshold` with threshold 0.85, which
 surface ground could barely reach: at most ~1.09×.)
 
-**Variant roll** (every non-Alpha natural spawn: ambient, horde, dormant
+**Variant roll** (every natural spawn not already an Alpha: ambient, horde, dormant
 reactivation, `/snspawn`): one random number `r∈[0,1)`; Grabber if `r<0.04`,
-Hive if `<0.06`, Screamer if `<0.07`, Bloater if `<0.10`, else Zombie. Chances
-are config; if they sum above 1 they are normalized. Alphas are never rolled.
+Hive if `<0.06`, Screamer if `<0.07`, Bloater if `<0.10`, Alpha if `<0.11`
+(2.9.1, `AlphaSpawnChance`), else Zombie. Chances are config; if they sum above
+1 they are normalized.
 Special variants must fit their body (§4.3 `CanFitVariant`: 1.85 high for every
 type since 2.2.2; the Bloater is wider) or the spawn fails (the slot/count is
 not consumed).
@@ -453,16 +454,24 @@ strongholds, settlement, a Survival player at sunset, industry, or livestock):
 | Stone paths (placed blocks whose code contains `stonepath`/`stone-path`, max 300 counted) | ×0.002 each |
 | Player deaths this cycle | ×0.075 each |
 | Any stronghold | +0.40 |
-| Permanent settlement (≥25 paths and a stronghold, set at placement, never cleared) | +0.30 |
-| Each Survival player present at sunset **not** wearing a usable funeral mask | +0.10 |
-| More than 10 loaded farm animals (code contains sheep, bighorn, goat, pig, chicken, hen, rooster, cow, bull, calf) | +0.12 |
+| Permanent settlement (≥25 paths and a stronghold, set at placement, never cleared) | +0.30; since 2.8 full for 3 sunsets with no stronghold and no player, then fading to 0 over 7 (`ZoneSettlementFadeStartDays`, `ZoneSettlementFadeDays`, 0 = never); a stronghold or player at sunset restores it |
+| Each Survival player present at sunset **not** wearing a usable funeral mask | +0.10, max +0.30 per zone (2.8, `ZonePlayerPresenceMaxBonus`) |
+| More than 10 loaded **domesticated** farm animals (code contains sheep, bighorn, goat, pig, chicken, hen, rooster, cow, bull, calf; since 2.8 only `generation` > 0 or `ownedby` set) | +0.12 |
 | Forge block entity near the surface (8 below to 24 above heightmap) in loaded chunks | +0.08 |
 | Active charcoal pit block entity | +0.10 |
 | Anvil block entity | +0.06 |
-| Zone noise (2.1, event-driven, max `ZoneMaxNoiseScore` 0.35) | +0.002 per block a player places, +0.003 per block a player breaks, +0.08 per bell ring; added to the score at the roll, then ×`ZoneNoiseDecayMultiplier` (0.5), <0.01 → 0 |
+| Each fire still burning (2.7): any `IHeatSource` block entity giving heat ≥ 1 that is not a forge (fire pit/campfire, clay oven, bloomery, pit kiln, coal pile, modded) | +0.05 each, max +0.15 (`ZoneFireActivityBonus`, `ZoneFireActivityMaxBonus`) |
+| Zone noise (2.1, event-driven, max `ZoneMaxNoiseScore` 0.35) | +0.002 per block a Survival player places, +0.003 per block a Survival player breaks (2.8: not Creative/spectator), +0.01 per animal a player kills (2.7; 2.8: not drifters, locusts, mechanical creatures, wolves, hyenas, bees, traders, villagers), +0.08 once per zone per roll when its bells give a 1- or 2-ring warning (2.8; none for the overrun ring); added to the score at the roll, then ×`ZoneNoiseDecayMultiplier` (0.5), <0.01 → 0 |
 
-Industry is only scanned in zones with a Survival player or a stronghold, by
-enumerating the block entities of the zone's loaded chunks.
+Industry and fires are only scanned in zones with a Survival player, a
+stronghold or (2.7) noise (the 32 noisiest), by enumerating the block entities
+of the zone's loaded chunks. A heat source that throws is skipped. Ground
+piles are only checked while burning. Since 2.8 this scan is sliced:
+`BeginSunset` snapshots players, livestock and the zones to scan;
+`SunsetSliceTick` (every 200 ms) scans `MigrationScanZonesPerTick` (8) zones;
+scoring, planning and the atomic apply run in one tick once the scan is done.
+`/zombiecycle` scans everything at once. The rift leak samples at most 256 new
+zones' stability per sunset.
 
 **Radius tier:** score ≥0.90 → 10 rings, ≥0.65 → 8, ≥0.40 → 6, ≥0.20 → 4, else 2.
 
@@ -957,7 +966,7 @@ sunset; bait = events; active cap is O(1).
 | Key | Format |
 |---|---|
 | `seventhnightzombies-dormant-population-v1` | UTF-8 JSON `{"Version":2,"Chunks":[{"Dimension":0,"X":cx,"Y":cy,"Z":cz,"Normal":n,"Alpha":n}]}` (older snapshots may also carry `"AwaitDeparture":false`, ignored). Load accepts Version 1–2; rejects null, negative or duplicate chunks (throws → server shuts down, no save). |
-| `seventhnightzombies-lastwatch-zones-v1` | UTF-8 JSON `LastWatchSave` (6.2), written with `DefaultValueHandling.IgnoreAndPopulate`; **Version 9** written, 1–9 accepted (v<4 bonfire migration, v<5 roll-schedule migration, v9 adds `NoiseScore`). Unknown versions fail closed. |
+| `seventhnightzombies-lastwatch-zones-v1` | UTF-8 JSON `LastWatchSave` (6.2), written with `DefaultValueHandling.IgnoreAndPopulate`; **Version 11** written, 1–11 accepted (v<4 bonfire migration, v<5 roll-schedule migration, v9 adds `NoiseScore`, v10 `Pins`, v11 `SettlementIdleDays`). Unknown versions fail closed. |
 | `thelastwatch-stake-timers` | JSON list `[{"X","Y","Z","Dimension","Code","Remaining"}]` (Remaining clamped 0–30) |
 | `seventhnight-day-origin` | 8 bytes, little-endian double |
 | `seventhnight-last-natural-horde-night` | 8 bytes, long |
@@ -966,19 +975,19 @@ sunset; bait = events; active cap is O(1).
 ### 6.2 `LastWatchSave` JSON
 
 ```json
-{ "Version": 9, "LastDailyRoll": 123,
+{ "Version": 11, "LastDailyRoll": 123,
   "Zones": [ { "Dimension": 0, "X": 1, "Z": -2,
       "AmbientPopulationAddedToday": 0, "DormantReactivatedToday": 0,
       "AmbientPopulationAddedByPlayer": { "<playerUid>": 2 },
       "PlayerDeaths": 0, "StonePaths": 40, "PermanentSettlement": true,
-      "TraderPopulationSeeded": false, "NoiseScore": 0.12,
+      "TraderPopulationSeeded": false, "NoiseScore": 0.12, "SettlementIdleDays": 4,
       "Bells":      [ { "X": 0, "Y": 0, "Z": 0, "Dimension": 0 } ],
       "Strongholds":[ { "X": 0, "Y": 0, "Z": 0, "Dimension": 0, "StrongholdStrength": 300 } ],
       "Bonfires":   [ { "X": 0, "Y": 0, "Z": 0, "Dimension": 0, "BonfireBurnUntilHours": 0.0, "BonfireFuelStacks": 0 } ],
       "BonfireDailyRecords": [ { "Day": 41, "PeakFuelStacks": 9 } ] } ],
   "ExploredZones": [ { "Dimension": 0, "X": 1, "Z": -2 } ] }
 ```
-Empty collections and a zero `NoiseScore` are omitted. Zones are pruned unless they hold something
+Empty collections, a zero `NoiseScore` and zero `SettlementIdleDays` are omitted. Zones are pruned unless they hold something
 worth saving. Strongholds saved without strength load as copper (50).
 
 ### 6.3 Entity / player attributes
@@ -1260,6 +1269,7 @@ clamps (expressions refer to other keys).
 | `HiveSpawnChance` | main | `0.02` | 0 – 1 | Chance of a Hive Zombie. |
 | `ScreamerSpawnChance` | main | `0.01` | 0 – 1 | Chance of a Screamer. |
 | `BloaterSpawnChance` | main | `0.03` | 0 – 1 | Chance of a Bloater. |
+| `AlphaSpawnChance` | main | `0.01` | 0 – 1 | Chance that a rolled spawn (ambient, horde, dormant wake) is an Alpha zombie. Part of the special pool: scaled by unstable zones and normalized with the other chances. |
 | `GrabberLeapCooldownSeconds` | main | `8.0` | 3 – 120 | Seconds between Grabber leaps (leap at prey 2–7 blocks away, clear line, <3 blocks height difference). Range 3–120. |
 | `HiveBeeCooldownSeconds` | main | `30.0` | 20 – 300 | Seconds between Hive bee releases (≤3 swarms within 16 blocks; swarms live 20 s). Range 20–300. |
 | `BloaterBurstRadius` | main | `4.0` | 1 – 8 | Death-burst radius in blocks (Survival players with a clear line). Range 1–8. |
@@ -1272,7 +1282,7 @@ clamps (expressions refer to other keys).
 | `ScreamerWindupSeconds` | advanced | `2.0` | 0 – 10 | Seconds a Screamer stands still telegraphing after its scream before the 10 summons arm; killing it during the wind-up cancels them. 0 = instant (pre-2.1). |
 | `UnstableZoneStabilityThreshold` | advanced | `1.0` | 0 – 1.5 | Temporal stability at a spawn site below which special-variant chances start to rise (0 disables). Vanilla drains player stability below 1.0. |
 | `UnstableZoneStabilityFloor` | advanced | `0.8` | 0 – 1.5 | Stability at which instability is complete (the full multiplier applies). Vanilla surface ground never drops below 0.8 outside storms. Ignored (treated as 0) if not below the threshold. |
-| `UnstableZoneMaxVariantMultiplier` | main | `2.5` | 1 – 10 | Special-variant chance multiplier at the stability floor (linear from 1 at the threshold); normalized if chances exceed 1. Alphas are never rolled. |
+| `UnstableZoneMaxVariantMultiplier` | main | `2.5` | 1 – 10 | Special-variant chance multiplier at the stability floor (linear from 1 at the threshold); normalized if chances exceed 1. Scales `AlphaSpawnChance` too (2.9.1). |
 | `UnstableZoneRiftLeakEnabled` | main | `true` | on/off | Each sunset, explored dimension-0 zones with centre stability below UnstableZoneRiftLeakThreshold gain one dormant zombie (zone and global caps apply). |
 | `UnstableZoneRiftLeakThreshold` | advanced | `0.9` | 0 – 1.5 | Zone-centre stability below which the sunset rift leak applies (cached per zone, never sampled during storms). |
 | `UnstableZoneRiftLeakZoneCap` | advanced | `10` | 0 – 100 | A zone stops receiving rift-leak zombies once it holds this many dormant zombies. |
@@ -1337,6 +1347,13 @@ clamps (expressions refer to other keys).
 | `ZoneForgeActivityBonus` | advanced | `0.08` | 0 – 1 | Attraction for a forge found by the sunset scan of loaded block entities. |
 | `ZoneCharcoalActivityBonus` | advanced | `0.1` | 0 – 1 | Attraction for an active charcoal pit (block entity). Finished charcoal piles no longer count (2.0.10). |
 | `ZoneAnvilActivityBonus` | advanced | `0.06` | 0 – 1 | Attraction for an anvil. |
+| `ZoneFireActivityBonus` | main | `0.05` | 0 – 1 | Attraction for each fire still burning at sunset: campfire (fire pit), clay oven, bloomery, pit kiln, burning coal pile or modded heat source (forges count as industry). 0 turns fire attraction off. |
+| `ZoneFireActivityMaxBonus` | advanced | `0.15` | 0 – 1 | Cap on the total fire attraction per zone (0.15 = three fires). |
+| `ZoneHuntNoise` | advanced | `0.01` | 0 – 1 | Zone noise added each time a player kills an animal there (animals only: not players, zombies, drifters, locusts, wolves, hyenas, bees or traders). |
+| `ZonePlayerPresenceMaxBonus` | advanced | `0.3` | 0 – 5 | Cap on the attraction from players standing in one zone at sunset (0.30 = three players; more players add nothing). |
+| `ZoneSettlementFadeStartDays` | advanced | `3` | 0 – 365 | Sunsets a settlement can sit with no stronghold and no player before its pull starts to fade. |
+| `ZoneSettlementFadeDays` | advanced | `7` | 0 – 365 | Sunsets over which an abandoned settlement's pull then fades to nothing (0 = never fades). A stronghold or a player at sunset restores it in full. |
+| `MigrationScanZonesPerTick` | advanced | `8` | 1 – 100 | Zones scanned for fires and industry per server tick (every 0.2 s) after 18:00; the roll is applied once the scan is done. Lower spreads the work further on big servers. |
 | `ZoneIndustrySurfaceBelowBlocks` | advanced | `8` | 0 – 64 | Industry block entities (forge, anvil, charcoal pit) count only from this far below the surface… |
 | `ZoneIndustrySurfaceAboveBlocks` | advanced | `24` | 0 – 64 | …to this far above it. |
 | `ZoneAttractionTier4Threshold` | advanced | `0.2` | .01 – 1 | Score for a 4-ring attraction radius (below: 2 rings). |
@@ -1348,7 +1365,7 @@ clamps (expressions refer to other keys).
 | `ZoneBellOverrunThreshold` | main | `30` | 0 – 10000 | Dormant count in a bell zone that triggers three rings. |
 | `ZoneMigrationChatAnnouncement` | main | `true` | on/off | Server-wide chat line after each migration that moved zombies. |
 | `LastWatchVerboseLogging` | advanced | `false` | on/off | Log a line after each migration. |
-| `ZoneMaxNoiseScore` | advanced | `0.35` | 0 – 1 | Cap on a zone's event-driven noise (+0.002 per block placed, +0.003 per block broken by a player, +0.08 per bell ring), added to its sunset attraction score. |
+| `ZoneMaxNoiseScore` | advanced | `0.35` | 0 – 1 | Cap on a zone's event-driven noise (+0.002 per block placed, +0.003 per block broken by a player, +0.01 per animal a player kills, +0.08 once per zone when its bells warn of arrivals), added to its sunset attraction score. |
 | `ZoneNoiseDecayMultiplier` | advanced | `0.5` | 0 – 1 | Noise is multiplied by this after each daily roll (below 0.01 becomes 0). |
 | `AlphaMigrationPackSize` | advanced | `5` | 0 – 20 | Dormant normals each migrating Alpha pulls from its zone along the same step to the same landing chunk. 0 disables packs. |
 
@@ -1381,6 +1398,15 @@ clamps (expressions refer to other keys).
 | `ManualHordeSoundRange` | advanced | `38.0` | 8 – 128 | Range of the horde raven/moan cue. |
 | `ManualHordeMoans` | advanced | `3` | 1 – 8 | Moans played to each player at horde start. |
 
+#### Survivor zombies
+
+| Key | File | Default | Valid range | Meaning |
+|---|---|---|---|---|
+| `SurvivorZombieOnPlayerDeath` | main | `true` | on/off | A Survival player's body rises as a survivor zombie that looks like them and carries their clothes, backpacks and hotbar; killing it drops everything. It never despawns: away from players it goes dormant (saved with its items) and wakes again like other dormant zombies. Respects the world's keep-inventory death rule. Admin spawn pause blocks it. |
+| `SurvivorZombieOnInfectedDeath` | main | `true` | on/off | Infected players always turn into survivor zombies, even when `SurvivorZombieOnPlayerDeath` is false. |
+| `SurvivorZombieTakesClothing` | main | `true` | on/off | true: the survivor takes the worn clothes/armor (vanilla normally keeps them on the player). false: it wears copies for looks only; copies never drop. |
+| `SurvivorZombieRiseSeconds` | main | `15.0` | 0 – 600 | Seconds the body lies at the death site before it gets up (0–600). It can be killed while lying. |
+
 #### Infection and treatment
 
 | Key | File | Default | Valid range | Meaning |
@@ -1399,8 +1425,6 @@ clamps (expressions refer to other keys).
 | `StabilizerExtensionDays` | main | `1.5` | 0.25 – 7 | Bitter Poultice: in-game days each use pushes the infection day forward (extends the cure start window and the fatal deadline). Only before the cure is started; up to StabilizerMaxUses uses per infection. |
 | `StabilizerMaxUses` | main | `3` | 1 – 10 | Bitter Poultice: uses allowed per infection (each needs StabilizerMinIntervalHours since the last). 1–10. |
 | `StabilizerMinIntervalHours` | advanced | `24.0` | 0 – 168 | Bitter Poultice: in-game hours required between uses on the same infection. 0–168. |
-| `TurnedPlayersEnabled` | main | `true` | on/off | Players who turn: a player who dies while infected (any cause) rises as a zombie named after them, carrying their belongings. Killing it drops everything. Respects the world's keep-inventory death rule. |
-| `TurnedPlayerTakesWornGear` | main | `true` | on/off | Players who turn: the zombie also takes the worn clothing and armour (vanilla normally keeps those on death). |
 | `StabilizerIntoxicationAmount` | advanced | `0.9` | 0 – 1 | Bitter Poultice: vanilla intoxication added (sway, blur, slurred chat), clamped to 1.0; vanilla decays it. |
 | `TreatedInfectionTickSeconds` | main | `20.0` | InfectionTickSeconds – 180 | Poison tick interval after the first dose (≥ InfectionTickSeconds). |
 | `CurePsychedelicEnabled` | main | `true` | on/off | Visual 'psychedelic' strength 0.4→2.0 across the course of doses. |
@@ -1509,11 +1533,11 @@ clamps (expressions refer to other keys).
 | `LastSeenPursuitTuningVersion` | advanced | `0` | — | Upgrade marker; leave unchanged. |
 
 **Retired keys** (accepted when reading old files, removed on rewrite):
-`LastWatchEnabled`, `ZoneChangesBonusPerBlock`, `ZoneHotspotBonus`, `ZoneHotspotBlocksChanged`, `ZoneAttractionMinBlocksChanged`, `ManualHordeMinDistance`, `ManualHordeMaxDistance`, `HordeInitialFallbackMaxDistance`, `HordeInitialRecoveryMaxDistance`, `MaxNaturalZombiesPerPlayerPerNight`, `AlphaFollowPlayerBreakChance`, `NpcPlayerRetargetChance`, `NpcPlayerRetargetIntervalSeconds`, `DormantWakeRangeMultiplier`, `RoamShambleSideDriftBlocks`, `RoamShambleSpeedVariation`, `LostTargetFollowThroughSeconds`, `LostTargetTurnSeconds`, `LostTargetTurnAngleDegrees`, `LostTargetFollowThroughDistanceBlocks`, `SiegeRepathDelaySeconds`, `CorpseSmallHides`
+`LastWatchEnabled`, `ZoneChangesBonusPerBlock`, `ZoneHotspotBonus`, `ZoneHotspotBlocksChanged`, `ZoneAttractionMinBlocksChanged`, `TurnedPlayersEnabled`, `TurnedPlayerTakesWornGear`, `ManualHordeMinDistance`, `ManualHordeMaxDistance`, `HordeInitialFallbackMaxDistance`, `HordeInitialRecoveryMaxDistance`, `MaxNaturalZombiesPerPlayerPerNight`, `AlphaFollowPlayerBreakChance`, `NpcPlayerRetargetChance`, `NpcPlayerRetargetIntervalSeconds`, `DormantWakeRangeMultiplier`, `RoamShambleSideDriftBlocks`, `RoamShambleSpeedVariation`, `LostTargetFollowThroughSeconds`, `LostTargetTurnSeconds`, `LostTargetTurnAngleDegrees`, `LostTargetFollowThroughDistanceBlocks`, `SiegeRepathDelaySeconds`, `CorpseSmallHides`
 
 ## Appendix B — `/zombieconfig` short names
 
-`grabberchance`→`GrabberSpawnChance`, `hivechance`→`HiveSpawnChance`, `screamerchance`→`ScreamerSpawnChance`, `bloaterchance`→`BloaterSpawnChance`, `leapcooldown`→`GrabberLeapCooldownSeconds`, `beecooldown`→`HiveBeeCooldownSeconds`, `diagnostics`→`PerformanceDiagnostics`, `ambientlimit`→`ZombiePopDailyAddLimit`, `dormantpopulationcap`→`DormantPopulationCap`, `despawndelay`→`ZombieIdleDespawnSeconds`, `npcinterest`→`NpcTraderInterestSeconds`, `nightonly`→`AmbientSpawnRequiresNight`, `strictnightonly`→`ZombieSpawnNightOnly`, `hordeonly`→`ZombieSpawnHordeNightOnly`, `activecap`→`MaxActiveZombies`, `blockbreaking`→`BlockBreakingEnabled`, `blockbreakinterval`→`BlockBreakIntervalSeconds`, `blockbreakchance`→`BlockBreakChance`, `nonhordereinforcementdamage`→`NonHordeBlockReinforcementDamage`, `hordereinforcementdamage`→`HordeBlockReinforcementDamage`, `protectreinforced`→`ProtectReinforcedBlocks`, `spawnchance`→`AmbientSpawnChancePerSecond`, `spawnlight`→`SpawnMaxLightLevel`, `spawnmindistance`→`SpawnMinDistance`, `spawnmaxdistance`→`SpawnMaxDistance`, `hordedays`→`HordeEveryDays`, `hordeduration`→`HordeDurationSeconds`, `hordewaveinterval`→`HordeWaveIntervalSeconds`, `hordewavemin`→`HordeWaveMinZombiesPerPlayer`, `hordewavemax`→`HordeWaveMaxZombiesPerPlayer`, `routebudget`→`AiRouteRequestsPerSecond`, `scanbudget`→`AiPreyScansPerSecond`, `scaninterval`→`AiPreyScanIntervalSeconds`, `lastseen`→`ZombieLostTargetPursuitSeconds`, `keepaliverange`→`ZombieKeepActiveRadiusBlocks`, `stayactive`→`ZombieStayActiveNearPlayers`, `wakebatch`→`DormantWakeBatchSize`, `wakeinterval`→`DormantWakeIntervalSeconds`, `wakeglobalbatch`→`DormantMaxTotalWakesPerPass`, `dormantreactivation`→`DormantReactivationPerZonePerDay`, `migrationhour`→`ZoneMigrationHour`, `migrationchance`→`ZoneBaseDailyMigrationChance`, `migrationmaxchance`→`ZoneMaxDailyMigrationChance`, `strongholdbonus`→`ZoneStrongholdBonus`, `playerbonus`→`ZonePlayerPresenceBonus`, `bonfirebonus`→`ZoneBonfireAttractionBonus`, `migrationannounce`→`ZoneMigrationChatAnnouncement`, `fatality`→`InfectionFatalEnabled`, `fataldays`→`InfectionFatalDays`, `curestartwindow`→`CureStartWindowDays`, `rustygears`→`CorpseRustyGears`, `protectclaims`→`ProtectClaims`, `normalhits`→`NormalHitsToInfect`, `alphahits`→`AlphaHitsToInfect`, `curedoses`→`CureDosesRequired`, `doseinterval`→`CureDoseIntervalDays`, `attackdamage`→`AttackDamage`, `detectionrange`→`DetectionRange`, `hordeblockbreakchance`→`HordeBlockBreakChance`, `deathalpha`→`SpawnAlphaOnPlayerDeath`, `infectionpauseoffline`→`InfectionPauseWhileOffline`, `hordeignoresunlight`→`HordeSpawnIgnoreSunLight`, `dormantfirst`→`DormantWakeBeforeAmbient`, `bloaterreinforcementdamage`→`BloaterReinforcementDamage`, `stabilizerdays`→`StabilizerExtensionDays`, `stabilizeruses`→`StabilizerMaxUses`, `turnedplayers`→`TurnedPlayersEnabled`, `turnedgear`→`TurnedPlayerTakesWornGear`, `hordeentity`→`HordeEntityEnabled`, `hordemembers`→`HordeEntityMembers`, `hordehealth`→`HordeEntityHealth`, `hordethreshold`→`HordeEntityDormantThreshold`, `hordemaxactive`→`HordeEntityMaxActive`, `raindetection`→`RainDetectionRangeMultiplier`, `stormdetection`→`TemporalStormDetectionBonus`, `stormwakesdormant`→`TemporalStormWakesDormantAnytime`, `unstablevariantmult`→`UnstableZoneMaxVariantMultiplier`, `riftleak`→`UnstableZoneRiftLeakEnabled`
+`grabberchance`→`GrabberSpawnChance`, `firebonus`→`ZoneFireActivityBonus`, `huntnoise`→`ZoneHuntNoise`, `presencecap`→`ZonePlayerPresenceMaxBonus`, `hivechance`→`HiveSpawnChance`, `screamerchance`→`ScreamerSpawnChance`, `bloaterchance`→`BloaterSpawnChance`, `alphachance`→`AlphaSpawnChance`, `leapcooldown`→`GrabberLeapCooldownSeconds`, `beecooldown`→`HiveBeeCooldownSeconds`, `diagnostics`→`PerformanceDiagnostics`, `ambientlimit`→`ZombiePopDailyAddLimit`, `dormantpopulationcap`→`DormantPopulationCap`, `despawndelay`→`ZombieIdleDespawnSeconds`, `npcinterest`→`NpcTraderInterestSeconds`, `nightonly`→`AmbientSpawnRequiresNight`, `strictnightonly`→`ZombieSpawnNightOnly`, `hordeonly`→`ZombieSpawnHordeNightOnly`, `activecap`→`MaxActiveZombies`, `blockbreaking`→`BlockBreakingEnabled`, `blockbreakinterval`→`BlockBreakIntervalSeconds`, `blockbreakchance`→`BlockBreakChance`, `nonhordereinforcementdamage`→`NonHordeBlockReinforcementDamage`, `hordereinforcementdamage`→`HordeBlockReinforcementDamage`, `protectreinforced`→`ProtectReinforcedBlocks`, `spawnchance`→`AmbientSpawnChancePerSecond`, `spawnlight`→`SpawnMaxLightLevel`, `spawnmindistance`→`SpawnMinDistance`, `spawnmaxdistance`→`SpawnMaxDistance`, `hordedays`→`HordeEveryDays`, `hordeduration`→`HordeDurationSeconds`, `hordewaveinterval`→`HordeWaveIntervalSeconds`, `hordewavemin`→`HordeWaveMinZombiesPerPlayer`, `hordewavemax`→`HordeWaveMaxZombiesPerPlayer`, `routebudget`→`AiRouteRequestsPerSecond`, `scanbudget`→`AiPreyScansPerSecond`, `scaninterval`→`AiPreyScanIntervalSeconds`, `lastseen`→`ZombieLostTargetPursuitSeconds`, `keepaliverange`→`ZombieKeepActiveRadiusBlocks`, `stayactive`→`ZombieStayActiveNearPlayers`, `wakebatch`→`DormantWakeBatchSize`, `wakeinterval`→`DormantWakeIntervalSeconds`, `wakeglobalbatch`→`DormantMaxTotalWakesPerPass`, `dormantreactivation`→`DormantReactivationPerZonePerDay`, `migrationhour`→`ZoneMigrationHour`, `migrationchance`→`ZoneBaseDailyMigrationChance`, `migrationmaxchance`→`ZoneMaxDailyMigrationChance`, `strongholdbonus`→`ZoneStrongholdBonus`, `playerbonus`→`ZonePlayerPresenceBonus`, `bonfirebonus`→`ZoneBonfireAttractionBonus`, `migrationannounce`→`ZoneMigrationChatAnnouncement`, `fatality`→`InfectionFatalEnabled`, `fataldays`→`InfectionFatalDays`, `curestartwindow`→`CureStartWindowDays`, `rustygears`→`CorpseRustyGears`, `protectclaims`→`ProtectClaims`, `normalhits`→`NormalHitsToInfect`, `alphahits`→`AlphaHitsToInfect`, `curedoses`→`CureDosesRequired`, `doseinterval`→`CureDoseIntervalDays`, `attackdamage`→`AttackDamage`, `detectionrange`→`DetectionRange`, `hordeblockbreakchance`→`HordeBlockBreakChance`, `deathalpha`→`SpawnAlphaOnPlayerDeath`, `infectionpauseoffline`→`InfectionPauseWhileOffline`, `hordeignoresunlight`→`HordeSpawnIgnoreSunLight`, `dormantfirst`→`DormantWakeBeforeAmbient`, `bloaterreinforcementdamage`→`BloaterReinforcementDamage`, `stabilizerdays`→`StabilizerExtensionDays`, `stabilizeruses`→`StabilizerMaxUses`, `survivorzombies`→`SurvivorZombieOnPlayerDeath`, `infectedsurvivors`→`SurvivorZombieOnInfectedDeath`, `survivorclothing`→`SurvivorZombieTakesClothing`, `survivorrise`→`SurvivorZombieRiseSeconds`, `hordeentity`→`HordeEntityEnabled`, `hordemembers`→`HordeEntityMembers`, `hordehealth`→`HordeEntityHealth`, `hordethreshold`→`HordeEntityDormantThreshold`, `hordemaxactive`→`HordeEntityMaxActive`, `raindetection`→`RainDetectionRangeMultiplier`, `stormdetection`→`TemporalStormDetectionBonus`, `stormwakesdormant`→`TemporalStormWakesDormantAnytime`, `unstablevariantmult`→`UnstableZoneMaxVariantMultiplier`, `riftleak`→`UnstableZoneRiftLeakEnabled`
 
 ## Appendix C — Block and item definitions
 
@@ -1602,6 +1626,11 @@ Transform (GUI/hand/ground) entries omitted.
 - `horde`: same as zombie except {"weight": 700, "collisionBoxSize": {"x": 1.2, "y": 1.85}, "selectionBoxSize": {"x": 2.8, "y": 2.4}, "attributes": {"knockbackResistance": 0.9, "isMechanical": true, "deathByMultiplier": 1.0}, "maxhealth": 200, "shape": "seventhnightzombies:entity/horde"}
 
 - `screamer`: same as zombie except {"maxhealth": 18, "shape": "seventhnightzombies:entity/screamer", "textures": {"zombie": "seventhnightzombies:entity/zombie-screamer"}}
+
+**`seventhnightzombies/entities/survivorzombie.json`**
+```json
+{"code": "survivorzombie", "class": "SeventhNightSurvivorZombie", "tags": ["habitat-land"], "weight": 70, "canClimb": true, "deadHitboxSize": {"x": 1.0, "y": 0.5}, "eyeHeight": 1.7, "attributes": {"knockbackResistance": 0.2, "isMechanical": true, "deathByMultiplier": 1.0}, "drops": [], "client": {"renderer": "Shape", "pitchStep": false, "shape": {"base": "game:entity/humanoid/seraph-faceless"}, "texture": {"base": "game:entity/humanoid/seraph-naked-hairless"}, "behaviors": [{"code": "repulseagents"}, {"code": "controlledphysics", "stepHeight": 1.05, "climbUpSpeed": 0.028, "climbDownSpeed": 0.02}, {"code": "interpolateposition"}, {"code": "extraskinnable"}, {"code": "survivorinventory"}], "animations": [{"code": "idle", "animation": "idle1", "blendMode": "Average", "triggeredBy": {"defaultAnim": true}}, {"code": "walk", "animation": "walk", "animationSpeed": 0.65, "blendMode": "Average", "weight": 5}, {"code": "attack", "animation": "hit", "blendMode": "Add", "weight": 8}, {"code": "lie", "animation": "lie", "blendMode": "Average", "weight": 10}, {"code": "die", "animation": "die", "blendMode": "Average", "weight": 10, "triggeredBy": {"onControls": ["dead"]}}]}, "server": {"behaviors": [{"code": "repulseagents"}, {"code": "controlledphysics", "stepHeight": 1.05, "climbUpSpeed": 0.028, "climbDownSpeed": 0.02}, {"code": "health", "currenthealth": 30, "maxhealth": 30}, {"code": "extraskinnable"}, {"code": "survivorinventory"}, {"code": "deaddecay", "hoursToDecay": 10000}], "attributes": {}}, "collisionBoxSize": {"x": 0.6, "y": 1.85}, "selectionBoxSize": {"x": 0.8, "y": 1.9}, "canClimbAnywhere": false, "climbTouchDistance": 0.65}
+```
 
 - `turnedplayer`: same as zombie except {"maxhealth": 30, "shape": "seventhnightzombies:entity/zombie"}
 
@@ -1716,6 +1745,9 @@ Transform (GUI/hand/ground) entries omitted.
  "entity-turnedplayer-named": "{0} (turned)",
  "item-creature-turnedplayer": "Spawn Turned Survivor",
  "prefixandcreature-turnedplayer": "a turned survivor",
+ "entity-survivorzombie": "Survivor Zombie",
+ "entity-survivorzombie-named": "Turned {0}",
+ "prefixandcreature-survivorzombie": "a survivor zombie",
  "prefixandcreature-zombiebees": "a swarm of zombie bees",
  "item-creature-zombiebees": "Zombie Bees",
  "trait-infected": "Zombie infection",
@@ -1755,7 +1787,7 @@ Ground-storage patch:
     "Beani"
   ],
   "description": "Unified zombie survival with zone spawning, dormant populations, migration, settlements, infection, and seventh-night hordes.",
-  "version": "2.6.1",
+  "version": "2.9.1",
   "side": "Universal",
   "requiredOnClient": true,
   "requiredOnServer": true,

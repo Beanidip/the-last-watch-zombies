@@ -19,7 +19,7 @@ v2.0.9 source; syntax is exactly as registered (VS chat command API).
 | Command | Args | Effect / notes |
 |---|---|---|
 | `/zombiehordestart` | — | Start a horde now (duration `HordeDurationSeconds`). Requires ≥1 Survival player in dimension 0; refused while paused. If tonight is a scheduled horde night it counts as that night's horde. |
-| `/zombiepause` | — | Pause **all new** zombies (ambient, hordes, dormant wakes, death Alphas, screamer summons, bee swarms, creative spawn items). Saved in the world. Existing zombies keep acting. `/zombieween` is not affected (it spawns nothing). |
+| `/zombiepause` | — | Pause **all new** zombies (ambient, hordes, dormant wakes, death Alphas, survivor zombies, screamer summons, bee swarms, creative spawn items). Saved in the world. Existing zombies keep acting. `/zombieween` is not affected (it spawns nothing). |
 | `/zombieunpause` | — | Resume. |
 | `/zombiespawn <variant>` | `normal\|alpha\|grabber\|hive\|screamer\|bloater\|horde` | Spawn one variant 4–10 blocks from you (`horde`: one horde creature 5–11 blocks away, not taken from storage; it needs room for all its bodies under the active cap and `HordeEntityMaxActive`). Respects pause, loaded space, claims and the active cap; ignores time, light and quotas. |
 | `/snspawn` | — | Spawn one zombie (random variant roll) 3 blocks east of you. Ignores quotas/time/light; respects pause and cap. |
@@ -31,10 +31,11 @@ v2.0.9 source; syntax is exactly as registered (VS chat command API).
 
 | Command | Args | Effect / notes |
 |---|---|---|
-| `/lastwatch` | — | Your zone: active zombies in zone, dormant (zone/global/cap), ambient used/limit, dormant wakes today, your contribution, spawn status, settlement, paths, deaths, strongholds, bells, bonfire state, migration hour. Player only. |
+| `/lastwatch` | — | Your zone: active zombies in zone, dormant (zone/global/cap), ambient used/limit, dormant wakes today, your contribution, spawn status, settlement, paths, deaths, strongholds, bells, bonfire state, zone noise and fires burning now (2.7), migration hour. Player only. |
 | `/zombiemap` | — | Toggle the admin map overlay **for this session** (not saved); then close/reopen the map (M) to receive one snapshot. Red = loaded zombies, orange = dormant. Max 10,000 zones per snapshot. |
 | `/zombiecycle` | — | Run a migration roll now. Does **not** reset daily allowances or change `LastDailyRoll`. Saves population and zones. |
-| `/zombieturned` | (none) | 2.6 admin (`controlserver`): lists players who turned into zombies, the item stacks each carries, how long ago and the last known position as a `/tp =X =Y =Z` command. Positions update when the zombie's chunk unloads and at each world save. |
+| `/zombieturned` | (none) | Admin (`controlserver`): lists survivor zombies (and 2.6 turned zombies): whose they are, the item stacks each carries and the last known position as a `/tp =X =Y =Z` command. Dormant survivors are listed with where they sleep; they wake when a player comes within 96 blocks during the dormant wake window. |
+| `/zombiesurvivortest` | (none) | Admin: spawn a **cosmetic** survivor zombie copy of yourself about 3 blocks away; it rises after 3 s and attacks. Your items are copied for looks only and it drops nothing. Respects pause. |
 | `/zombiepin` | `add <name> <safe\|threat\|epicenter> [radius]` · `set <name> <radius\|strength\|spawns\|alphachance\|blockmigration\|sunsetfeed> <value>` · `remove <name>` · `list` | 2.5 admin zone pins, placed at your current 96×96 zone. **Safe** (radius 1): no ambient spawns, wakes or horde waves inside, stored zombies stay stored, the rift leak skips it, and (blockmigration, on by default) stored zombies can't migrate in; death Alphas and Screamer summons can still appear. **Threat** (radius 3): spawns 1.5×, specials 1.5×, 2% Alpha. **Epicenter** (radius 5): spawns 2×, specials 2.5×, 5% Alpha at the centre fading to the edge, plus 2 stored zombies fed into its centre zone at each daily sunset (not `/zombiecycle`). Overlaps: Safe wins; otherwise the strongest value wins. Values are clamped; settings that do nothing for a pin type are refused. Saved immediately; at most 100 pins. Shown in `/lastwatch` and on `/zombiemap` (green Safe, orange Threat, red Epicenter, thick outline at an Epicenter centre). |
 | `/snseed` | — | Add 10 dormant normals to your zone (respects `DormantPopulationCap`). Survival player only. |
 | `/snseedneighbor` | — | Add 10 dormant normals to the zone directly east (+X). |
@@ -87,6 +88,8 @@ v2.0.9 source; syntax is exactly as registered (VS chat command API).
 | `scaninterval` | `AiPreyScanIntervalSeconds` | `stormwakesdormant` | `TemporalStormWakesDormantAnytime` |
 | `lastseen` | `ZombieLostTargetPursuitSeconds` | `unstablevariantmult` | `UnstableZoneMaxVariantMultiplier` |
 | `keepaliverange` | `ZombieKeepActiveRadiusBlocks` | `riftleak` | `UnstableZoneRiftLeakEnabled` |
+| `firebonus` | `ZoneFireActivityBonus` | `huntnoise` | `ZoneHuntNoise` |
+| `presencecap` | `ZonePlayerPresenceMaxBonus` | | |
 
 Any other setting must be edited in the JSON files while the server is stopped
 (see `CONFIGURATION.md`). Server owners: `QUICKSTART.md` (shipped in the mod ZIP)

@@ -40,6 +40,9 @@ public static class StandaloneConfigStorage
         nameof(Config.ZoneHotspotBonus),
         nameof(Config.ZoneHotspotBlocksChanged),
         nameof(Config.ZoneAttractionMinBlocksChanged),
+        // 2.6 turned players were replaced by survivor zombies (2.7).
+        nameof(Config.TurnedPlayersEnabled),
+        nameof(Config.TurnedPlayerTakesWornGear),
         // Removed fields: a saved value is ignored (or migrated, see Load).
         LegacyCorpseSmallHidesKey,
     };
@@ -71,6 +74,7 @@ public static class StandaloneConfigStorage
         nameof(Config.ZoneBellOverrunThreshold),
         nameof(Config.ZoneFarmAnimalThreshold),
         nameof(Config.ZoneFarmAnimalAttractionBonus),
+        nameof(Config.ZoneFireActivityBonus),
     };
     public static readonly HashSet<string> LastWatchMainKeys =
         new(LastWatchMainKeyOrder, StringComparer.OrdinalIgnoreCase);
@@ -79,6 +83,7 @@ public static class StandaloneConfigStorage
     {
         nameof(Config.GrabberSpawnChance), nameof(Config.HiveSpawnChance),
         nameof(Config.ScreamerSpawnChance), nameof(Config.BloaterSpawnChance),
+        nameof(Config.AlphaSpawnChance),
         nameof(Config.GrabberLeapCooldownSeconds), nameof(Config.HiveBeeCooldownSeconds),
         nameof(Config.BloaterBurstRadius), nameof(Config.BloaterBurstDamage),
         nameof(Config.BloaterRotDrop), nameof(Config.BloaterPoisonSeconds),
@@ -155,8 +160,6 @@ public static class StandaloneConfigStorage
         nameof(Config.InfectionPauseWhileOffline),
         nameof(Config.StabilizerExtensionDays),
         nameof(Config.StabilizerMaxUses),
-        nameof(Config.TurnedPlayersEnabled),
-        nameof(Config.TurnedPlayerTakesWornGear),
         nameof(Config.HordeEntityEnabled),
         nameof(Config.HordeEntityMembers),
         nameof(Config.HordeEntityHealth),
@@ -172,6 +175,10 @@ public static class StandaloneConfigStorage
         nameof(Config.BloaterReinforcementDamage),
         nameof(Config.TreatedInfectionTickSeconds),
         nameof(Config.CurePsychedelicEnabled),
+        nameof(Config.SurvivorZombieOnPlayerDeath),
+        nameof(Config.SurvivorZombieOnInfectedDeath),
+        nameof(Config.SurvivorZombieTakesClothing),
+        nameof(Config.SurvivorZombieRiseSeconds),
     };
 
     public static bool MainOwns(string key) => MainKeys.Contains(key) || LastWatchMainKeys.Contains(key) ||
