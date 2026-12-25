@@ -84,3 +84,36 @@ jobs:
 
       - name: Config artifacts match source (DEFAULT-*.json, CONFIG-REFERENCE.md, docs/CONFIGURATION.md)
         run: bash scripts/refresh-config-files.sh --check "$RUNNER_TEMP/vs-server"
+
+  # A real dedicated server with stand-in players (tools/ServerLoad). By hand
+  # only: it takes a few minutes. The second entry measures 2.9.1 the same way.
+  server-load:
+    name: Real server, ${{ matrix.name }}
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: "this branch, 300 players", ref: "", players: 300, world: superflat }
+          - { name: "2.9.1, 300 players", ref: fc96cd6, players: 300, world: superflat }
+          - { name: "this branch, 4 players on real terrain", ref: "", players: 4, world: standard }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        if: matrix.ref != ''
+        with: { ref: "${{ matrix.ref }}", path: other }
+      - uses: actions/setup-dotnet@v4
+        with: { dotnet-version: "10.0.x" }
+      - uses: actions/cache@v4
+        id: vs-cache
+        with: { path: "${{ runner.temp }}/vs-server", key: "vs-server-${{ env.VS_VERSION }}-linux-x64-v1" }
+      - if: steps.vs-cache.outputs.cache-hit != 'true'
+        run: bash scripts/fetch-vs-server.sh "$VS_VERSION" "$RUNNER_TEMP/vs-server"
+      - name: Build and play
+        run: |
+          SRC="$PWD"; [[ -n "${{ matrix.ref }}" ]] && SRC="$PWD/other"
+          # The tools folder of this checkout must not be part of the other build.
+          dotnet build "$SRC/TheLastWatchZombies.csproj" -c Release -m:1 -v q -nologo "-p:VintageStoryPath=$RUNNER_TEMP/vs-server"
+          bash tools/ServerLoad/run.sh "$RUNNER_TEMP/vs-server" "$(ls "$SRC"/dist/thelastwatchzombies_*.zip)" \
+            "$SRC/bin/Release/net10.0/TheLastWatchZombies.dll" ${{ matrix.players }} ${{ matrix.world }}

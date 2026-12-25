@@ -1,0 +1,8 @@
+{
+  "type": "code",
+  "modid": "lastwatchqa",
+  "name": "Last Watch QA (never install this)",
+  "version": "1.0.0",
+  "side": "Server",
+  "dependencies": { "game": "1.22.7", "seventhnightzombies": "" }
+}
