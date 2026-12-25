@@ -26,6 +26,11 @@
 | `ZombieSpawnNightOnly` | `strictnightonly` | on | Natural spawns only at night (18:00–06:00) |
 | `DormantPopulationCap` | `dormantpopulationcap` | 250 | Most stored (dormant) zombies kept for later |
 | `DormantWakeBeforeAmbient` | `dormantfirst` | on | A zone wakes its stored zombies before spawning new ones |
+| `StoredZombiesPerExtraPlayer` | `storedperplayer` | 25 | Extra storage for each player beyond 10 who has ever joined |
+| `ActiveZombiesPerExtraPlayer` | `activeperplayer` | 1 | Extra active zombies for each Survival player online beyond 50 |
+| `RespectWorldMonsterSettings` | `worldmonstersettings` | on | Follow the world's monster grace timer and creature hostility |
+| `DeadSettleByDay` | `daysettle` | on | Idle zombies go back to ground quickly by day |
+| `HeldGroundEnabled` | `heldground` | on | Zones kept clear of the dead get fewer new zombies each night |
 | `SpawnAlphaOnPlayerDeath` | `deathalpha` | on | An Alpha zombie appears near where a player died |
 | `UnstableZoneMaxVariantMultiplier` | `unstablevariantmult` | 2.5 | Special-zombie chance multiplier on temporally unstable ground |
 | `UnstableZoneRiftLeakEnabled` | `riftleak` | on | Unstable zones slowly fill with stored zombies at sunset |
@@ -43,6 +48,7 @@
 | `HordeDurationSeconds` | `hordeduration` | 600 | Horde length in real seconds |
 | `HordeWaveIntervalSeconds` | `hordewaveinterval` | 180 | Real seconds between horde waves |
 | `HordeWaveMaxZombiesPerPlayer` | `hordewavemax` | 5 | Most zombies per player per wave |
+| `HordeGrowthEvery` | `hordegrowth` | 2 | One more zombie per wave for every N hordes a player has held (0 = never) |
 | `HordeSpawnIgnoreSunLight` | `hordeignoresunlight` | on | Horde waves ignore twilight/sun (torches still protect) |
 | `TemporalStormWakesDormantAnytime` | `stormwakesdormant` | on | Temporal storms wake stored zombies at any hour |
 
@@ -63,10 +69,13 @@
 | `AttackDamage` | `attackdamage` | 2 | Damage per zombie hit (Alphas ×1.25) |
 | `DetectionRange` | `detectionrange` | 32 | How far zombies notice prey, in blocks (32–128) |
 | `RainDetectionRangeMultiplier` | `raindetection` | 0.75 | Detection range multiplier in rain |
+| `HiddenDetectionRangeMultiplier` | `hiddendetection` | 0.65 | Detection range multiplier when walls hide you |
+| `SleepDangerBlocks` | `sleepdanger` | 24 | No sleeping while a zombie this close hunts you, or during a horde (0 = off) |
 | `TemporalStormDetectionBonus` | `stormdetection` | 16 | Extra detection range during temporal storms |
 | `BlockBreakingEnabled` | `blockbreaking` | on | Stuck zombies damage blocks in their way |
 | `HordeBlockBreakChance` | `hordeblockbreakchance` | 0.9 | Chance per strike during hordes (0.65 otherwise) |
 | `ProtectClaims` | `protectclaims` | on | Land claims are safe from zombie damage and spawning |
+| `HordeSiegesClaims` | `hordeclaims` | off | Hordes may damage blocks inside land claims |
 | `ProtectReinforcedBlocks` | `protectreinforced` | off | Reinforced blocks are fully immune (otherwise they wear down) |
 | `BloaterReinforcementDamage` | `bloaterreinforcementdamage` | 30 | Reinforcement a dying Bloater strips from nearby blocks (0 = off) |
 

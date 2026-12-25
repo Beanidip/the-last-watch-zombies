@@ -10,7 +10,7 @@ Defaults below are produced from `src/Config.cs` (after `Validate()`). The shipp
 * `VintagestoryData/ModConfig/thelastwatchzombiesconfigadvanced.json` — budgets, tuning, markers (`advanced`).
 * Load order: built-in defaults ← advanced ← main, then `Config.Validate()` clamps every value into its allowed range (out-of-range values are silently corrected).
 * **The server rewrites both files on every start** with every non-retired key, so values persist but unknown or retired keys are removed. Back up custom files before upgrading.
-* `/zombieconfig <name> [value]` validates the value, saves it to the owning file **and applies it to the running server immediately** (dependent settings are re-validated together). The 70 short names are listed in `COMMANDS.md` and the most useful ones in `QUICKSTART.md`. Hand edits to the JSON files still need a restart.
+* `/zombieconfig <name> [value]` validates the value, saves it to the owning file **and applies it to the running server immediately** (dependent settings are re-validated together). The short names are listed in `COMMANDS.md` and the most useful ones in `QUICKSTART.md`. Hand edits to the JSON files still need a restart.
 * Pre-merge files (`seventhnightconfig*.json`, `thelastwatchconfig*.json`) are not read.
 * Clients read their own local copy only for funeral-mask durability display.
 
@@ -72,6 +72,10 @@ bash scripts/refresh-config-files.sh vs-server
 | `SpawnAlphaOnPlayerDeath` | main | `true` | A | Spawn an Alpha 12–16 blocks from a player's death site after they respawn (falls back to a dormant Alpha). |
 | `AlphaDeathSpawnDelayMilliseconds` | advanced | `1200` | A | Delay after respawn before the death Alpha is placed. |
 | `SpawnDebugLogging` | advanced | `true` | A | Log (≤1/min) why an ambient attempt failed. |
+| `RespectWorldMonsterSettings` | main | `true` | A | Follow the world's own settings: no dead before the world's monster grace timer ends (hordes included), and zombies leave players alone in worlds where creatures are never hostile. Admin commands still work. |
+| `SleepDangerBlocks` | main | `24` | A | A player cannot stay in bed during a horde, or while a zombie within this many blocks is hunting them. 0 = off. Range 0–64. |
+| `ActiveZombiesPerExtraPlayer` | main | `1` | A | Room added to MaxActiveZombies for each Survival player online beyond 50, up to ActiveZombieCeiling. 0 = fixed cap. |
+| `ActiveZombieCeiling` | main | `400` | A | Highest active cap that extra players can bring (never lowers MaxActiveZombies). |
 
 ## Active lifetime and dormancy
 
@@ -87,6 +91,12 @@ bash scripts/refresh-config-files.sh vs-server
 | `DormantWakeBatchSize` | main | `3` | A | Max wake attempts per zone per pass (failures count). 1–16. |
 | `DormantWakeIntervalSeconds` | main | `5.0` | A | Seconds between wake passes. 1–60. |
 | `DormantMaxTotalWakesPerPass` | advanced | `8` | A | Max wake attempts per pass across all zones. 1–32. |
+| `StoredZombiesPerExtraPlayer` | main | `25` | A | Room added to DormantPopulationCap for each player beyond 10 who has ever joined the server. 0 = fixed cap. |
+| `DeadSettleByDay` | main | `true` | A | By day, outside storms and hordes, idle zombies return to storage after DayIdleDespawnSeconds, and only a player within DayKeepActiveRadiusBlocks keeps them up. Has no effect when ZombieSpawnNightOnly is off. |
+| `DayIdleDespawnSeconds` | advanced | `45.0` | A | Seconds without prey before a zombie settles by day. Range 10–3600. |
+| `DayKeepActiveRadiusBlocks` | advanced | `24` | A | Radius within which a player keeps an idle zombie up by day (never above ZombieKeepActiveRadiusBlocks). Range 8–256. |
+| `HeldGroundEnabled` | main | `true` | A | Held ground: each sunset a zone with a living Survival player, no deaths and no dead left (stored or walking) counts one held night, and one new zombie fewer rises there per night. A death takes two nights back, an empty zone loses one per sunset. |
+| `HeldGroundMinimum` | main | `1` | A | New zombies per night that held ground never drops below. |
 
 ## Migration and settlements
 
@@ -143,6 +153,9 @@ bash scripts/refresh-config-files.sh vs-server
 | `HordeInitialMinZombiesPerPlayer` | main | `3` | A | Minimum zombies per player in the opening wave; shortfalls are retried. |
 | `HordeWaveMinZombiesPerPlayer` | main | `1` | A | Minimum zombies per eligible player per reinforcement wave. |
 | `HordeWaveMaxZombiesPerPlayer` | main | `5` | A | Maximum zombies per player per wave (forced ≥ both minimums). |
+| `HordeGrowthEvery` | main | `2` | A | Seventh nights a player must hold for one more zombie per wave around them; dying in a horde takes one night back. 0 = hordes never grow. |
+| `HordeGrowthMaxPerWave` | main | `4` | A | Most extra zombies per wave a player's held nights can add. |
+| `HordePlacementsPerSlice` | advanced | `8` | A | Horde zombies the server tries to place every tenth of a second. Lower spreads a big wave further. Range 1–100. |
 | `HordeInitialRetrySeconds` | main | `10.0` | A | Retry interval for a short opening wave. |
 | `HordeInitialRetryWindowSeconds` | main | `120.0` | A | How long opening-wave retries continue. |
 | `HordeSpawnIgnoreLightLevel` | main | `false` | A | Let horde waves ignore the light limit. |
@@ -168,6 +181,7 @@ bash scripts/refresh-config-files.sh vs-server
 | `SurvivorZombieOnInfectedDeath` | main | `true` | A | Infected players always turn into survivor zombies, even when `SurvivorZombieOnPlayerDeath` is false. |
 | `SurvivorZombieTakesClothing` | main | `true` | A | true: the survivor takes the worn clothes/armor (vanilla normally keeps them on the player). false: it wears copies for looks only; copies never drop. |
 | `SurvivorZombieRiseSeconds` | main | `15.0` | A | Seconds the body lies at the death site before it gets up (0–600). It can be killed while lying. |
+| `SurvivorZombieAnyHourWakeBlocks` | main | `40` | A | A stored survivor zombie wakes at any hour when a player comes this close; its owner wakes it even when the active cap is full. 0 = nights only. Range 0–96 (kept 8 blocks inside ZombieKeepActiveRadiusBlocks). |
 
 ## Infection and treatment
 
@@ -215,6 +229,8 @@ bash scripts/refresh-config-files.sh vs-server
 | `SneakDetectionRangeMultiplier` | advanced | `0.4` | A | Detection range multiplier vs a sneaking player (acquisition only). |
 | `SneakAcquireChance` | advanced | `0.25` | A | Per-scan chance to acquire a sneaking player in range. |
 | `SneakAlwaysDetectedDistance` | advanced | `4.0` | A | Sneaking players closer than this are always detected. |
+| `SprintDetectionRangeMultiplier` | main | `1.25` | A | Detection range multiplier vs a sprinting player who is not yet being chased. 1 = off. Range 1–2. |
+| `HiddenDetectionRangeMultiplier` | main | `0.65` | A | Detection range multiplier vs a player behind something solid (walls, earth; not glass, fences, leaves or doors). Ignored during hordes. 1 = off. Range 0.1–1. |
 | `FollowAlphaEnabled` | advanced | `true` | A | Idle normal zombies follow a nearby Alpha. |
 | `AlphaFollowRange` | advanced | `32.0` | A | Range at which an Alpha is followed. |
 | `AlphaFollowStopDistance` | advanced | `3.0` | A | Distance at which followers stop. |
@@ -245,6 +261,7 @@ bash scripts/refresh-config-files.sh vs-server
 | `NonHordeBlockReinforcementDamage` | main | `1` | A | Reinforcement points removed per strike outside hordes. |
 | `HordeBlockReinforcementDamage` | main | `2` | A | Reinforcement points removed per strike during hordes. |
 | `ProtectClaims` | main | `true` | A | Never spawn in, or damage/open blocks in, land claims (hordes may spawn there if HordeSpawnsInClaims). |
+| `HordeSiegesClaims` | main | `false` | A | Let zombies break walls and open unlocked doors inside land claims while a horde runs (containers stay protected). Off = claims are always safe while ProtectClaims is on. |
 | `ProtectReinforcedBlocks` | main | `false` | A | Reinforced blocks/doors are immune instead of losing strength. |
 | `HordeOpensDoors` | main | `true` | A | During hordes, zombies open unclaimed doors toward their target. |
 | `HordeDoorAttemptCooldownSeconds` | advanced | `2.0` | A | Seconds between door-open attempts. |

@@ -80,6 +80,10 @@ The mod writes two JSON files under `VintagestoryData/ModConfig/`. Defaults belo
 | `HordeWaveMinZombiesPerPlayer` | `1` |
 | `HordeInitialMinZombiesPerPlayer` | `3` |
 | `HordeWaveMaxZombiesPerPlayer` | `5` |
+| `HordeGrowthEvery` | `2` |
+| `HordeGrowthMaxPerWave` | `4` |
+| `HeldGroundEnabled` | `true` |
+| `HeldGroundMinimum` | `1` |
 | `HordeInitialRetrySeconds` | `10.0` |
 | `HordeInitialRetryWindowSeconds` | `120.0` |
 | `SpawnMaxLightLevel` | `12` |
@@ -96,12 +100,16 @@ The mod writes two JSON files under `VintagestoryData/ModConfig/`. Defaults belo
 | `SurvivorZombieOnInfectedDeath` | `true` |
 | `SurvivorZombieTakesClothing` | `true` |
 | `SurvivorZombieRiseSeconds` | `15.0` |
+| `SurvivorZombieAnyHourWakeBlocks` | `40` |
 | `NightStartsAtHour` | `18.0` |
 | `NightEndsAtHour` | `6.0` |
 | `AmbientSpawnChancePerSecond` | `0.3` |
 | `AmbientSpawnRequiresNight` | `true` |
 | `zombiepopdailyaddlimit` | `5` |
 | `DormantPopulationCap` | `250` |
+| `StoredZombiesPerExtraPlayer` | `25` |
+| `ActiveZombiesPerExtraPlayer` | `1` |
+| `ActiveZombieCeiling` | `400` |
 | `AlphaDetectionRangeBonus` | `32.0` |
 | `DormantReactivationPerZonePerDay` | `0` |
 | `DormantWakeBeforeAmbient` | `true` |
@@ -109,6 +117,11 @@ The mod writes two JSON files under `VintagestoryData/ModConfig/`. Defaults belo
 | `DormantWakeIntervalSeconds` | `5.0` |
 | `SpawnMinDistance` | `20` |
 | `SpawnMaxDistance` | `48` |
+| `SprintDetectionRangeMultiplier` | `1.25` |
+| `HiddenDetectionRangeMultiplier` | `0.65` |
+| `RespectWorldMonsterSettings` | `true` |
+| `DeadSettleByDay` | `true` |
+| `SleepDangerBlocks` | `24` |
 | `TargetWhitelist` | `[]` |
 | `TargetBlacklist` | `[]` |
 | `IgnoreVanillaAnimals` | `true` |
@@ -131,6 +144,7 @@ The mod writes two JSON files under `VintagestoryData/ModConfig/`. Defaults belo
 | `HordeOpensDoors` | `true` |
 | `ProtectClaims` | `true` |
 | `ProtectReinforcedBlocks` | `false` |
+| `HordeSiegesClaims` | `false` |
 
 ## Advanced settings (`thelastwatchzombiesconfigadvanced.json`)
 
@@ -175,6 +189,7 @@ The mod writes two JSON files under `VintagestoryData/ModConfig/`. Defaults belo
 | `MaskDrainSeconds` | `1.0` |
 | `RotTunicFirstWearDamage` | `3.0` |
 | `RotTunicDrainSeconds` | `1.0` |
+| `HordePlacementsPerSlice` | `8` |
 | `HordeEntityDamagePerMember` | `0.4` |
 | `HordeEntitySpeedMultiplier` | `0.8` |
 | `SpawnMinimumOtherPlayerDistance` | `12` |
@@ -195,6 +210,8 @@ The mod writes two JSON files under `VintagestoryData/ModConfig/`. Defaults belo
 | `SneakDetectionRangeMultiplier` | `0.4` |
 | `SneakAcquireChance` | `0.25` |
 | `SneakAlwaysDetectedDistance` | `4.0` |
+| `DayIdleDespawnSeconds` | `45.0` |
+| `DayKeepActiveRadiusBlocks` | `24` |
 | `RainNoiseMultiplier` | `0.5` |
 | `RainPrecipitationThreshold` | `0.2` |
 | `UnstableZoneStabilityThreshold` | `1.0` |
