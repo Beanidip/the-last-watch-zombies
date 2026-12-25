@@ -7,7 +7,7 @@ set -uo pipefail
 VS="$(realpath "$1")"; ZIP="$(realpath "$2")"; DLL="$(realpath "$3")"; PLAYERS="${4:-300}"; TYPE="${5:-superflat}"
 HERE="$(cd "$(dirname "$0")" && pwd)"
 WORK="$(mktemp -d)"; DATA="$WORK/data"; mkdir -p "$DATA/Mods" "$WORK/qa"
-dotnet build "$HERE/ServerLoad.csproj" -c Release -o "$WORK/qa" "-p:VintageStoryPath=$VS" "-p:ModDll=$DLL" -p:BaseIntermediateOutputPath="$WORK/obj/" -v q -nologo | grep -E "error|Error" && exit 1
+dotnet build "$HERE/ServerLoad.csproj" -c Release -o "$WORK/qa" "-p:VintageStoryPath=$VS" "-p:ModDll=$DLL" -p:BaseIntermediateOutputPath="$WORK/obj/" -v q -nologo > "$WORK/build.log" 2>&1 || { cat "$WORK/build.log"; exit 1; }
 mkdir -p "$DATA/Mods/lastwatchqa"
 cp "$WORK/qa/LastWatchQa.dll" "$HERE/modinfo.json" "$DATA/Mods/lastwatchqa/"
 cp "$ZIP" "$DATA/Mods/"
