@@ -99,6 +99,17 @@ public static class SurvivorStorage
         s != null && !s.Awake && !s.Tombstone && players.Any(p => p.Dimension == s.Dimension &&
             (p.X - s.X) * (p.X - s.X) + (p.Z - s.Z) * (p.Z - s.Z) <= WakeRangeBlocks * WakeRangeBlocks);
 
+    // One player and one stored survivor (2.10). At night within one zone's width;
+    // at any hour within `anyHourBlocks`. A full server keeps it asleep, except
+    // for the owner: nobody loses their belongings to the zombie cap.
+    public static bool ShouldWake(StoredSurvivor s, double x, double z, int dimension, bool isOwner,
+        bool nightWindow, double anyHourBlocks, bool capReached)
+    {
+        if (s == null || s.Awake || s.Tombstone || dimension != s.Dimension || (capReached && !isOwner)) return false;
+        double range = Math.Max(nightWindow ? WakeRangeBlocks : 0, anyHourBlocks);
+        return range > 0 && (x - s.X) * (x - s.X) + (z - s.Z) * (z - s.Z) <= range * range;
+    }
+
     /// <summary>
     /// True when a loaded survivor entity is an outdated copy whose belongings
     /// now live in the record (dormant), in a newer entity, or were dropped.
@@ -258,18 +269,32 @@ public partial class SeventhNightSystem
         survivorWakeSeconds += dt;
         if (survivorWakeSeconds < Settings.DormantWakeIntervalSeconds) return;
         survivorWakeSeconds = 0;
-        if (!DormantWakeWindowOpen() || ActiveZombieCapReached) return;
-        var players = Server.World.AllOnlinePlayers
-            .Where(p => p.Entity != null && IsTarget(p.Entity))
-            .Select(p => (p.Entity.Pos.X, p.Entity.Pos.Z, p.Entity.Pos.Dimension)).ToList();
+        if (SpawnsPaused) return;
+        // At night (or in a storm) a survivor wakes like any stored zombie. It also
+        // carries someone's belongings, so walking up to it wakes it at any hour
+        // (2.10): before, a body that had settled could only be fought at night,
+        // by an owner who had nothing left to fight with.
+        bool night = DormantWakeWindowOpen();
+        int near = AnyHourWakeBlocks;
+        if (!night && near <= 0) return;
+        var players = PreyPlayers();
         if (players.Count == 0) return;
         foreach (var record in storedSurvivors.Values.ToList())
         {
-            if (ActiveZombieCapReached) return;
-            if (!SurvivorStorage.ShouldWake(record, players)) continue;
-            WakeStoredSurvivor(record);
+            if (record.Awake || record.Tombstone) continue;
+            foreach (var p in players)
+            {
+                if (!SurvivorStorage.ShouldWake(record, p.Pos.X, p.Pos.Z, p.Pos.Dimension, p.PlayerUID == record.OwnerUid,
+                        night, near, ActiveZombieCapReached)) continue;
+                WakeStoredSurvivor(record);
+                break;
+            }
         }
     }
+
+    // Kept inside the keep-active radius, or a woken survivor would settle again
+    // while its visitor is still walking up to it.
+    int AnyHourWakeBlocks => Math.Min(Settings.SurvivorZombieAnyHourWakeBlocks, Math.Max(0, Settings.ZombieKeepActiveRadiusBlocks - 8));
 
     internal SurvivorZombie WakeStoredSurvivor(StoredSurvivor record)
     {

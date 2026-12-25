@@ -79,7 +79,7 @@ public sealed class ZombiePopulation : IZombiePopulation
     public long DormantCount => dormantCount;
     public long EventSeededCount => eventSeeded;
     public long NaturalDormantCount => dormantCount - eventSeeded;
-    public bool NaturalCapReached => NaturalDormantCount >= C.DormantPopulationCap;
+    public bool NaturalCapReached => NaturalDormantCount >= system.StoreCap;
     // Authoritative total, recomputed from the stored chunk counts.
     public long CountStored() => chunks.Values.Sum(c => c.Normal + c.Alpha);
     // The running counter must always equal the stored counts. A mismatch is
@@ -301,7 +301,7 @@ public sealed class ZombiePopulation : IZombiePopulation
         // migration only transfers them.
         if (NaturalCapReached)
         {
-            system.Profiler?.Count("dormant.capDiscarded");
+            system.OnStoreFull();
             return;
         }
         if (!chunks.TryGetValue(location.Key, out var entry))

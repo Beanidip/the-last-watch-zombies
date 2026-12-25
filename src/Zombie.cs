@@ -14,6 +14,9 @@ public partial class Zombie : EntityAgent
     protected SeventhNightSystem system;
     WaypointsTraverser path;
     Entity target;
+    // What this zombie is hunting right now (null when it has no prey).
+    internal Entity Prey => target;
+    long nextNpcScanMs;
     Zombie alphaLeader;
     Vec3d idleDirection;
     Vec3d lastKnownPreyPosition;
@@ -158,6 +161,7 @@ public partial class Zombie : EntityAgent
             var core = Api.ModLoader.GetModSystem<SeventhNightSystem>();
             core?.UntrackActiveZombie(this);
             core?.Population?.OnZombieDied(this);
+            if (this is not HordeZombie) core?.NoteZombiePutDown(damageSourceForDeath, 1); // hordes count body by body
         }
     }
     void Drop(string code, int count)
@@ -377,11 +381,20 @@ public partial class Zombie : EntityAgent
         TickNpcInterest(dt);
         if (TickRotBait(now)) return;
 
-        // Scan about once every 2 seconds rather than searching every tick.
-        if (now >= nextPreyScanMs && system.AiBudget.TakeScan(now, C.AiPreyScansPerSecond))
+        // Scan about once a second rather than searching every tick. A zombie
+        // refused by the shared budget comes back a random moment later, so on a
+        // full server the same ones can never win every time (2.10).
+        bool scanDue = now >= nextPreyScanMs;
+        if (scanDue && !system.AiBudget.TakeScan(now, C.AiPreyScansPerSecond))
+        {
+            system.Profiler.Count("ai.preyScans.deferred");
+            nextPreyScanMs = now + 50 + World.Rand.Next(200);
+            scanDue = false;
+        }
+        if (scanDue)
         {
             system.Profiler.Count("ai.preyScans");
-            nextPreyScanMs = now + (long)(C.AiPreyScanIntervalSeconds * 1000) + World.Rand.Next(250);
+            nextPreyScanMs = now + (long)(system.PreyScanIntervalSeconds * 1000) + World.Rand.Next(250);
             Entity oldTarget = target;
             target = FindPrey();
             // A lost player (not a new NPC, not a different Alpha) is the only
@@ -436,7 +449,7 @@ public partial class Zombie : EntityAgent
         if (C.ZombieStayActiveNearPlayers && now >= nextPresenceCheckMs)
         {
             nearbySurvivalPlayer = system.HasNearbySurvivalPlayer(new Vec3d(Pos.X, Pos.Y, Pos.Z),
-                Pos.Dimension, C.ZombieKeepActiveRadiusBlocks);
+                Pos.Dimension, SettlesNow ? system.DayKeepActiveRadius : C.ZombieKeepActiveRadiusBlocks);
             nextPresenceCheckMs = now + (long)(C.ZombiePresenceCheckSeconds * 1000);
         }
         if (AdvanceIdleTimer(dt, C.ZombieStayActiveNearPlayers && nearbySurvivalPlayer) && IdleExpires)
@@ -487,33 +500,71 @@ public partial class Zombie : EntityAgent
     bool AdvanceIdleTimer(float dt, bool hasTarget)
     {
         idleDespawnSeconds = hasTarget ? 0 : idleDespawnSeconds + Math.Max(0, dt);
-        return !hasTarget && idleDespawnSeconds >= C.ZombieIdleDespawnSeconds;
+        return !hasTarget && idleDespawnSeconds >= (SettlesNow
+            ? Math.Min(C.DayIdleDespawnSeconds, C.ZombieIdleDespawnSeconds) : C.ZombieIdleDespawnSeconds);
     }
+    // By day the dead go to ground (2.10): with no prey and nobody close, a
+    // zombie settles back into storage much sooner than at night. A creature
+    // carrying someone's belongings keeps the ordinary timing.
+    bool SettlesNow => CanBeStored && system?.DeadSettleNow == true;
 
     Entity FindPrey()
     {
         // Rain shortens and temporal storms extend detection (sampled per scan).
         float range = system.EffectiveDetectionRange(IsAlpha, Pos.X, Pos.Y, Pos.Z);
-        // Usually ONE nearest-entity scan. Only make a second query when an
-        // eligible NPC or other non-player is actually nearer than the player;
-        // players have priority if detected, so NPC interest can be renewed
-        // after a player chase ends.
-        Entity nearest = World.GetNearestEntity(Pos.XYZ, range, range, e =>
-            e != this && system.CanZombieTarget(e) &&
+        // Players first, from the short list of online Survival players: they
+        // always have priority, and this avoids a world entity search whenever
+        // one is found (2.10).
+        var player = FindPlayerPrey(range);
+        if (player != null) return player;
+        // Traders, villagers and modded creatures: a world search, so less often.
+        long now = World.ElapsedMilliseconds;
+        if (target != null && target is not EntityPlayer && now < nextNpcScanMs &&
+            target.Pos.Dimension == Pos.Dimension && system.CanZombieTarget(target) &&
+            Pos.SquareDistanceTo(target.Pos.XYZ) <= range * range) return target;
+        if (now < nextNpcScanMs) return null;
+        nextNpcScanMs = now + NpcScanIntervalMs + World.Rand.Next(500);
+        return World.GetNearestEntity(Pos.XYZ, range, range, e =>
+            e != this && e is not EntityPlayer && system.CanZombieTarget(e) &&
             e.Pos.Dimension == Pos.Dimension &&
             Pos.SquareDistanceTo(e.Pos.XYZ) <= range * range &&
-            (!npcInterestExpired || !IsNpcOrTrader(e)) &&
-            (e is not EntityPlayer player || !IsCrouched(player) ||
-             Rules.CanAcquireSneakingPlayer(Pos.SquareDistanceTo(e.Pos.XYZ), range,
-                 World.Rand.NextDouble(), C)));
-        if (nearest == null || nearest is EntityPlayer) return nearest;
-        Entity detectedPlayer = World.GetNearestEntity(Pos.XYZ, range, range, e =>
-            e is EntityPlayer player && system.CanZombieTarget(player) &&
-            player.Pos.Dimension == Pos.Dimension &&
-            Pos.SquareDistanceTo(player.Pos.XYZ) <= range * range &&
-            (!IsCrouched(player) || Rules.CanAcquireSneakingPlayer(
-                Pos.SquareDistanceTo(player.Pos.XYZ), range, World.Rand.NextDouble(), C)));
-        return detectedPlayer ?? nearest;
+            (!npcInterestExpired || !IsNpcOrTrader(e)));
+    }
+    const int NpcScanIntervalMs = 2500;
+
+    EntityPlayer FindPlayerPrey(float range)
+    {
+        double max = ZombieSenses.MaxRange(range, C);
+        EntityPlayer best = null;
+        double bestDistance = double.MaxValue;
+        bool horde = system.Horde;
+        foreach (var player in system.PreyPlayers())
+        {
+            if (player.Pos.Dimension != Pos.Dimension) continue;
+            double distance = Pos.SquareDistanceTo(player.Pos.XYZ);
+            if (distance > max * max || distance >= bestDistance || !system.CanZombieTarget(player)) continue;
+            bool sneaking = IsCrouched(player), sprinting = player.Controls?.Sprint == true;
+            double roll = World.Rand.NextDouble();
+            bool chasing = ReferenceEquals(player, target);
+            bool Notices(bool hidden) => chasing
+                ? ZombieSenses.KeepsPrey(distance, range, sneaking, sprinting, hidden, horde, roll, C)
+                : ZombieSenses.CanAcquire(distance, range, sneaking, sprinting, hidden, horde, roll, C);
+            // The sight line is only traced when cover would change the answer.
+            bool noticed = Notices(false);
+            if (noticed && !Notices(true)) noticed = CanSee(player);
+            if (!noticed) continue;
+            best = player;
+            bestDistance = distance;
+        }
+        return best;
+    }
+
+    // From this zombie's eyes to the player's: crouching lowers the line, so cover hides you sooner.
+    bool CanSee(EntityPlayer player)
+    {
+        double eyes = IsCrouched(player) ? 1.3 : 1.6;
+        return !SightLine.Hidden(World.BlockAccessor, new Vec3d(Pos.X, Pos.Y + 1.55, Pos.Z),
+            new Vec3d(player.Pos.X, player.Pos.Y + eyes, player.Pos.Z), Pos.Dimension);
     }
 
     // A cheap, rate-limited direct walk follows moving prey in clear open space.
@@ -673,6 +724,7 @@ public partial class Zombie : EntityAgent
     {
         if (IsAlpha || !C.FollowAlphaEnabled) { alphaLeader = null; return false; }
         if (alphaLeader != null && (!alphaLeader.Alive || alphaLeader.IsDormant ||
+            alphaLeader.State == EnumEntityState.Despawned ||
             alphaLeader.Pos.Dimension != Pos.Dimension ||
             Pos.SquareDistanceTo(alphaLeader.Pos.XYZ) > C.AlphaFollowRange * C.AlphaFollowRange))
         {
@@ -756,20 +808,10 @@ public partial class Zombie : EntityAgent
 
     static bool IsCrouched(EntityPlayer player) => player.Controls?.Sneak == true;
 
-    bool ClearAttackLine(Entity p)
-    {
-        // BlockPos carries the dimension separately, so use local Y here.
-        var start = new Vec3d(Pos.X, Pos.Y + .9, Pos.Z);
-        var end = new Vec3d(p.Pos.X, p.Pos.Y + .9, p.Pos.Z);
-        for (int i = 1; i < 10; i++)
-        {
-            double t = i / 10.0;
-            var pos = new BlockPos((int)Math.Floor(start.X + (end.X-start.X)*t), (int)Math.Floor(start.Y + (end.Y-start.Y)*t), (int)Math.Floor(start.Z + (end.Z-start.Z)*t), Pos.Dimension);
-            var block = World.BlockAccessor.GetBlock(pos);
-            if (block.GetCollisionBoxes(World.BlockAccessor, pos)?.Length > 0) return false;
-        }
-        return true;
-    }
+    // Chest height to chest height, against the real collision boxes: an open
+    // door or a ladder no longer shields a player, a wall always does.
+    bool ClearAttackLine(Entity p) => SightLine.Clear(World.BlockAccessor,
+        new Vec3d(Pos.X, Pos.Y + .9, Pos.Z), new Vec3d(p.Pos.X, p.Pos.Y + .9, p.Pos.Z), Pos.Dimension);
     float RandomMoanDelay() => C.MoanMinSeconds +
         (float)World.Rand.NextDouble() * (C.MoanMaxSeconds - C.MoanMinSeconds);
 
@@ -824,9 +866,14 @@ public partial class Zombie : EntityAgent
         return null;
     }
 
+    // Land claims stop zombies from breaking walls and opening doors. With
+    // HordeSiegesClaims on, that shield drops while a horde is running.
+    bool ClaimShields(BlockPos pos) => C.ProtectClaims && !(C.HordeSiegesClaims && system.Horde) &&
+        (World.Claims.Get(pos)?.Length ?? 0) > 0;
+
     bool IsSafeToSiege(BlockPos pos, Block block)
     {
-        if (C.ProtectClaims && (World.Claims.Get(pos)?.Length ?? 0) > 0) return false;
+        if (ClaimShields(pos)) return false;
         if (World.BlockAccessor.GetBlockEntity(pos) != null) return false;
         // The extra cells of 2-wide gates, trunks and other multiblocks are
         // BlockMultiblock parts with no block entity of their own; breaking one
@@ -899,7 +946,7 @@ public partial class Zombie : EntityAgent
                 {
                     var pos = new BlockPos(origin.X + dx, origin.Y + height, origin.Z + dz, Pos.Dimension);
                     if (World.BlockAccessor.GetChunkAtBlockPos(pos) == null) continue;
-                    if (C.ProtectClaims && (World.Claims.Get(pos)?.Length ?? 0) > 0) continue;
+                    if (ClaimShields(pos)) continue;
                     var door = World.BlockAccessor.GetBlock(pos).GetBEBehavior<BEBehaviorDoor>(pos);
                     if (door == null || door.Opened) continue;
                     // Locks are enforced by vanilla only on player interaction,
@@ -908,7 +955,7 @@ public partial class Zombie : EntityAgent
                     var doorPos = door.Pos ?? pos;
                     var reinforcement = system.Reinforcement?.Get(doorPos);
                     if (C.ProtectReinforcedBlocks && reinforcement != null) continue;
-                    if (C.ProtectClaims && (World.Claims.Get(doorPos)?.Length ?? 0) > 0) continue;
+                    if (ClaimShields(doorPos)) continue;
                     if (DoorLockedAgainstZombies(door.StoryLockedCode, door.doorBh?.handopenable ?? true,
                         door.Blockentity?.GetBehavior<BEBehaviorDoorBarLock>()?.IsLocked == true, reinforcement)) continue;
                     // Open as nobody, so the door sound reaches everyone,

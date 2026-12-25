@@ -99,7 +99,21 @@ public static class AdminConfiguration
         ["stormdetection"] = nameof(Config.TemporalStormDetectionBonus),
         ["stormwakesdormant"] = nameof(Config.TemporalStormWakesDormantAnytime),
         ["unstablevariantmult"] = nameof(Config.UnstableZoneMaxVariantMultiplier),
-        ["riftleak"] = nameof(Config.UnstableZoneRiftLeakEnabled)
+        ["riftleak"] = nameof(Config.UnstableZoneRiftLeakEnabled),
+        ["worldmonstersettings"] = nameof(Config.RespectWorldMonsterSettings),
+        ["daysettle"] = nameof(Config.DeadSettleByDay),
+        ["sleepdanger"] = nameof(Config.SleepDangerBlocks),
+        ["storedperplayer"] = nameof(Config.StoredZombiesPerExtraPlayer),
+        ["activeperplayer"] = nameof(Config.ActiveZombiesPerExtraPlayer),
+        ["activeceiling"] = nameof(Config.ActiveZombieCeiling),
+        ["hordegrowth"] = nameof(Config.HordeGrowthEvery),
+        ["hordegrowthmax"] = nameof(Config.HordeGrowthMaxPerWave),
+        ["heldground"] = nameof(Config.HeldGroundEnabled),
+        ["heldgroundminimum"] = nameof(Config.HeldGroundMinimum),
+        ["hordeclaims"] = nameof(Config.HordeSiegesClaims),
+        ["sprintdetection"] = nameof(Config.SprintDetectionRangeMultiplier),
+        ["hiddendetection"] = nameof(Config.HiddenDetectionRangeMultiplier),
+        ["survivorwake"] = nameof(Config.SurvivorZombieAnyHourWakeBlocks)
     };
 
     public static void Register(ICoreServerAPI api, SeventhNightSystem core)

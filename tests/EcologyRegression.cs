@@ -162,7 +162,7 @@ public static class EcologyRegression
         check(zone.StonePaths == 3 && zone.NoiseScore == 0, "v8 save loads; NoiseScore defaults to 0");
         typeof(LastWatchZones).GetMethod("Save", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(director, null);
         var saved = JObject.Parse(Encoding.UTF8.GetString(world.Data[key]));
-        check((int)saved["Version"] == 11 && saved["Zones"]![0]!["NoiseScore"] == null && saved["Zones"]![0]!["SettlementIdleDays"] == null && saved["Pins"] == null, "saved as v11; zero noise, zero idle days and empty pins omitted");
+        check((int)saved["Version"] == 12 && saved["ExploredZones"] == null && (string)saved["ExploredPacked"] != null && saved["Zones"]![0]!["NoiseScore"] == null && saved["Zones"]![0]!["SettlementIdleDays"] == null && saved["Pins"] == null, "saved as v12 with a packed zone list; zero noise, zero idle days and empty pins omitted");
         var c = director.GetType().GetField("core", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(director) as SeventhNightSystem;
         LastWatchZones.AddNoise(zone, 0.2, c!.Settings);
         typeof(LastWatchZones).GetMethod("Save", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(director, null);
@@ -174,11 +174,11 @@ public static class EcologyRegression
         check(LastWatchZones.HasZoneStateWorthSaving(new WatchZoneState { NoiseScore = 0.05 }), "a zone with only noise is kept");
         // Unknown future version: fail closed (exception + scheduled shutdown, no data replaced).
         var future = new SaveWorld();
-        future.Data[key] = Encoding.UTF8.GetBytes("{\"Version\":12,\"Zones\":[]}");
+        future.Data[key] = Encoding.UTF8.GetBytes("{\"Version\":13,\"Zones\":[]}");
         bool threw = false;
         try { Loaded(future); } catch (TargetInvocationException) { threw = true; }
         check(threw && future.ShutdownCallbacks == 1, "unknown save version fails closed and schedules shutdown");
-        foreach (int v in new[] { 1, 5, 9 })
+        foreach (int v in new[] { 1, 5, 9, 11 })
         {
             var old = new SaveWorld();
             old.Data[key] = Encoding.UTF8.GetBytes("{\"Version\":" + v + ",\"LastDailyRoll\":9,\"Zones\":[]}");

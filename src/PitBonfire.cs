@@ -213,8 +213,10 @@ public sealed class BlockEntityPitBonfire : BlockEntity
     void ServerTick()
     {
         if (!IsBurning) return;
-        // Extinguish if the fuel was dismantled. Missing unloaded neighbors do
-        // not grant protection because ActiveForMigration validates them.
+        // A pile across a chunk border can be unloaded for a moment. Unknown is
+        // not dismantled: wait for it instead of putting the fire out (2.10).
+        if (piles.Any(p => Api.World.BlockAccessor.GetChunkAtBlockPos(p) == null)) return;
+        // Extinguish if the fuel was dismantled.
         if (piles.Any(p => !IsFirewoodStack(Api,p))) { Extinguish(); return; }
         if (Api.World.Calendar.TotalHours < litAtHours + BurnHours) return;
         Finish();

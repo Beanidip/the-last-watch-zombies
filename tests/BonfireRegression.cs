@@ -19,7 +19,9 @@ public static class BonfireRegression
             storage.Inventory[0].Itemstack=new ItemStack(wood,32);
             piles[new BlockPos(x,64,0,0)]=storage;
         }
+        var chunk=Fake.Make<IWorldChunk>((m,a)=>null);bool secondLoaded=true;
         var blocks=Fake.Make<IBlockAccessor>((m,a)=>{
+            if(m.Name=="GetChunkAtBlockPos")return ((BlockPos)a[0]).X==1&&!secondLoaded?null:chunk;
             if(m.Name=="GetBlockEntity")return piles.GetValueOrDefault((BlockPos)a[0]);
             if(m.Name=="SetBlock")removed.Add(((BlockPos)a[1]).Copy());
             return null;
@@ -38,6 +40,9 @@ public static class BonfireRegression
         pit.FromTreeAttributes(tree,world);
         void Tick()=>typeof(BlockEntityPitBonfire).GetMethod("ServerTick",BindingFlags.NonPublic|BindingFlags.Instance)!.Invoke(pit,null);
         Tick();check(removed.Count==0 && drops==0,"bonfire retains fuel and starter before burnout");
+        var far=new BlockPos(1,64,0,0);var kept=piles[far];piles.Remove(far);secondLoaded=false;
+        Tick();check(pit.IsBurning && removed.Count==0,"a fuel pile in an unloaded chunk does not put the fire out");
+        piles[far]=kept;secondLoaded=true;
         hours=9;Tick();
         check(removed.Count==3 && removed.Last().Equals(pit.Pos),"burnout removes two fuel piles then starter");
         check(drops==3,"burnout preserves charcoal yield");

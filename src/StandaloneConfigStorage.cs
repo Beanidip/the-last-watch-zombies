@@ -179,6 +179,20 @@ public static class StandaloneConfigStorage
         nameof(Config.SurvivorZombieOnInfectedDeath),
         nameof(Config.SurvivorZombieTakesClothing),
         nameof(Config.SurvivorZombieRiseSeconds),
+        nameof(Config.SurvivorZombieAnyHourWakeBlocks),
+        nameof(Config.RespectWorldMonsterSettings),
+        nameof(Config.DeadSettleByDay),
+        nameof(Config.SleepDangerBlocks),
+        nameof(Config.StoredZombiesPerExtraPlayer),
+        nameof(Config.ActiveZombiesPerExtraPlayer),
+        nameof(Config.ActiveZombieCeiling),
+        nameof(Config.HordeGrowthEvery),
+        nameof(Config.HordeGrowthMaxPerWave),
+        nameof(Config.HeldGroundEnabled),
+        nameof(Config.HeldGroundMinimum),
+        nameof(Config.HordeSiegesClaims),
+        nameof(Config.SprintDetectionRangeMultiplier),
+        nameof(Config.HiddenDetectionRangeMultiplier),
     };
 
     public static bool MainOwns(string key) => MainKeys.Contains(key) || LastWatchMainKeys.Contains(key) ||

@@ -183,6 +183,8 @@ VariantModelRegression.Run(Check);
 SafetyRegression.Run(Check);
 ZonePinRegression.Run(Check);
 ReviewFixRegression.Run(Check);
+OnePageRegression.Run(Check);
+VariantRegression.RunOnePage(Check);
 Console.WriteLine($"PASS: {passed} regression assertions");
 
 public class Fake : DispatchProxy

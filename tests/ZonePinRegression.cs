@@ -194,7 +194,7 @@ public static class ZonePinRegression
         director.AddPin(Pin("nest", ZonePinType.Epicenter, -4, 7, 5));
         director.SavePins();
         string json = Encoding.UTF8.GetString(world.Data["seventhnightzombies-lastwatch-zones-v1"]);
-        check(json.Contains("\"Version\":11") && json.Contains("\"Pins\""), "save: version 11 with the pin list");
+        check(json.Contains("\"Version\":12") && json.Contains("\"Pins\""), "save: version 12 with the pin list");
         var (reloaded, _, _) = Director(world);
         check(reloaded.Pins.Count == 2 && reloaded.FindPin("NEST")?.ZoneX == -4 && reloaded.FindPin("home")?.Type == ZonePinType.Safe,
               "save: pins reload intact (names case-insensitive)");
@@ -220,7 +220,7 @@ public static class ZonePinRegression
         check(Rejects("[{\"Name\":\"a\",\"Type\":1,\"Radius\":11,\"Strength\":1.5,\"SpawnMultiplier\":1.5}]"), "save: an out-of-range radius is rejected");
         check(Rejects("[{\"Name\":\"a\",\"Type\":0},{\"Name\":\"A\",\"Type\":0}]"), "save: duplicate pin names are rejected");
         var future = new SaveWorld();
-        future.Data["seventhnightzombies-lastwatch-zones-v1"] = Encoding.UTF8.GetBytes("{\"Version\":12,\"Zones\":[]}");
+        future.Data["seventhnightzombies-lastwatch-zones-v1"] = Encoding.UTF8.GetBytes("{\"Version\":13,\"Zones\":[]}");
         bool refused = false;
         try { Director(future); } catch (TargetInvocationException) { refused = true; }
         check(refused, "save: a newer save version is refused");

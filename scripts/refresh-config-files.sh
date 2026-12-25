@@ -29,7 +29,11 @@ FILES=(DEFAULT-thelastwatchzombiesconfigmain.json DEFAULT-thelastwatchzombiescon
 if [[ $CHECK == 1 ]]; then
   stale=0
   for f in "${FILES[@]}"; do
-    if ! diff -q <(tr -d '\r' < "$f") <(tr -d '\r' < "$OUT/gen/$f") > /dev/null; then echo "STALE: $f"; stale=1; fi
+    if ! diff -q <(tr -d '\r' < "$f") <(tr -d '\r' < "$OUT/gen/$f") > /dev/null; then
+      echo "STALE: $f"; stale=1
+      # The full diff, so it can be applied with `patch -p1` where the game is not installed.
+      diff -u --label "a/$f" --label "b/$f" <(tr -d '\r' < "$f") <(tr -d '\r' < "$OUT/gen/$f") || true
+    fi
   done
   [[ $stale == 0 ]] && echo "Configuration artifacts are up to date." || { echo "Run scripts/refresh-config-files.sh and commit the result."; exit 1; }
 else

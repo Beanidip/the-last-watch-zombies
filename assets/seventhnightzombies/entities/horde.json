@@ -5,6 +5,7 @@
     "habitat-land"
   ],
   "weight": 700,
+  "knockbackResistance": 0.9,
   "canClimb": true,
   "deadHitboxSize": {
     "x": 1.7,
@@ -12,7 +13,6 @@
   },
   "eyeHeight": 1.65,
   "attributes": {
-    "knockbackResistance": 0.9,
     "isMechanical": true,
     "deathByMultiplier": 1.0
   },

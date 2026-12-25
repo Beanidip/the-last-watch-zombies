@@ -147,16 +147,16 @@ public sealed class HordeZombie : Zombie
     public override bool ReceiveDamage(DamageSource damageSource, float damage)
     {
         bool received = base.ReceiveDamage(damageSource, damage);
-        if (Api?.Side == EnumAppSide.Server && received) UpdateMembersFromHealth();
+        if (Api?.Side == EnumAppSide.Server && received) system?.NoteZombiePutDown(damageSource, UpdateMembersFromHealth());
         return received;
     }
 
     // Server: bodies fall as health drops. Health never rises for zombies,
     // so the count only goes down; dropping to zero is the engine's death.
-    internal void UpdateMembersFromHealth()
+    internal int UpdateMembersFromHealth()
     {
         var health = GetBehavior<EntityBehaviorHealth>();
-        if (health != null) ApplyHealth(health.Health, health.MaxHealth);
+        return health == null ? 0 : ApplyHealth(health.Health, health.MaxHealth);
     }
 
     // Returns how many bodies fell. Separate from the health behavior so the

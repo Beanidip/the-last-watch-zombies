@@ -235,6 +235,17 @@ public class Config
     // Initial horde wave spawns at least three per player (when suitable sites exist).
     public int HordeInitialMinZombiesPerPlayer = 3;
     public int HordeWaveMaxZombiesPerPlayer = 5;
+    // 2.10: every N seventh nights a player has held add one zombie per wave
+    // around them, up to the maximum. Dying in a horde takes one night back.
+    // 0 = hordes never grow.
+    public int HordeGrowthEvery = 2;
+    public int HordeGrowthMaxPerWave = 4;
+    // 2.10: horde zombies placed per tenth of a second, server-wide.
+    public int HordePlacementsPerSlice = 8;
+    // 2.10: held ground. A zone kept clear of the dead gets one new zombie fewer
+    // per night for each sunset it is held, down to this minimum.
+    public bool HeldGroundEnabled = true;
+    public int HeldGroundMinimum = 1;
     public int ManualHordeMinDistance = 20;
     public int ManualHordeMaxDistance = 48;
     // A wider search if an initial horde wave cannot locate suitable loaded sites.
@@ -295,6 +306,9 @@ public class Config
     // false: the zombie wears copies of the clothes for looks; the player keeps the originals.
     public bool SurvivorZombieTakesClothing = true;
     public double SurvivorZombieRiseSeconds = 15;
+    // 2.10: a stored survivor wakes at any hour when a player comes this close
+    // (at night any stored zombie's rules apply too). 0 = nights only.
+    public int SurvivorZombieAnyHourWakeBlocks = 40;
     // One-time tuning migration when an existing ModConfig predates v1.5.15.
     public float ManualHordeSoundRange = 38;
     public int ManualHordeMoans = 3;
@@ -315,6 +329,12 @@ public class Config
     [JsonProperty("zombiepopdailyaddlimit")]
     public int ZombiePopDailyAddLimit = 5;
     public int DormantPopulationCap = 250;
+    // 2.10: caps that follow the server. Storage grows with everyone who has ever
+    // joined (beyond 10); the active cap grows with Survival players online
+    // (beyond 50), up to the ceiling. 0 = fixed caps, as before.
+    public int StoredZombiesPerExtraPlayer = 25;
+    public int ActiveZombiesPerExtraPlayer = 1;
+    public int ActiveZombieCeiling = 400;
     // Maximum SUCCESSFUL ordinary new ambient zombies credited to each Survival
     // player per in-game night. The limit survives reconnects and world saves.
     // Horde waves, admin test summons, death Alphas and dormant reactivations
@@ -358,6 +378,21 @@ public class Config
     public float SneakDetectionRangeMultiplier = 0.40f;
     public float SneakAcquireChance = 0.25f;
     public float SneakAlwaysDetectedDistance = 4f;
+    // 2.10: sprinting is louder; solid walls or ground between a zombie and a
+    // player muffle them (not during hordes). 1 = off.
+    public double SprintDetectionRangeMultiplier = 1.25;
+    public double HiddenDetectionRangeMultiplier = 0.65;
+    // 2.10: follow the world's own monster settings: the grace timer (no dead
+    // before it ends) and "creatures never hostile" (zombies ignore players).
+    public bool RespectWorldMonsterSettings = true;
+    // 2.10: by day idle zombies go back into storage sooner, and only a player
+    // this close keeps them up. Off = the same rules day and night.
+    public bool DeadSettleByDay = true;
+    public double DayIdleDespawnSeconds = 45;
+    public int DayKeepActiveRadiusBlocks = 24;
+    // 2.10: no sleeping during a horde or while a zombie this close hunts you.
+    // 0 = sleep whenever vanilla allows it.
+    public int SleepDangerBlocks = 24;
     // Target-list entries are full entity codes or trailing-* prefixes. For example:
     //   "game:wolf-*", "game:humanoid-trader-*", "someaddon:bandit-*".
     // Whitelist adds creatures to the default targets; blacklist removes them.
@@ -432,6 +467,9 @@ public class Config
     // When disabled, reinforcement can be chipped by configured strike damage.
     public bool ProtectClaims = true;
     public bool ProtectReinforcedBlocks = false;
+    // 2.10: let hordes break walls and open unlocked doors inside land claims.
+    // Off keeps the full protection ProtectClaims gives.
+    public bool HordeSiegesClaims = false;
     public float MoanMinSeconds = 1;
     public float MoanMaxSeconds = 30;
     // Volume for randomized zombie groans and separate impact grunts.
@@ -596,6 +634,19 @@ public class Config
         SneakDetectionRangeMultiplier = (float)Finite(SneakDetectionRangeMultiplier, .40, .05, 1);
         SneakAcquireChance = (float)Finite(SneakAcquireChance, .25, 0, 1);
         SneakAlwaysDetectedDistance = (float)Finite(SneakAlwaysDetectedDistance, 4, 1, 16);
+        SprintDetectionRangeMultiplier = Finite(SprintDetectionRangeMultiplier, 1.25, 1, 2);
+        HiddenDetectionRangeMultiplier = Finite(HiddenDetectionRangeMultiplier, .65, .1, 1);
+        DayIdleDespawnSeconds = Finite(DayIdleDespawnSeconds, 45, 10, 3600);
+        DayKeepActiveRadiusBlocks = Math.Clamp(DayKeepActiveRadiusBlocks, 8, 256);
+        SleepDangerBlocks = Math.Clamp(SleepDangerBlocks, 0, 64);
+        StoredZombiesPerExtraPlayer = Math.Clamp(StoredZombiesPerExtraPlayer, 0, 1000);
+        ActiveZombiesPerExtraPlayer = Math.Clamp(ActiveZombiesPerExtraPlayer, 0, 20);
+        ActiveZombieCeiling = Math.Clamp(ActiveZombieCeiling, 0, 5000);
+        HordeGrowthEvery = Math.Clamp(HordeGrowthEvery, 0, 100);
+        HordeGrowthMaxPerWave = Math.Clamp(HordeGrowthMaxPerWave, 0, 50);
+        HordePlacementsPerSlice = Math.Clamp(HordePlacementsPerSlice, 1, 100);
+        HeldGroundMinimum = Math.Clamp(HeldGroundMinimum, 0, 100);
+        SurvivorZombieAnyHourWakeBlocks = Math.Clamp(SurvivorZombieAnyHourWakeBlocks, 0, 96);
         TargetWhitelist = NormalizeTargetPatterns(TargetWhitelist);
         TargetBlacklist = NormalizeTargetPatterns(TargetBlacklist);
         DetectionRange = (float)Finite(DetectionRange, 32, 32, 128);

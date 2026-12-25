@@ -50,7 +50,7 @@ public partial class SeventhNightSystem : ModSystem
     public bool StormWakeBypassActive => TemporalStormActive && Settings.TemporalStormWakesDormantAnytime;
     // Window for dormant reactivation: the automatic schedule, or an active
     // temporal storm (TemporalStormWakesDormantAnytime). Pause always wins.
-    public bool DormantWakeWindowOpen() => Server != null && !SpawnsPaused &&
+    public bool DormantWakeWindowOpen() => Server != null && !SpawnsPaused && GraceDaysLeft <= 0 &&
         (AutomaticSpawnWindowOpen() || StormWakeBypassActive);
     // Players whose offline shift has been applied this session.
     readonly HashSet<string> infectionClockResumed = new();
@@ -154,11 +154,10 @@ public partial class SeventhNightSystem : ModSystem
     int activeZombieWeightSum;
     public int ActiveZombieCount => activeZombieWeightSum;
     public int ActiveHordeCount => activeHordeIds.Count;
-    public bool ActiveZombieCapReached => Settings.MaxActiveZombies > 0 &&
-        activeZombieWeightSum >= Settings.MaxActiveZombies;
+    public bool ActiveZombieCapReached => Settings.MaxActiveZombies > 0 && activeZombieWeightSum >= ActiveCap;
     // Whether `weight` more active slots fit under the cap.
     public bool ActiveZombieRoomFor(int weight) => Settings.MaxActiveZombies <= 0 ||
-        activeZombieWeightSum + weight <= Settings.MaxActiveZombies;
+        activeZombieWeightSum + weight <= ActiveCap;
     void SetActiveWeight(Zombie z)
     {
         int weight = Math.Max(1, z.ActiveWeight);
@@ -212,7 +211,7 @@ public partial class SeventhNightSystem : ModSystem
     // Schedule options are centralized so standalone and Last Watch share rules.
     public bool AutomaticSpawnWindowOpen()
     {
-        if (Server == null || SpawnsPaused) return false;
+        if (Server == null || SpawnsPaused || GraceDaysLeft > 0) return false;
         if (!Settings.ZombieSpawnNightOnly && !Settings.ZombieSpawnHordeNightOnly) return true;
         return Rules.CanAutomaticallySpawn(OutbreakDays, Server.World.Calendar.TotalDays, Settings);
     }
@@ -222,7 +221,7 @@ public partial class SeventhNightSystem : ModSystem
     // extends it. Precipitation is sampled only here (budgeted prey scans).
     public float EffectiveDetectionRange(bool alpha, double x, double y, double z) =>
         (float)Rules.WeatherDetectionRange(DetectionRange(alpha), Environment.Precipitation(x, y, z),
-            TemporalStormActive, Settings);
+            TemporalStormActive && !Horde, Settings); // a storm adds nothing to a horde's 80 blocks
     public float DetectionRange(bool alpha) => (Horde ? Settings.HordeDetectionRange : Settings.DetectionRange)
         + (alpha ? Settings.AlphaDetectionRangeBonus : 0);
     // The Last Watch stores dormant populations; loaded zombie entities are
@@ -239,12 +238,13 @@ public partial class SeventhNightSystem : ModSystem
     // survivor zombies switched off). Their Alpha ignores the death-Alpha
     // switch and the night-only schedule, but never pause, the cap or claims.
     readonly Dictionary<string, (Vec3d Position, int Dimension, bool Infected)> pendingDeathAlphas = new();
-    long tickId;
+    long tickId, hordeSliceId;
     // Only dormant returns use a fixed cadence: ambient zombies use a vanilla-style probability roll.
     readonly SpawnRetryBackoff spawnRetry = new();
     public string ZoneSpawnStatus(WatchZone zone)
     {
         if (SpawnsPaused) return "all zombie spawns PAUSED; /zombieunpause to resume";
+        if (GraceDaysLeft is > 0 and var grace) return $"the world's monster grace timer holds the dead back for {grace:0.0} more day(s)";
         if (!AutomaticSpawnWindowOpen())
             return StormWakeBypassActive ? "temporal storm: dormant zombies may wake at any hour (block light still protects)"
                 : "automatic schedule closed (night/horde settings)";
@@ -254,6 +254,7 @@ public partial class SeventhNightSystem : ModSystem
             ? $"; placement retry in {seconds}s" : "";
         if (WorldDirector is LastWatchZones pinned && pinned.PinEffect(zone).IsSafe)
             return "Safe zone pin: no ambient spawns, wakes or horde waves here";
+        if (!ZoneMayAddActive(zone)) return "this zone already holds its fair share of the active cap; others go first";
         if (WorldDirector?.AmbientWaitsForDormant(zone) == true)
             return "dormant first: stored zombies wake before new ambient ones; light/terrain/claims checked at placement" + retry;
         if (WorldDirector is LastWatchZones zones && zones.AmbientSlotsRemaining(zone) > 0)
@@ -391,6 +392,10 @@ public partial class SeventhNightSystem : ModSystem
         api.Event.OnEntityLoaded += e => SafeCall.Run(api.Logger, "core.entityLoaded", () => TrackZombie(e));
         api.Event.OnEntitySpawn += e => SafeCall.Run(api.Logger, "core.entitySpawn", () => OnNewZombie(e));
         tickId = api.Event.RegisterGameTickListener(SafeCall.Tick(api.Logger, "core.tick", Tick), 1000);
+        hordeSliceId = api.Event.RegisterGameTickListener(SafeCall.Tick(api.Logger, "core.hordeSlice", HordeSliceTick), HordeSliceIntervalMs);
+        ReadWorldRules();
+        if (GraceDaysLeft > 0) api.Logger.Notification("The Last Watch Zombies: this world's monster grace timer keeps the dead down for {0:0.0} more day(s).", GraceDaysLeft);
+        if (WorldNeverHostile) api.Logger.Notification("The Last Watch Zombies: this world's creatures are never hostile, so zombies do not hunt players (RespectWorldMonsterSettings).");
         api.Event.PlayerDeath += (p, d) => SafeCall.Run(api.Logger, "core.playerDeath", () => OnDeath(p, d));
         // Fires inside Entity.Die, before vanilla queues the player's item drop.
         api.Event.OnEntityDeath += (e, d) => SafeCall.Run(api.Logger, "core.turnedPlayer", () => OnPlayerEntityDeath(e, d));
@@ -479,7 +484,7 @@ public partial class SeventhNightSystem : ModSystem
                 return TextCommandResult.Success(
                     $"Spawns paused={SpawnsPaused}; Survival eligible={eligible}; clock={hour:0.00}h; " +
                     $"schedule open={schedule}; ambient night open={ambientWindow}; " +
-                    $"active loaded zombies={activeZombieWeightSum}/{Settings.MaxActiveZombies} (hordes {activeHordeIds.Count}, each counts its bodies) " +
+                    $"active loaded zombies={activeZombieWeightSum}/{ActiveCap} (hordes {activeHordeIds.Count}, each counts its bodies) " +
                     $"(0 cap means unlimited); {allowance}; light <= {Settings.SpawnMaxLightLevel}; " +
                     $"spawn ring {Settings.SpawnMinDistance}-{Settings.SpawnMaxDistance} blocks; " +
                     $"chance per second={Settings.AmbientSpawnChancePerSecond:0.###}. " +
@@ -500,7 +505,7 @@ public partial class SeventhNightSystem : ModSystem
         api.ChatCommands.Create("zombiehorde")
             .WithDescription("Show the next horde, its schedule, and active zombie count")
             .RequiresPrivilege("chat")
-            .HandleWith(_ => TextCommandResult.Success(BuildHordeStatus()));
+            .HandleWith(args => TextCommandResult.Success(BuildHordeStatus(args.Caller.Player?.Entity)));
         api.ChatCommands.Create("zombieinfection")
             .WithDescription("Show your infection and Mycobiotic Cure progress")
             .RequiresPrivilege("chat")
@@ -509,7 +514,7 @@ public partial class SeventhNightSystem : ModSystem
                 : TextCommandResult.Error("Run /zombieinfection as a player."));
     }
 
-    string BuildHordeStatus()
+    string BuildHordeStatus(EntityPlayer player = null)
     {
         double outbreakDays = OutbreakDays;
         double nextNight = Rules.NextNaturalHordeStartDay(outbreakDays, Settings);
@@ -520,9 +525,11 @@ public partial class SeventhNightSystem : ModSystem
         int hh = (int)Math.Floor(hour);
         int mm = (int)Math.Round((hour - hh) * 60);
         if (mm == 60) { hh++; mm = 0; }
-        string cap = Settings.MaxActiveZombies == 0 ? "unlimited" : Settings.MaxActiveZombies.ToString();
-        return $"Next horde: night {nextNightNumber} at {hh:00}:{mm:00}, in {until} (in-game). Every {Settings.HordeEveryDays} in-game days. Active zombies: {ActiveZombieCount}/{cap}." +
-            (ActiveHordeCount > 0 ? $" Horde creatures: {ActiveHordeCount}/{Settings.HordeEntityMaxActive} (each counts its standing bodies)." : "");
+        string cap = Settings.MaxActiveZombies == 0 ? "unlimited" : ActiveCap.ToString();
+        string grace = GraceDaysLeft > 0 ? $"This world's monster grace timer keeps the dead down for {Rules.FormatGameTimeUntil(GraceDaysLeft)}. " : "";
+        return grace + $"Next horde: night {nextNightNumber} at {hh:00}:{mm:00}, in {until} (in-game). Every {Settings.HordeEveryDays} in-game days. Active zombies: {ActiveZombieCount}/{cap}." +
+            (ActiveHordeCount > 0 ? $" Horde creatures: {ActiveHordeCount}/{Settings.HordeEntityMaxActive} (each counts its standing bodies)." : "") +
+            (player == null || HordesHeld(player) == 0 ? "" : $" Seventh nights you have held: {HordesHeld(player)} (+{HordeNightRules.ExtraPerWave(HordesHeld(player), Settings)} zombies a wave).");
     }
 
     string BuildInfectionStatus(EntityPlayer entity)
@@ -554,7 +561,7 @@ public partial class SeventhNightSystem : ModSystem
         if (Server == null || player?.Entity == null) return;
         ResumeInfectionClock(player.Entity);
         player.SendMessage(0,
-            $"<font color=\"#FF4040\"><strong>[Seventh Night Zombies]</strong> {BuildHordeStatus()}</font>",
+            $"<font color=\"#FF4040\"><strong>[Seventh Night Zombies]</strong> {BuildHordeStatus(player.Entity)}</font>",
             EnumChatType.Notification);
     }
     // Zombie targeting is separate from player-centric horde spawning.
@@ -578,22 +585,39 @@ public partial class SeventhNightSystem : ModSystem
     {
         if (e == null || !e.Alive || e is Zombie || e.Code?.ToString() == "seventhnightzombies:zombiebees") return false;
         if (e is not EntityAgent) return false;
-        if (IsMechanicalOrRustCreature(e)) return false;
         // Player game modes are mandatory protection and cannot be bypassed by
         // the whitelist. Also prevents the v1.1.8 EntityAgent fallback bug.
         if (e is EntityPlayer player)
         {
-            if (!IsTarget(e) || ZombieMaskService.IsProtected(player) || RotCoveredTunicService.IsProtected(player)) return false;
+            if (!IsTarget(e) || WorldNeverHostile || ZombieMaskService.IsProtected(player) || RotCoveredTunicService.IsProtected(player)) return false;
         }
 
-        string code = e.Code?.ToString() ?? string.Empty;
-        bool isPlayerEntity = e is EntityPlayer;
-        bool humanoid = IsHumanoidPrey(e);
-        bool vanilla = e.Code?.Domain == "game";
-        bool defaultsToPrey = isPlayerEntity || humanoid || !vanilla || !Settings.IgnoreVanillaAnimals;
+        return TargetCodeIsPrey(e);
+    }
+    // Whether creatures of this type are prey at all. This used to lower-case
+    // and compare several strings for every creature near every zombie on every
+    // scan; the answer only depends on the type and three settings, so each type
+    // is worked out once (2.10).
+    readonly Dictionary<AssetLocation, bool> preyByCode = new();
+    (string[] White, string[] Black, bool Animals) preyByCodeFor;
+    bool TargetCodeIsPrey(Entity e)
+    {
+        if (e.Code == null) return JudgeTargetCode(e);
+        var now = (Settings.TargetWhitelist, Settings.TargetBlacklist, Settings.IgnoreVanillaAnimals);
+        if (!ReferenceEquals(now.Item1, preyByCodeFor.White) || !ReferenceEquals(now.Item2, preyByCodeFor.Black) ||
+            now.Item3 != preyByCodeFor.Animals)
+        { preyByCode.Clear(); preyByCodeFor = now; }
+        if (preyByCode.TryGetValue(e.Code, out bool prey)) return prey;
+        return preyByCode[e.Code] = JudgeTargetCode(e);
+    }
+    bool JudgeTargetCode(Entity e)
+    {
+        // Rust creatures and machines are never prey, whatever the lists say.
+        if (IsMechanicalOrRustCreature(e)) return false;
+        bool defaultsToPrey = e is EntityPlayer || IsHumanoidPrey(e) || e.Code?.Domain != "game" || !Settings.IgnoreVanillaAnimals;
         // A whitelist can opt specific vanilla animals in. Blacklists win,
-        // including for players and humanoid NPCs. Always respect hard safety.
-        return Rules.TargetCodeAllowed(code, defaultsToPrey, Settings);
+        // including for players and humanoid NPCs.
+        return Rules.TargetCodeAllowed(e.Code?.ToString() ?? string.Empty, defaultsToPrey, Settings);
     }
 
     public static bool IsHumanoidPrey(Entity e)
@@ -928,7 +952,7 @@ public partial class SeventhNightSystem : ModSystem
 
     public bool TryStartScheduledHordeBeforeMigration(bool atMigrationRoll)
     {
-        if (Server == null || SpawnsPaused || Horde) return false;
+        if (Server == null || SpawnsPaused || Horde || GraceDaysLeft > 0) return false;
         int frequency = Math.Max(1, Settings.HordeEveryDays);
         double days = OutbreakDays;
         long night = (long)Math.Floor(days) + 1;
@@ -948,7 +972,9 @@ public partial class SeventhNightSystem : ModSystem
     {
         TickStakeTimers(dt);
         RefreshTemporalStorm();
+        RefreshDayRhythm();
         if (!populationLoaded) return;
+        survivalPlayersOnline = PreyPlayers().Count;
         using var tickTiming = Profiler.Measure("system.tick");
         SafeCall.Run(Server.Logger, "core.dormantSurvivors", () => TickStoredSurvivors(dt));
         // Corpse simulation uses registered zombies, not all loaded entities.
@@ -959,13 +985,12 @@ public partial class SeventhNightSystem : ModSystem
         // server tick order or calendar time jump cannot put migration first.
         TryStartScheduledHordeBeforeMigration(atMigrationRoll: false);
         bool horde = Horde;
+        ResumeHordeRecord(horde);
         // Announce the end exactly once. Existing spawned zombies persist.
         if (!horde && lastHorde)
         {
-            foreach (var p in Server.World.AllOnlinePlayers.OfType<IServerPlayer>())
-                p.SendMessage(0, "The horde has ended, but its dead remain.", EnumChatType.Notification);
             lastHorde = false;
-            pendingOpeningZombies.Clear();
+            EndHorde();
         }
         // The scheduled calendar event and admin command both run BeginHorde.
         // If the first wave was blocked by terrain/claims/chunk constraints,
@@ -1003,6 +1028,7 @@ public partial class SeventhNightSystem : ModSystem
             bool quiet = HasEyeBandage(player);
             if (e.WatchedAttributes.GetBool(QuietBandageKey) != quiet)
                 e.WatchedAttributes.SetBool(QuietBandageKey, quiet);
+            TickSleep(e);
             masks.TickPlayer(player, dt, Settings);
             tunics.TickPlayer(player, dt, Settings);
             if (!IsTarget(e) || !e.WatchedAttributes.HasAttribute(InfectionKey)) continue;
@@ -1068,6 +1094,7 @@ public partial class SeventhNightSystem : ModSystem
         var occupied = players.GroupBy(p => WatchZone.FromBlock((int)Math.Floor(p.Entity.Pos.X),
             (int)Math.Floor(p.Entity.Pos.Z), p.Entity.Pos.Dimension)).ToArray();
         spawnRetry.Retain(occupied.Select(g => g.Key));
+        RecountActiveByZone(occupied.Length);
         long spawnNow = Server.World.ElapsedMilliseconds;
         var director = WorldDirector;
         bool canAddAmbientNow = scheduleOpen && (!Settings.AmbientSpawnRequiresNight ||
@@ -1076,15 +1103,13 @@ public partial class SeventhNightSystem : ModSystem
         {
             double chance = 1 - Math.Pow(1 - Settings.AmbientSpawnChancePerSecond,
                 Math.Clamp(dt, 0, 1.5));
-            var groups = players.GroupBy(p => WatchZone.FromBlock(
-                (int)Math.Floor(p.Entity.Pos.X), (int)Math.Floor(p.Entity.Pos.Z),
-                p.Entity.Pos.Dimension)).OrderBy(_ => Server.World.Rand.Next());
-            foreach (var group in groups)
+            foreach (var group in occupied.OrderBy(_ => Server.World.Rand.Next()))
             {
                 if (ActiveZombieCapReached) break;
                 // Dormant-first (default): a zone with stored zombies still to wake
                 // creates no new ambient zombies until they are back.
-                if (!director.CanAddAmbientPopulationSpawn(group.Key) || director.AmbientWaitsForDormant(group.Key) ||
+                if (!ZoneMayAddActive(group.Key) || !director.CanAddAmbientPopulationSpawn(group.Key, group.First().PlayerUID) ||
+                    director.AmbientWaitsForDormant(group.Key) ||
                     !spawnRetry.Ready(group.Key, spawnNow)) continue;
                 if (Server.World.Rand.NextDouble() >= chance) continue;
                 // Sample a player's neighborhood inside this SAME zone.
@@ -1095,6 +1120,7 @@ public partial class SeventhNightSystem : ModSystem
                 bool spawned = TrySpawnNear(player.Entity, Settings.SpawnMinDistance,
                     Settings.SpawnMaxDistance, false, diagnostics, ambientOnly: true);
                 spawnRetry.Record(group.Key, spawnNow, spawned);
+                if (spawned) NoteActiveAdded(group.Key, 1);
                 if (!spawned && Settings.SpawnDebugLogging &&
                     Server.World.ElapsedMilliseconds - lastSpawnDebugLogMs >= 60000)
                 {
@@ -1113,12 +1139,10 @@ public partial class SeventhNightSystem : ModSystem
         if (dormantWakeTimer < Settings.DormantWakeIntervalSeconds) return;
         dormantWakeTimer = 0;
         int globalBudget = Settings.DormantMaxTotalWakesPerPass;
-        foreach (var group in players.GroupBy(p => WatchZone.FromBlock(
-            (int)Math.Floor(p.Entity.Pos.X), (int)Math.Floor(p.Entity.Pos.Z),
-            p.Entity.Pos.Dimension)).OrderBy(_ => Server.World.Rand.Next()))
+        foreach (var group in occupied.OrderBy(_ => Server.World.Rand.Next()))
         {
             if (globalBudget <= 0 || ActiveZombieCapReached) break;
-            if (!Population.HasDormantInZone(group.Key) || !director.CanReactivateDormant(group.Key) ||
+            if (!Population.HasDormantInZone(group.Key) || !director.CanReactivateDormant(group.Key) || !ZoneMayAddActive(group.Key) ||
                 !spawnRetry.Ready(group.Key, spawnNow)) continue;
             int zoneBatch = director is LastWatchZones pinned
                 ? ZonePins.ScaledWakeBatch(Settings.DormantWakeBatchSize, Settings.DormantMaxTotalWakesPerPass, pinned.PinEffect(group.Key))
@@ -1127,7 +1151,7 @@ public partial class SeventhNightSystem : ModSystem
             foreach (var player in group)
             {
                 while (zoneBudget > 0 && globalBudget > 0 && !ActiveZombieCapReached &&
-                    Population.HasDormantInZone(group.Key) && director.CanReactivateDormant(group.Key))
+                    Population.HasDormantInZone(group.Key) && director.CanReactivateDormant(group.Key) && ZoneMayAddActive(group.Key))
                 {
                     // Spend work budget before searching, including failed placement.
                     zoneBudget--;
@@ -1135,6 +1159,7 @@ public partial class SeventhNightSystem : ModSystem
                     bool woke = TrySpawnNear(player.Entity, Settings.SpawnMinDistance,
                         Settings.SpawnMaxDistance, false, null, dormantOnly: true);
                     spawnRetry.Record(group.Key, spawnNow, woke);
+                    if (woke) NoteActiveAdded(group.Key, 1);
                     if (!woke) break;
                 }
                 if (zoneBudget == 0 || globalBudget == 0 || ActiveZombieCapReached ||
@@ -1389,6 +1414,7 @@ public partial class SeventhNightSystem : ModSystem
         nextInitialHordeRetryMs = now + (long)(Settings.HordeInitialRetrySeconds * 1000);
         pendingOpeningZombies.Clear();
         lastHorde = true;
+        ResetHordeRecord(natural);
 
         // The manual and scheduled events should give the SAME announcement.
         string announcement = $"A raven cries overhead. A {Settings.HordeDurationSeconds / 60.0:0.#}-minute horde is approaching!";
@@ -1437,62 +1463,39 @@ public partial class SeventhNightSystem : ModSystem
         }
     }
 
-    // Horde additions are bounded by the requested wave size; they never
-    // consume the ambient per-player per-zone allowance.
-    // Hordes create FRESH zombies using the same 24-64-block radial search,
-    // lighting checks and player spacing as ambient spawning. They
-    // create new zombies but NEVER consume ambient quotas.
-    int SpawnHordeNearPlayer(EntityPlayer player, int wanted, bool widerFallback)
-    {
-        int spawned = 0;
-        for (int i = 0; i < wanted && !ActiveZombieCapReached; i++)
-        {
-            // 'widerFallback' intentionally does not bypass ambient placement
-            // constraints: the horde just retries the same safe spawn search.
-            if (!TrySpawnNear(player, Settings.SpawnMinDistance,
-                Settings.SpawnMaxDistance, isHordeSpawn: true)) continue;
-            spawned++;
-        }
-        return spawned;
-    }
-
+    // Queues one wave for everyone on the surface, then places the first part of
+    // it at once. A small server gets its whole wave immediately, as before; the
+    // rest of a big one follows a few zombies per slice (HordeSliceTick).
+    // Returns the zombies placed right away.
     int SpawnHordeWave(bool initialWave = false)
     {
-        int total = 0;
+        // A wave still being placed when the next one is due is dropped, not stacked.
+        hordeQueue.Clear();
+        NoteHordeDefenders();
+        int asked = 0, players = 0;
         foreach (var p in Server.World.AllOnlinePlayers.OrderBy(_ => Server.World.Rand.Next()))
         {
             if (p.Entity == null || !IsTarget(p.Entity) || p.Entity.Pos.Dimension != 0) continue;
             int minWave = initialWave ? Settings.HordeInitialMinZombiesPerPlayer : Settings.HordeWaveMinZombiesPerPlayer;
-            int wanted = Server.World.Rand.Next(minWave, Settings.HordeWaveMaxZombiesPerPlayer + 1);
-            int added = SpawnHordeNearPlayer(p.Entity, wanted, widerFallback: initialWave);
-            total += added;
-            if (initialWave && added < Settings.HordeInitialMinZombiesPerPlayer)
-            {
-                pendingOpeningZombies[p.PlayerUID] = Settings.HordeInitialMinZombiesPerPlayer - added;
-                Server.Logger.Warning($"Seventh Night Zombies: opening horde wave spawned {added}/{Settings.HordeInitialMinZombiesPerPlayer} minimum zombies for {p.PlayerName}; queued automatic retries.");
-            }
+            int wanted = Server.World.Rand.Next(minWave, Settings.HordeWaveMaxZombiesPerPlayer + 1) +
+                HordeNightRules.ExtraPerWave(HordesHeld(p.Entity), Settings);
+            hordeQueue.Add(p.PlayerUID, wanted, initialWave ? Settings.HordeInitialMinZombiesPerPlayer : 0);
+            asked += wanted;
+            players++;
         }
-        Server.Logger.Notification($"Seventh Night Zombies: horde added {total} new active zombies (ambient quota unchanged; block-light bypass: {Settings.HordeSpawnIgnoreLightLevel}; claims bypass: {Settings.HordeSpawnsInClaims}).");
-        return total;
+        int placed = RunHordeSlice(HordeFirstSlice);
+        Server.Logger.Notification($"Seventh Night Zombies: horde wave of {asked} for {players} player(s): {placed} placed at once, {hordeQueue.Count} player(s) still in line (block-light bypass: {Settings.HordeSpawnIgnoreLightLevel}; claims bypass: {Settings.HordeSpawnsInClaims}).");
+        return placed;
     }
+    public const int HordeFirstSlice = 40;
 
+    // Players the opening wave fell short for get back in line; they are placed
+    // by the same slices as a wave.
     void RetryOpeningHordeWave()
     {
-        foreach (var entry in pendingOpeningZombies.ToArray())
-        {
-            var player = Server.World.PlayerByUid(entry.Key) as IServerPlayer;
-            if (player?.Entity == null || !IsTarget(player.Entity) || player.Entity.Pos.Dimension != 0)
-            {
-                pendingOpeningZombies.Remove(entry.Key);
-                continue;
-            }
-            int added = SpawnHordeNearPlayer(player.Entity, entry.Value, widerFallback: true);
-            int remaining = entry.Value - added;
-            if (remaining <= 0) pendingOpeningZombies.Remove(entry.Key);
-            else pendingOpeningZombies[entry.Key] = remaining;
-            if (added > 0)
-                Server.Logger.Notification($"Seventh Night Zombies: recovered {added} missing opening-wave zombie(s) for {player.PlayerName}; remaining {Math.Max(0, remaining)}.");
-        }
+        foreach (var entry in pendingOpeningZombies) hordeQueue.Add(entry.Key, entry.Value, entry.Value);
+        pendingOpeningZombies.Clear();
+        RunHordeSlice(Settings.HordePlacementsPerSlice);
     }
     void OnDeath(IServerPlayer p, DamageSource source)
     {
@@ -1501,6 +1504,7 @@ public partial class SeventhNightSystem : ModSystem
         if (!turnedThisDeath.Contains(p.PlayerUID))
             SafeCall.Run(Server.Logger, "core.turnedFallback", () => TryTurn(p.Entity, source, fallback: true));
         ClearHits(p.PlayerUID);
+        NoteHordeDeath(p.PlayerUID);
         bool infected = p.Entity.WatchedAttributes.HasAttribute(InfectionKey);
         bool eaten = source?.SourceEntity is Zombie;
         bool turned = infected && !eaten && source?.Type == EnumDamageType.Poison;
@@ -1653,6 +1657,7 @@ public partial class SeventhNightSystem : ModSystem
         Server.Event.OnEntityLoaded -= TrackZombie;
         Server.Event.OnEntitySpawn -= OnNewZombie;
         Server.Event.UnregisterGameTickListener(tickId);
+        Server.Event.UnregisterGameTickListener(hordeSliceId);
         Server.Event.PlayerDeath -= OnDeath;
         turnedThisDeath.Clear();
         Server.Event.PlayerDisconnect -= OnDisconnect;
