@@ -59,7 +59,7 @@ public static class SightLine
 {
     // Walks every block cell the segment passes, in order (start and end cells
     // included). `visit` returns true to stop; the result says whether it did.
-    public static bool Walk(double x0, double y0, double z0, double x1, double y1, double z1, Func<int, int, int, bool> visit)
+    public static bool Walk(double x0, double y0, double z0, double x1, double y1, double z1, System.Func<int, int, int, bool> visit)
     {
         int x = (int)Math.Floor(x0), y = (int)Math.Floor(y0), z = (int)Math.Floor(z0);
         int ex = (int)Math.Floor(x1), ey = (int)Math.Floor(y1), ez = (int)Math.Floor(z1);

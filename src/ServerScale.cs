@@ -68,7 +68,7 @@ public sealed class HordeWaveQueue
     // Tries at most `budget` placements. `place` returns true (placed), false (no
     // room there) or null (the player is gone, or nothing may spawn at all).
     // `done` hears about each player whose turn is over.
-    public int Run(int budget, Func<string, bool?> place, Action<Entry> done)
+    public int Run(int budget, System.Func<string, bool?> place, Action<Entry> done)
     {
         int placed = 0;
         while (budget-- > 0 && waiting.TryDequeue(out var entry))
