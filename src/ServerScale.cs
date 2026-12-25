@@ -26,9 +26,9 @@ public static class ServerScaleRules
         baseCap <= 0 ? 0 : baseCap + (long)Math.Max(0, knownPlayers - StoreBaselinePlayers) * Math.Max(0, perExtraPlayer);
 
     // Fair shares: once more than 60% of the active room is used, a zone may only
-    // add zombies while it holds less than an equal share (never below 3).
+    // add zombies while it holds less than an equal share (never below 1).
     public const double ShareFrom = .6;
-    public const int MinimumShare = 3;
+    public const int MinimumShare = 1;
     public static int ZoneShare(int cap, int occupiedZones) =>
         cap <= 0 ? int.MaxValue : Math.Max(MinimumShare, cap / Math.Max(1, occupiedZones));
     public static bool ZoneMayAdd(int activeInZone, int activeTotal, int cap, int occupiedZones) =>

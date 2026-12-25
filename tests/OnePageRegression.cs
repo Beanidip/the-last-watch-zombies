@@ -117,7 +117,7 @@ public static class OnePageRegression
         check(ServerScaleRules.StoreCap(250, 25, 1) == 250 && ServerScaleRules.StoreCap(250, 25, 10) == 250 &&
               ServerScaleRules.StoreCap(250, 25, 300) == 7500 && ServerScaleRules.StoreCap(0, 25, 300) == 0, "storage follows known players");
         check(ServerScaleRules.ZoneMayAdd(100, 149, 250, 100), "under 60% of the cap everyone may add");
-        check(!ServerScaleRules.ZoneMayAdd(3, 150, 250, 100) && ServerScaleRules.ZoneMayAdd(2, 150, 250, 100), "above it, 100 zones get 3 each");
+        check(!ServerScaleRules.ZoneMayAdd(2, 150, 250, 100) && ServerScaleRules.ZoneMayAdd(1, 150, 250, 100), "above it, 100 zones get 2 each");
         check(ServerScaleRules.ZoneMayAdd(100, 200, 250, 1) && !ServerScaleRules.ZoneMayAdd(125, 200, 250, 2) &&
               ServerScaleRules.ZoneMayAdd(999, 999, 0, 5), "one zone may use it all, two get half each, no cap means no shares");
         // 100 zones that each want 20 zombies: before, the first 13 zones took all 250.
@@ -129,7 +129,7 @@ public static class OnePageRegression
                 for (int n = 0; n < 3 && total < cap && held[zone] < 20 && ServerScaleRules.ZoneMayAdd(held[zone], total, cap, 100); n++)
                 { held[zone]++; total++; added = true; }
         }
-        check(held.All(h => h >= 1) && held.Max() <= 6, $"100 busy zones all get zombies (fewest {held.Min()}, most {held.Max()})");
+        check(held.All(h => h >= 2) && held.Max() <= 6, $"100 busy zones all get zombies (fewest {held.Min()}, most {held.Max()})");
         check(ServerScaleRules.ScanInterval(.85, 100, 160) == .85 && Math.Abs(ServerScaleRules.ScanInterval(.85, 400, 160) - 2.75) < 1e-9 &&
               ServerScaleRules.ScanInterval(.85, 400, 0) == .85, "looks for prey stretch evenly once the budget is full");
     }
