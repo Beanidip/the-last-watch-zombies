@@ -6,6 +6,10 @@ code, never observed in a running game by this audit; **Partial / inert** =
 code or setting exists but has no effect. "Brief" refers to the onboarding
 mission description; deviations from it are called out.
 
+> **2.10.0** adds held ground, growing hordes, cover and sprint detection, day
+> settling, sleep danger, world monster settings, handbook pages and server-size
+> scaling. Rules and numbers: `CHANGELOG.md` and the sheets in `docs/design-sheets`.
+
 ## Zombie types
 
 | Type | Entity code | HP | Speed × | Special | Status |

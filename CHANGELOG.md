@@ -4,6 +4,63 @@ All notable changes to The Last Watch Zombies. Gameplay versions follow
 `modinfo.json`. Repository-only changes (docs, tooling, CI) are listed under
 the version they were made against and do not change the packaged gameplay.
 
+## [2.10.0] — unreleased (branch `feature/2.10-one-page-design`)
+Drawn first, then built: the five one-page design sheets in `docs/design-sheets`
+show how the mod plays inside Vintage Story and how a server runs it. The first
+drafts exposed 13 gaps; this version closes them.
+### Added
+- **Held ground** (save v12): a zone where a Survival player stands at sunset,
+  nobody died and no dead are left raises one new zombie fewer per night, 5 down
+  to 1 (`HeldGroundEnabled`, `HeldGroundMinimum`). A death takes two nights back,
+  an empty zone one. Players there and the watch tower bell are told.
+- **Hordes grow with the player.** Every two scheduled hordes held add one zombie
+  per wave around that player, 4 at most (`HordeGrowthEvery`,
+  `HordeGrowthMaxPerWave`). Dying in one takes a night back. When a horde ends
+  every defender reads how it went; `/zombiehorde` shows the count.
+- **Handbook guide pages:** staying alive, bitten, holding a base, where the dead go.
+- **World settings count** (`RespectWorldMonsterSettings`): nothing rises before the
+  world's monster grace timer ends, and zombies leave players alone where
+  creatures are never hostile.
+- **No sleeping** during a horde or while a zombie within 24 blocks hunts you
+  (`SleepDangerBlocks`).
+- `HordeSiegesClaims` (off): hordes may break into land claims.
+### Changed
+- **Noticing players:** sprinting carries further (x1.25), solid walls and ground
+  muffle (x0.65, not in hordes). A chasing zombie no longer forgets a sneaking
+  player it can see; break its sight and sneak to lose it.
+- **By day the dead go to ground:** idle zombies return to storage after 45 s and
+  only a player within 24 blocks keeps them up (`DeadSettleByDay`,
+  `DayIdleDespawnSeconds`, `DayKeepActiveRadiusBlocks`).
+- **Stored survivor zombies wake at any hour** when someone comes within 40 blocks
+  (`SurvivorZombieAnyHourWakeBlocks`), and for their owner even when the active
+  cap is full.
+- **The cure can be earned alone:** one Rot Concentrate and one mushroom now make
+  three Mycobiotic. Six doses cost 48 Rot (16 zombies), not 144 (48 zombies).
+- A temporal storm no longer adds range on top of a horde's 80 blocks.
+### Busy servers
+- Occupied zones share the active cap once 60% of it is used, so the first zones
+  no longer keep every slot.
+- Horde waves are placed a few zombies per tick, players taking turns.
+- Storage grows with everyone who has ever joined (`StoredZombiesPerExtraPlayer`,
+  25 beyond 10 players). A full store is logged once a day. The active cap can
+  follow players too (`ActiveZombiesPerExtraPlayer`, 0 = off by default).
+- Zombies refused a look by the shared budget retry at a random moment, and looks
+  stretch evenly, so none stand blind. Player lookups no longer search the world.
+- Explored zones are saved packed: 160,000 zones take tens of KB, not megabytes,
+  and are rebuilt only when a new zone was explored.
+### Fixed
+- Open doors and ladders no longer make a player impossible to bite; long lines
+  no longer step over thin walls.
+- A pit bonfire no longer goes out when a fuel pile's chunk is unloaded.
+- `knockbackResistance` moved to where the engine reads it, so Alphas and hordes
+  are harder to push.
+- Zombies stop following an Alpha that has despawned.
+### Saves and checks
+- `LastWatchSave` v12 reads v1 to v11. **2.9.x refuses a v12 save: back up first.**
+- Built and tested against 1.22.7 references compiled from the public
+  anegostudios source: 2,978 assertions pass; one that reads a vanilla wolf
+  model needs the game's files and was not run. Not run in a game client.
+
 ## [2.9.1] — unreleased (branch `claude/project-thread-u86g11`)
 ### Added
 - **Alpha zombies join the special-zombie pool**: `AlphaSpawnChance` (default

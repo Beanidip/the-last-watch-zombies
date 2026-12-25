@@ -966,7 +966,7 @@ sunset; bait = events; active cap is O(1).
 | Key | Format |
 |---|---|
 | `seventhnightzombies-dormant-population-v1` | UTF-8 JSON `{"Version":2,"Chunks":[{"Dimension":0,"X":cx,"Y":cy,"Z":cz,"Normal":n,"Alpha":n}]}` (older snapshots may also carry `"AwaitDeparture":false`, ignored). Load accepts Version 1–2; rejects null, negative or duplicate chunks (throws → server shuts down, no save). |
-| `seventhnightzombies-lastwatch-zones-v1` | UTF-8 JSON `LastWatchSave` (6.2), written with `DefaultValueHandling.IgnoreAndPopulate`; **Version 11** written, 1–11 accepted (v<4 bonfire migration, v<5 roll-schedule migration, v9 adds `NoiseScore`, v10 `Pins`, v11 `SettlementIdleDays`). Unknown versions fail closed. |
+| `seventhnightzombies-lastwatch-zones-v1` | UTF-8 JSON `LastWatchSave` (6.2), written with `DefaultValueHandling.IgnoreAndPopulate`; **Version 12** written, 1–12 accepted (v<4 bonfire migration, v<5 roll-schedule migration, v9 adds `NoiseScore`, v10 `Pins`, v11 `SettlementIdleDays`). Unknown versions fail closed. |
 | `thelastwatch-stake-timers` | JSON list `[{"X","Y","Z","Dimension","Code","Remaining"}]` (Remaining clamped 0–30) |
 | `seventhnight-day-origin` | 8 bytes, little-endian double |
 | `seventhnight-last-natural-horde-night` | 8 bytes, long |
@@ -985,7 +985,7 @@ sunset; bait = events; active cap is O(1).
       "Strongholds":[ { "X": 0, "Y": 0, "Z": 0, "Dimension": 0, "StrongholdStrength": 300 } ],
       "Bonfires":   [ { "X": 0, "Y": 0, "Z": 0, "Dimension": 0, "BonfireBurnUntilHours": 0.0, "BonfireFuelStacks": 0 } ],
       "BonfireDailyRecords": [ { "Day": 41, "PeakFuelStacks": 9 } ] } ],
-  "ExploredZones": [ { "Dimension": 0, "X": 1, "Z": -2 } ] }
+  "ExploredPacked": "<base64: 32×32-zone regions, 140 bytes each>" }
 ```
 Empty collections, a zero `NoiseScore` and zero `SettlementIdleDays` are omitted. Zones are pruned unless they hold something
 worth saving. Strongholds saved without strength load as copper (50).
@@ -1312,7 +1312,7 @@ clamps (expressions refer to other keys).
 | `SpawnDebugLogging` | advanced | `true` | on/off | Log (≤1/min) why an ambient attempt failed. |
 | `RespectWorldMonsterSettings` | main | `true` | on/off | Follow the world's own settings: no dead before the world's monster grace timer ends (hordes included), and zombies leave players alone in worlds where creatures are never hostile. Admin commands still work. |
 | `SleepDangerBlocks` | main | `24` | 0 – 64 | A player cannot stay in bed during a horde, or while a zombie within this many blocks is hunting them. 0 = off. Range 0–64. |
-| `ActiveZombiesPerExtraPlayer` | main | `1` | 0 – 20 | Room added to MaxActiveZombies for each Survival player online beyond 50, up to ActiveZombieCeiling. 0 = fixed cap. |
+| `ActiveZombiesPerExtraPlayer` | main | `0` | 0 – 20 | Room added to MaxActiveZombies for each Survival player online beyond 50, up to ActiveZombieCeiling. Walking zombies cost server time, so watch /zombieperf when raising it. 0 = fixed cap (default). |
 | `ActiveZombieCeiling` | main | `400` | 0 – 5000 | Highest active cap that extra players can bring (never lowers MaxActiveZombies). |
 
 #### Active lifetime and dormancy
@@ -1812,7 +1812,7 @@ Ground-storage patch:
     "Beani"
   ],
   "description": "Unified zombie survival with zone spawning, dormant populations, migration, settlements, infection, and seventh-night hordes.",
-  "version": "2.9.1",
+  "version": "2.10.0",
   "side": "Universal",
   "requiredOnClient": true,
   "requiredOnServer": true,

@@ -63,6 +63,8 @@ harness.
 
 | Date | Commit | Build | Tests | Notes |
 |---|---|---|---|---|
+| 2026-12-25 | `feature/2.10-one-page-design` (2.10.0) | ✅ 0 warnings / 0 errors, references compiled from the public 1.22.7 source | ✅ 2978; 1 not run (vanilla wolf shape needs the game's assets) | Local. Asset, model and config checks ✅. Not run on a server or in a game client |
+| 2026-12-25 | `6ce0aae` (2.10 before the last edits) | ✅ 0 warnings / 0 errors | ✅ 2977/2977 | GitHub Actions run 51757702374, real 1.22.7 server assemblies |
 | 2026-12-21 | `claude/project-thread-u86g11` (2.9.0, survivor line + fires/hunting + 2.8 migration) | ✅ 0 warnings / 0 errors | ✅ 2841/2841 | Local + dedicated-server smoke test (see AGENT_HANDOFF dev log). Not run in a game client |
 | 2026-12-20 | `claude/project-thread-u86g11` (2.7.0, survivor zombies on 2.6.1) | ✅ 0 warnings / 0 errors (.NET 10.0.116, Linux, VS 1.22.7) | ✅ 2776/2776 | Local. Static asset check ✅, config artifacts up to date. Owner saw the 2.0.9-based survivor build work in single player; this build and dormancy/restart behaviour **not run** in game or on a dedicated server |
 | 2026-11-24 | `b1f4675` (v2.0.9 baseline) | ✅ 0 warnings / 0 errors (.NET 10.0.115, Linux, VS 1.22.7 server assemblies) | ✅ 1825/1825 | Local, this audit |

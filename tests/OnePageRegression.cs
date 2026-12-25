@@ -178,6 +178,9 @@ public static class OnePageRegression
         check(HeldGroundRules.Message(2, 2, 3) == null && HeldGroundRules.Message(0, 1, 4).Contains("at most 4 will rise") &&
               HeldGroundRules.Message(1, 0, 5).Contains("taken this ground back"), "messages only on change");
 
+        check(HeldGroundRules.Stragglers(0) == null && HeldGroundRules.Stragglers(1).Contains("1 of the dead is") && HeldGroundRules.Stragglers(3).Contains("3 of the dead are") &&
+              HeldGroundRules.Stragglers(4) == null, "the last few stragglers are pointed out, a crowd is not");
+
         // Through the real director: quota, bell and save.
         var world = new StabilityRegression.World();
         var director = StabilityRegression.Director(world, out var zones);
@@ -370,6 +373,8 @@ public static partial class VariantRegression
 
         // --- caps follow the server
         f.Core.SetPlayerCountsForTests(150, 300);
+        check(f.Core.ActiveCap == 250, "the active cap stays put until an admin lets it grow");
+        f.Core.Settings.ActiveZombiesPerExtraPlayer = 1;
         check(f.Core.ActiveCap == 350 && f.Core.StoreCap == 7500, "150 online and 300 known players: 350 active, 7500 stored");
         f.Core.SetPlayerCountsForTests(1, 1);
         check(f.Core.ActiveCap == 250 && f.Core.StoreCap == 250, "a small server keeps 250 and 250");

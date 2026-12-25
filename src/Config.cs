@@ -330,10 +330,11 @@ public class Config
     public int ZombiePopDailyAddLimit = 5;
     public int DormantPopulationCap = 250;
     // 2.10: caps that follow the server. Storage grows with everyone who has ever
-    // joined (beyond 10); the active cap grows with Survival players online
-    // (beyond 50), up to the ceiling. 0 = fixed caps, as before.
+    // joined (beyond 10). The active cap can grow with Survival players online
+    // (beyond 50), up to the ceiling; that costs server time, so it is off until
+    // an admin turns it on. 0 = fixed cap.
     public int StoredZombiesPerExtraPlayer = 25;
-    public int ActiveZombiesPerExtraPlayer = 1;
+    public int ActiveZombiesPerExtraPlayer = 0;
     public int ActiveZombieCeiling = 400;
     // Maximum SUCCESSFUL ordinary new ambient zombies credited to each Survival
     // player per in-game night. The limit survives reconnects and world saves.

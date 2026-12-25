@@ -7,7 +7,8 @@ doesn't, along with what `/lastwatch` or `/zombieinfection` said and any
 `seventhnightzombies` lines in the server log.
 
 The older features (spawning, hordes, migration, sieges, traps and so on) are in
-**Playtest 2** (`docs/PLAYTEST_2_CORE_FEATURES.md`).
+**Playtest 2** (`docs/PLAYTEST_2_CORE_FEATURES.md`). For 2.10.0 start with **Playtest 3**
+(`docs/PLAYTEST_3_FAIR_PLAY.md`).
 
 ---
 

@@ -40,14 +40,16 @@ def runs(s, bold):
 def wrap(s, size, w, bold=False):
     lines = []
     for para in s.split("\n"):
-        words = []
+        words, open_end = [], False                          # did the last run end in the middle of a word?
         for text, b in runs(para, bold):
             for i, word in enumerate(text.split(" ")):
-                if i == 0 and words and text[0] != " ":
+                if not word:
+                    continue
+                if i == 0 and open_end:
                     words[-1].append((word, b))          # glued to the previous run
-                elif word or i == 0:
-                    if word:
-                        words.append([(word, b)])
+                else:
+                    words.append([(word, b)])
+            open_end = text[-1] != " "
         line, lw = [], 0.0
         for word in words:
             ww = sum(width(t, size, b) for t, b in word)

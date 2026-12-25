@@ -1,3 +1,25 @@
+# 2.10.0 — fair play, held ground, busy servers (unreleased)
+**Back up your world first.** Worlds from every older version load, but a world
+saved by 2.10 will not open in 2.9 or older.
+- **Hiding works.** Walls muffle you and sprinting gives you away. To lose a zombie,
+  break its line of sight and sneak.
+- **Days are calmer.** Idle zombies go to ground soon after sunrise unless you are
+  close. You can't sleep while one is hunting you or during a horde.
+- **Hold your ground.** Clear your area before 18:00 and stay alive, and fewer
+  zombies rise there each night: 5, 4, 3, 2, 1. Leave or die there and it slips.
+- **Hordes grow with you.** Night 7 is the smallest. Every two hordes you hold add a
+  zombie per wave, and at the end you see how you did.
+- **The cure is reachable alone.** One pot of Mycobiotic now makes three doses.
+- **Your body wakes by day too.** Come within 40 blocks of where it fell.
+- **World settings count.** The monster grace timer and "creatures never hostile"
+  now apply to zombies.
+- **Four new handbook pages** explain all of this in game.
+- **Big servers:** areas share the zombie limit fairly, horde waves arrive over a few
+  seconds, storage grows with your players, and saves stay small.
+- Admins: new `/zombieconfig` names are in QUICKSTART.md, among them `heldground`,
+  `hordegrowth`, `daysettle`, `sleepdanger`, `worldmonstersettings`,
+  `hordeclaims`, `storedperplayer`, `activeperplayer`.
+
 # 2.9.0 — survivor zombies plus the migration updates (unreleased)
 - **When you die, your body rises as a survivor zombie** that looks like you,
   wears your clothes and armour and carries your hotbar and backpacks. Kill it

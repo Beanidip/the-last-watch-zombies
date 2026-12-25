@@ -108,7 +108,7 @@ The mod writes two JSON files under `VintagestoryData/ModConfig/`. Defaults belo
 | `zombiepopdailyaddlimit` | `5` |
 | `DormantPopulationCap` | `250` |
 | `StoredZombiesPerExtraPlayer` | `25` |
-| `ActiveZombiesPerExtraPlayer` | `1` |
+| `ActiveZombiesPerExtraPlayer` | `0` |
 | `ActiveZombieCeiling` | `400` |
 | `AlphaDetectionRangeBonus` | `32.0` |
 | `DormantReactivationPerZonePerDay` | `0` |

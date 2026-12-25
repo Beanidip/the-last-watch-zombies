@@ -33,9 +33,9 @@ perf risk), Low (cosmetic, diagnostics, docs).
 | 9 | Shipped `DEFAULT-*.json` and README out of date with source | Docs | Confirmed (tool) | Low | #10 | Fixed 2.0.10 |
 | 10 | Per-ground-storage 2 s tick listener for bait detection | Performance | Confirmed (code) | Medium (large servers) | #5 | Fixed 2.0.10 |
 | 11 | Sunset industry scan (~304k block reads per zone) on main thread | Performance | Confirmed (code) | Medium (many players) | #9 | Fixed 2.0.10 |
-| 12 | Unbounded explored-zone ledger and `/zombieween` pool growth | Performance/persistence | Confirmed (code) | Medium (large worlds) | #8, #9 | Open |
+| 12 | Unbounded explored-zone ledger and `/zombieween` pool growth | Performance/persistence | Confirmed (code) | Medium (large worlds) | #8, #9 | Explored ledger packed 2.10; `/zombieween` pool growth open |
 | 13 | Opening horde wave at 17:55 may be blocked by daylight | Horde | Plausible | Low–Medium | #4, #9 | Fixed 2.1 |
-| 14 | Prey detection ignores walls; the sneak roll repeats every scan, so pursuit of a sneaking player flickers | AI | Design question | Low | roadmap M4 | Open |
+| 14 | Prey detection ignores walls; the sneak roll repeats every scan, so pursuit of a sneaking player flickers | AI | Design question | Low | roadmap M4 | Fixed 2.10 |
 | 15 | Client funeral-mask durability uses client's local config | Equipment | Confirmed (code) | Low | #10 | Open |
 | 16 | Static Harmony instance shared by client and server sides | Compatibility | Plausible | Low | — | Open |
 | 17 | Mod data since the last autosave lost on every clean shutdown (handlers removed before the engine's final save) | Persistence | Confirmed (engine) | High | review 2.1 | Fixed 2.2.1 |
@@ -48,7 +48,7 @@ perf risk), Low (cosmetic, diagnostics, docs).
 | 24 | `/zombieween` over the cap disabled natural dormancy | Population | Confirmed (code) | Medium | review 2.9 | Fixed 2.2.1 |
 | 25 | 2.2 instability/rift leak nearly inert on vanilla surface stability | Variants | Confirmed (engine) | High | review 2.3 | Fixed 2.2.1 (recalibrated) |
 | 26 | Volume settings bound to pitch; `smallhurt` not muted; deaths named "a wild animal" | Content | Confirmed (engine) | Medium | review 3.1, 3.3, 3.4 | Fixed 2.2.1 |
-| 27 | Remaining review findings (sneak flicker, LOS through open doors, knockback key, hard-coded item IDs, bonfire unload, worldgen stakes, pathfinding bursts, …) | Various | See review | Medium–Low | `docs/REVIEW_2026-12.md` §3–5 | Open |
+| 27 | Remaining review findings (sneak flicker, LOS through open doors, knockback key, hard-coded item IDs, bonfire unload, worldgen stakes, pathfinding bursts, …) | Various | See review | Medium–Low | `docs/REVIEW_2026-12.md` §3–5 | Partly fixed 2.10 (sneak flicker, open doors, knockback key, bonfire unload); rest open |
 
 ---
 

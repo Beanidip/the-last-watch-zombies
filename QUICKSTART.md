@@ -27,7 +27,7 @@
 | `DormantPopulationCap` | `dormantpopulationcap` | 250 | Most stored (dormant) zombies kept for later |
 | `DormantWakeBeforeAmbient` | `dormantfirst` | on | A zone wakes its stored zombies before spawning new ones |
 | `StoredZombiesPerExtraPlayer` | `storedperplayer` | 25 | Extra storage for each player beyond 10 who has ever joined |
-| `ActiveZombiesPerExtraPlayer` | `activeperplayer` | 1 | Extra active zombies for each Survival player online beyond 50 |
+| `ActiveZombiesPerExtraPlayer` | `activeperplayer` | 0 | Extra active zombies for each Survival player online beyond 50 (0 = fixed cap) |
 | `RespectWorldMonsterSettings` | `worldmonstersettings` | on | Follow the world's monster grace timer and creature hostility |
 | `DeadSettleByDay` | `daysettle` | on | Idle zombies go back to ground quickly by day |
 | `HeldGroundEnabled` | `heldground` | on | Zones kept clear of the dead get fewer new zombies each night |

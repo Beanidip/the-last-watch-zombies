@@ -27,7 +27,7 @@ worth saving are kept — `HasZoneStateWorthSaving`):
 | `Bells`, `Strongholds`, `Bonfires` | building records (position, stronghold tier, bonfire burn snapshot) | on player break |
 | `BonfireDailyRecords` | peak bonfire fuel booked for a migration day | pruned at roll |
 
-The **explored-zone ledger** (`LastWatchSave.ExploredZones`) records every zone
+The **explored-zone ledger** (`LastWatchSave.ExploredPacked` since v12, `ExploredZones` before) records every zone
 whose chunk column was loaded or generated (`ChunkColumnLoaded`, dimension 0
 only, may arrive off-thread → guarded by `exploredLock`). It exists for
 `/zombieween` and is never pruned.

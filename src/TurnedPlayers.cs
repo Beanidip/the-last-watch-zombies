@@ -198,11 +198,12 @@ public partial class SeventhNightSystem
         string name = player.Player?.PlayerName ?? uid;
         var mode = player.Player?.WorldData?.CurrentGameMode;
         bool infectedDeath = infected || infectionBlow;
-        if (mode != EnumGameMode.Survival || !SurvivorRules.ShouldRise(Settings, infectedDeath, SpawnsPaused))
+        if (mode != EnumGameMode.Survival || !SurvivorRules.ShouldRise(Settings, infectedDeath, SpawnsPaused || GraceDaysLeft > 0))
         {
             if (infectedDeath)
                 Server.Logger.Notification("The Last Watch Zombies: {0} died infected but did not turn ({1}).", name,
                     SpawnsPaused ? "zombie spawning is paused"
+                    : GraceDaysLeft > 0 ? "the world's monster grace timer is running"
                     : mode != EnumGameMode.Survival ? "game mode " + (mode?.ToString() ?? "unknown")
                     : "SurvivorZombieOnInfectedDeath is off");
             return false;

@@ -46,3 +46,6 @@ Thumbs.db
 .env.*
 *.pfx
 *.snk
+
+# Python
+__pycache__/

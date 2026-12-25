@@ -74,7 +74,7 @@ bash scripts/refresh-config-files.sh vs-server
 | `SpawnDebugLogging` | advanced | `true` | A | Log (≤1/min) why an ambient attempt failed. |
 | `RespectWorldMonsterSettings` | main | `true` | A | Follow the world's own settings: no dead before the world's monster grace timer ends (hordes included), and zombies leave players alone in worlds where creatures are never hostile. Admin commands still work. |
 | `SleepDangerBlocks` | main | `24` | A | A player cannot stay in bed during a horde, or while a zombie within this many blocks is hunting them. 0 = off. Range 0–64. |
-| `ActiveZombiesPerExtraPlayer` | main | `1` | A | Room added to MaxActiveZombies for each Survival player online beyond 50, up to ActiveZombieCeiling. 0 = fixed cap. |
+| `ActiveZombiesPerExtraPlayer` | main | `0` | A | Room added to MaxActiveZombies for each Survival player online beyond 50, up to ActiveZombieCeiling. Walking zombies cost server time, so watch /zombieperf when raising it. 0 = fixed cap (default). |
 | `ActiveZombieCeiling` | main | `400` | A | Highest active cap that extra players can bring (never lowers MaxActiveZombies). |
 
 ## Active lifetime and dormancy

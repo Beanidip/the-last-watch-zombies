@@ -40,6 +40,11 @@ public static class HeldGroundRules
         return after == 0 ? "The dead have taken this ground back." : $"Your hold on this ground is slipping: {rise} here tonight.";
     }
 
+    // A zone kept from counting by a last few stragglers says so.
+    public const int StragglersTold = 3;
+    public static string Stragglers(long left) => left < 1 || left > StragglersTold ? null :
+        left == 1 ? "This ground is nearly clear: 1 of the dead is still in it." : $"This ground is nearly clear: {left} of the dead are still in it.";
+
     public static string BellLine(int held, int max) =>
         held <= 0 || max <= 0 ? null : held >= max ? "This ground is held; few of the dead rise here now."
             : "This ground is beginning to hold against the dead.";
@@ -51,7 +56,7 @@ public sealed partial class LastWatchZones
 
     // At the real sunset roll only, before the daily counters reset. `walking`
     // holds the zones that still have loaded, living zombies.
-    internal void UpdateHeldGround(ISet<WatchZone> lived, ISet<WatchZone> walking)
+    internal void UpdateHeldGround(ISet<WatchZone> lived, IReadOnlyDictionary<WatchZone, int> walking)
     {
         var c = core.Settings;
         int max = HeldGroundRules.MaxHeld(c);
@@ -60,22 +65,28 @@ public sealed partial class LastWatchZones
         {
             if (zone.HeldNights == 0 && !lived.Contains(zone.Key)) continue;
             int before = zone.HeldNights;
-            zone.HeldNights = HeldGroundRules.Next(before, lived.Contains(zone.Key),
-                !walking.Contains(zone.Key) && !Population.HasDormantInZone(zone.Key), zone.PlayerDeaths, max);
-            if (zone.HeldNights == before || PinEffect(zone.Key).IsSafe) continue;
-            if (HeldGroundRules.Message(before, zone.HeldNights, AmbientLimit(zone.Key)) is not string text) continue;
+            bool home = lived.Contains(zone.Key);
+            long left = walking.GetValueOrDefault(zone.Key) + Population.DormantInZone(zone.Key);
+            zone.HeldNights = HeldGroundRules.Next(before, home, left == 0, zone.PlayerDeaths, max);
+            if (PinEffect(zone.Key).IsSafe) continue;
+            string text = HeldGroundRules.Message(before, zone.HeldNights, AmbientLimit(zone.Key)) ??
+                (home && zone.PlayerDeaths == 0 && max > 0 ? HeldGroundRules.Stragglers(left) : null);
+            if (text == null) continue;
             foreach (var p in sapi.World.AllOnlinePlayers.OfType<IServerPlayer>())
                 if (p.Entity != null && SeventhNightSystem.IsTarget(p.Entity) &&
                     WatchZone.FromBlock((int)Math.Floor(p.Entity.Pos.X), (int)Math.Floor(p.Entity.Pos.Z), p.Entity.Pos.Dimension) == zone.Key)
                     p.SendMessage(0, text, EnumChatType.Notification);
         }
     }
-    HashSet<WatchZone> ZonesWithWalkingDead()
+    Dictionary<WatchZone, int> ZonesWithWalkingDead()
     {
-        var result = new HashSet<WatchZone>();
+        var result = new Dictionary<WatchZone, int>();
         foreach (var e in sapi.World.LoadedEntities?.Values ?? Enumerable.Empty<Entity>())
             if (e is Zombie z && z.Alive && !z.IsDormant)
-                result.Add(WatchZone.FromBlock((int)Math.Floor(e.Pos.X), (int)Math.Floor(e.Pos.Z), e.Pos.Dimension));
+            {
+                var zone = WatchZone.FromBlock((int)Math.Floor(e.Pos.X), (int)Math.Floor(e.Pos.Z), e.Pos.Dimension);
+                result[zone] = result.GetValueOrDefault(zone) + z.ActiveWeight;
+            }
         return result;
     }
 }
