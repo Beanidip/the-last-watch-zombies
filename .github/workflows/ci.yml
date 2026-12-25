@@ -96,7 +96,7 @@ jobs:
       matrix:
         include:
           - { name: "this branch, 300 players", ref: "", players: 300, world: superflat }
-          - { name: "2.9.1, 300 players", ref: fc96cd6, players: 300, world: superflat }
+          - { name: "2.9.1, 300 players", ref: fc96cd661b047ef39676de1639ce520298d8b1fc, players: 300, world: superflat }
           - { name: "this branch, 4 players on real terrain", ref: "", players: 4, world: standard }
     steps:
       - uses: actions/checkout@v4

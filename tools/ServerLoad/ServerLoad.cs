@@ -65,9 +65,18 @@ public class LastWatchQa : ModSystem
         side = (int)Math.Ceiling(Math.Sqrt(players));
         int middle = (int)Math.Floor(api.WorldManager.MapSizeX / 2 / 96.0);
         corner = new WatchZone(0, middle - side / 2, middle - side / 2);
-        int c0x = corner.X * 3, c0z = corner.Z * 3;
         var watch = Stopwatch.StartNew();
-        api.WorldManager.LoadChunkColumnPriority(c0x, c0z, c0x + side * 3 - 1, c0z + side * 3 - 1, new ChunkLoadOptions { KeepLoaded = true });
+        // A few zones at a time: the engine's request queue holds 2,000 columns.
+        void Request(int from)
+        {
+            for (int i = from; i < Math.Min(side * side, from + 10); i++)
+            {
+                int cx = (corner.X + i % side) * 3, cz = (corner.Z + i / side) * 3;
+                api.WorldManager.LoadChunkColumnPriority(cx, cz, cx + 2, cz + 2, new ChunkLoadOptions { KeepLoaded = true });
+            }
+            if (from + 10 < side * side) After(1, "request", () => Request(from + 10));
+        }
+        Request(0);
         void Wait(int tries)
         {
             int loaded = 0, all = 0;
