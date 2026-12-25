@@ -419,7 +419,7 @@ public static partial class VariantRegression
         public ICoreServerAPI Api;
         public IServerWorldAccessor World;
         public long Now;
-        public int Removed,BlockChecks,RotDropped;
+        public int Removed,BlockChecks,RotDropped,Terrain;
         public bool Blocked,LowCeiling;
         public double Day;
         public Dictionary<string,byte[]> Saved=new();
@@ -443,6 +443,7 @@ public static partial class VariantRegression
             var blocks=Fake.Make<IBlockAccessor>((m,a)=>{
                 if(m.Name=="GetBlock") {BlockChecks++; return a.Length>1 && a[1] is int layer && layer==BlockLayersAccess.Fluid?air:Blocked || ((BlockPos)a[0]).Y<=64 || (LowCeiling && ((BlockPos)a[0]).Y>=67)?ground:air;}
                 if(m.Name=="BreakBlock"){BrokenBlocks++;return null;}
+                if(m.Name=="GetTerrainMapheightAt")return Terrain;
                 return m.Name=="GetChunkAtBlockPos"?chunk:null;
             });
             var claims=Fake.Make<ILandClaimAPI>((m,a)=>m.Name!="Get"?null:

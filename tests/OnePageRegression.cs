@@ -333,7 +333,7 @@ public static partial class VariantRegression
         check(f.Core.SleepBlockedReason(f.Player) == null, "off switch");
 
         // --- a horde night, start to finish
-        f = new Fixture(true); f.Day = 6.75; f.Now = 1000;
+        f = new Fixture(true) { Terrain = 64 }; f.Day = 6.75; f.Now = 1000;
         f.Core.SetWorldRulesForTests(0, false);
         f.Player.Attributes.SetInt(SeventhNightSystem.HordesHeldKey, 5);
         SilentServerPlayer.Messages.Clear();
@@ -360,7 +360,7 @@ public static partial class VariantRegression
         check(SeventhNightSystem.HordesHeld(f.Player) == 5, "a summoned horde changes nothing");
 
         // --- a full server: the wave is cut short evenly and retried, never searched for ever
-        f = new Fixture(true); f.Day = 6.75; f.Now = 1000; f.Core.SetWorldRulesForTests(0, false); f.Blocked = true;
+        f = new Fixture(true) { Terrain = 64 }; f.Day = 6.75; f.Now = 1000; f.Core.SetWorldRulesForTests(0, false); f.Blocked = true;
         check((int)Call(f.Core, "BeginHorde", true) == 0 && f.Core.PendingHorde.Count == 0, "no room anywhere: nothing placed, nothing stuck in line");
         var pending = (Dictionary<string, int>)typeof(SeventhNightSystem).GetField("pendingOpeningZombies", Hidden)!.GetValue(f.Core)!;
         check(pending.GetValueOrDefault("test") == 3, "the promised three are tried again later");
