@@ -208,9 +208,9 @@ public partial class SeventhNightSystem
             {
                 var feet = new BlockPos(cx + dx, cy + dy, cz + dz, dimension);
                 if (feet.Y < 1 || Server.World.BlockAccessor.GetChunkAtBlockPos(feet) == null) continue;
-                if (!IsClearSpawnSpace(feet) || !IsClearSpawnSpace(feet.UpCopy())) continue;
+                if (GroundCover(feet) is not double cover || !IsClearSpawnSpace(feet.UpCopy())) continue;
                 if (!Server.World.BlockAccessor.GetBlock(feet.DownCopy()).SideSolid[BlockFacing.UP.Index]) continue;
-                return new Vec3d(feet.X + .5, feet.Y, feet.Z + .5);
+                return new Vec3d(feet.X + .5, feet.Y + cover, feet.Z + .5);
             }
         return deathPos.Clone();
     }

@@ -1290,7 +1290,7 @@ public partial class SeventhNightSystem : ModSystem
                 var head = feet.UpCopy();
                 if (w.BlockAccessor.GetChunkAtBlockPos(head) == null ||
                     w.BlockAccessor.GetChunkAtBlockPos(feet.DownCopy()) == null ||
-                    !IsClearSpawnSpace(feet) || !IsClearSpawnSpace(head))
+                    GroundCover(feet) is not double cover || !IsClearSpawnSpace(head))
                 { if (diagnostics != null) diagnostics.Surface++; continue; }
                 var groundPos = feet.DownCopy();
                 var ground = w.BlockAccessor.GetBlock(groundPos);
@@ -1309,7 +1309,7 @@ public partial class SeventhNightSystem : ModSystem
                 if (!Rules.SpawnLightAllows(lightMode, blockOnly => LightAt(lightFeet, blockOnly), Settings) ||
                     !Rules.SpawnLightAllows(lightMode, blockOnly => LightAt(lightHead, blockOnly), Settings))
                 { if (diagnostics != null) diagnostics.Light++; continue; }
-                var point = new Vec3d(x + .5, y, z + .5);
+                var point = new Vec3d(x + .5, y + cover, z + .5);
                 // Particularly important during batched dormant returns: do not
                 // place many zombies into one valid block in the same tick.
                 if (w.GetEntitiesAround(point, 1, 2,
@@ -1345,6 +1345,21 @@ public partial class SeventhNightSystem : ModSystem
         // Foliage generally has no collision box. Ignore its item/block ID.
         var boxes = block.GetCollisionBoxes(w, pos);
         return boxes == null || boxes.Length == 0;
+    }
+
+    // How high the feet stand in a cell the dead can rise in: 0 when it is clear,
+    // the depth of the snow when it is snowed in, null when they cannot. From the
+    // second layer on snow has a collision box (at most .25 high), and with only
+    // clear cells allowed nothing could rise on snowy ground.
+    public double? GroundCover(BlockPos feet)
+    {
+        if (IsClearSpawnSpace(feet)) return 0;
+        var w = Server.World.BlockAccessor;
+        var block = w.GetBlock(feet);
+        if (w.GetBlock(feet, BlockLayersAccess.Fluid).Id != 0 || (block.BlockMaterial != EnumBlockMaterial.Snow &&
+            block.Code?.Path?.Contains("snow", StringComparison.Ordinal) != true)) return null;
+        double top = block.GetCollisionBoxes(w, feet).Max(box => box?.Y2 ?? 0);
+        return top <= .25 ? top : null;
     }
 
     public bool Spawn(Vec3d pos, int dimension, bool alpha = false, bool restoring = false, bool hordeSpawn = false, ZombieVariant? variant = null)
@@ -1574,7 +1589,7 @@ public partial class SeventhNightSystem : ModSystem
                 if (y < 1) continue;
                 var feet = new BlockPos(x, y, z, dimension);
                 if (world.BlockAccessor.GetChunkAtBlockPos(feet) == null ||
-                    !IsClearSpawnSpace(feet) || !IsClearSpawnSpace(feet.UpCopy())) continue;
+                    GroundCover(feet) is not double cover || !IsClearSpawnSpace(feet.UpCopy())) continue;
                 if (!world.BlockAccessor.GetBlock(feet.DownCopy()).SideSolid[BlockFacing.UP.Index]) continue;
                 // Same placement protection as ambient and special spawns:
                 // never inside a land claim or a Safe-pinned zone.
@@ -1592,7 +1607,7 @@ public partial class SeventhNightSystem : ModSystem
                     other.Entity.Pos.Dimension == dimension &&
                     Math.Pow(other.Entity.Pos.X - x - .5, 2) + Math.Pow(other.Entity.Pos.Z - z - .5, 2) < 144))
                     continue;
-                return Spawn(new Vec3d(x + .5, y, z + .5), dimension, alpha: true);
+                return Spawn(new Vec3d(x + .5, y + cover, z + .5), dimension, alpha: true);
             }
         }
         return false;

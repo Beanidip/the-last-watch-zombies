@@ -298,7 +298,7 @@ public partial class SeventhNightSystem
                 var feet = new BlockPos(x, (int)Math.Floor(origin.Y) + dy, z, dimension);
                 if (world.BlockAccessor.GetChunkAtBlockPos(feet.DownCopy()) == null ||
                     !world.BlockAccessor.GetBlock(feet.DownCopy()).SideSolid[BlockFacing.UP.Index]) continue;
-                var point = new Vec3d(x + .5, feet.Y, z + .5);
+                var point = new Vec3d(x + .5, feet.Y + (GroundCover(feet) ?? 0), z + .5);
                 if (Settings.ProtectClaims && (world.Claims.Get(feet)?.Length ?? 0) > 0) continue;
                 if (SpawnHorde(point, dimension, Settings.HordeEntityMembers)) return true;
             }

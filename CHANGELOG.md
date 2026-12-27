@@ -18,6 +18,9 @@ A code review of 2.10.0 against the decompiled 1.22.7 engine. No new features.
 - After an admin turns the calendar back, sunsets roll again.
 - A sunset roll that fails still gives zones their next night's zombies.
 ### Fixed: zombies
+- **The dead rise in the snow.** Snow deeper than one layer has a collision box, and
+  nothing could spawn, wake or arrive with a horde where it lay, so cold regions
+  were safe all winter.
 - Idle and searching zombies aim for ground they can stand on. On uneven land most
   of their routes failed, so they stood still.
 - Zombies standing on a stone path, a slab or farmland attack the wall in front of

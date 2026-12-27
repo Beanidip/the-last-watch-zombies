@@ -30,7 +30,7 @@ public static partial class VariantRegression
         KillBeforeCrash(check);
         CalendarTurnedBack(check);
         OtherDimensionPursuit(check); MapOverlay(check); LogoutOnDeathScreen(check);
-        SiegeFromAPath(check);
+        SiegeFromAPath(check); SnowyGround(check);
     }
 
     static Fixture HordeNight(int held)
@@ -257,6 +257,19 @@ public static partial class VariantRegression
         bool walking = false;
         for (int i = 0; i < 10; i++) { z.Pos.X += .3; walking |= Stalled(); }
         check(!walking, "one that is walking keeps going straight");
+    }
+
+    static void SnowyGround(Action<bool, string> check)
+    {
+        var f = HordeNight(0);
+        bool Rises(double y) => (bool)Call(f.Core, "TrySpawnDeathAlpha", new Vec3d(.5, 65, .5), 0) && f.Spawned.Last().Pos.Y == y;
+        check(Rises(65), "bare ground: the dead rise");
+        f.SnowTop = .125f;
+        check(f.Core.GroundCover(new BlockPos(3, 65, 3, 0)) == .125, "deep snow is ground cover, not an obstacle");
+        check(Rises(65.125) && f.Core.CanFitVariant(new Vec3d(3.5, 65.125, 3.5), 0, .33), "they rise on deep snow, standing on it");
+        check(((Vec3d)Call(f.Core, "FindSurvivorSpot", new Vec3d(.5, 65.125, .5), 0)).Y == 65.125, "a survivor too");
+        f.SnowTop = .5f;
+        check(f.Core.GroundCover(new BlockPos(3, 65, 3, 0)) == null, "a half-high block is an obstacle");
     }
 
     static void SiegeFromAPath(Action<bool, string> check)
