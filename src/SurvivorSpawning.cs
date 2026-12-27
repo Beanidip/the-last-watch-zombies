@@ -317,7 +317,31 @@ public partial class SeventhNightSystem
         survivor.Generation = record.Generation;
         // Awake before spawning: the spawn event must see this as the genuine copy.
         record.Awake = true;
-        if (!SpawnSurvivor(survivor)) { record.Awake = false; return null; }
+        try
+        {
+            if (!SpawnSurvivor(survivor)) { record.Awake = false; return null; }
+            RestoreBelongings(survivor, record);
+        }
+        catch
+        {
+            // Another mod's spawn handler or an item failed half way. A record left
+            // awake would be cleared at the next world save, and the belongings with
+            // it: stay dormant and try again later, without the unfinished body.
+            record.Awake = false;
+            survivor.Attributes.SetBool(SurvivorZombie.SuppressDropsKey, true);
+            if (Server.World.LoadedEntities?.ContainsKey(survivor.EntityId) == true)
+                Server.World.DespawnEntity(survivor, new EntityDespawnData { Reason = EnumDespawnReason.Removed });
+            throw;
+        }
+        WriteSurvivorJournal();
+        TrackTurned(survivor);
+        Server.Logger.Notification("The Last Watch Zombies: {0}'s survivor zombie woke at {1:0} {2:0} {3:0}.",
+            record.OwnerName, survivor.Pos.X, survivor.Pos.Y, survivor.Pos.Z);
+        return survivor;
+    }
+
+    void RestoreBelongings(SurvivorZombie survivor, StoredSurvivor record)
+    {
         var gear = survivor.Gear;
         foreach (var stored in record.Stacks)
         {
@@ -337,11 +361,6 @@ public partial class SeventhNightSystem
             else Server.World.SpawnItemEntity(stack, survivor.Pos.XYZ.AddCopy(0, .5, 0));
         }
         survivor.GearBehavior.storeInv();
-        WriteSurvivorJournal();
-        TrackTurned(survivor);
-        Server.Logger.Notification("The Last Watch Zombies: {0}'s survivor zombie woke at {1:0} {2:0} {3:0}.",
-            record.OwnerName, survivor.Pos.X, survivor.Pos.Y, survivor.Pos.Z);
-        return survivor;
     }
 
     // A survivor entity loaded from a chunk while its stored record exists is a

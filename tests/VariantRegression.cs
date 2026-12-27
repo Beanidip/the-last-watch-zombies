@@ -430,7 +430,7 @@ public static partial class VariantRegression
         public int BrokenBlocks;
         public TestPlayer Player=new(){Alive=true};
         public Dictionary<int,Item> Items=new();
-        public bool NoSurvivorGear, NoCalendar;
+        public bool NoSurvivorGear, NoCalendar; public bool SpawnFails;
         public (int X,int Y)? Beam;
         public bool OpenDoor; // the block at Beam is an open door, against the side of its cell
         public float SnowTop; // a snow layer this high lies on the ground
@@ -475,7 +475,7 @@ public static partial class VariantRegression
                 typeof(Entity).GetProperty("Properties")!.SetValue(e,props);return e;
             });
             World=Fake.Make<IServerWorldAccessor>((m,a)=>{
-                if(m.Name=="SpawnEntity"){Spawned.Add((Entity)a[0]);if(a[0] is SurvivorZombie sz)Loaded[sz.EntityId]=sz;return null;}
+                if(m.Name=="SpawnEntity"){Spawned.Add((Entity)a[0]);if(a[0] is SurvivorZombie sz)Loaded[sz.EntityId]=sz;if(SpawnFails)throw new InvalidOperationException("another mod");return null;}
                 if(m.Name=="DespawnEntity"){Removed++;return null;}
                 if(m.Name=="SpawnItemEntity"){var stack=(ItemStack)a[0];RotDropped+=stack.StackSize;Drops.Add((stack.Collectible?.Code?.ToString(),stack.StackSize));return null;}
                 return m.Name switch {

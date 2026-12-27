@@ -234,6 +234,16 @@ public static partial class VariantRegression
         SurvivorZombie woken = null;
         try { woken = f.Core.WakeStoredSurvivor(record); } catch { }
         check(woken?.CarriedStacks == 1, "a survivor with one unreadable stack and look still wakes with the rest");
+
+        // Another mod's spawn handler throws half way through the wake.
+        var g = new Fixture(cure: true) { SpawnFails = true };
+        var kept = new StoredSurvivor { Id = "kept", OwnerName = "Kept", X = 2.5, Y = 65, Z = 2.5 };
+        kept.Stacks.Add(new StoredSurvivorStack { Slot = SurvivorLoadout.FirstLoot, Code = "game:bread", Size = 2 });
+        try { g.Core.WakeStoredSurvivor(kept); } catch (InvalidOperationException) { }
+        check(!kept.Awake && !kept.Tombstone && kept.Stacks.Count == 1 && g.Removed == 1,
+            "a wake that fails half way keeps the belongings stored and removes the body");
+        g.SpawnFails = false;
+        check(g.Core.WakeStoredSurvivor(kept)?.CarriedStacks == 1, "and the next try wakes it with everything");
     }
 
     static void HeadHeight(Action<bool, string> check)

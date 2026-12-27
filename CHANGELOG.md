@@ -14,6 +14,8 @@ A code review of 2.10.0 against the decompiled 1.22.7 engine. No new features.
   after the last world save and then losing the server deleted the body while the
   looter's inventory rolled back. The body now comes back with everything.
 - One damaged item or skin on a stored survivor zombie no longer stops it waking.
+- A stored survivor zombie whose wake fails half way (an error in another mod, say)
+  keeps its belongings and tries again. The next world save used to erase them.
 - An error for one player, corpse or stake no longer skips everyone else's second.
 - After an admin turns the calendar back, sunsets roll again.
 - A sunset roll that fails still gives zones their next night's zombies.
@@ -63,7 +65,7 @@ A code review of 2.10.0 against the decompiled 1.22.7 engine. No new features.
 - Less work per chasing zombie when checking what a player wears.
 ### Saves and checks
 - `LastWatchSave` stays at v12. One new optional key, `seventhnight-horde-record`.
-- Release build without warnings and 3,051 regression assertions, against the real
+- Release build without warnings and 3,053 regression assertions, against the real
   1.22.7 server files. Not run on a server or in a game client.
 
 ## [2.10.0] — unreleased (branch `feature/2.10-one-page-design`)
