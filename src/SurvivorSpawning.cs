@@ -408,6 +408,27 @@ public partial class SeventhNightSystem
         return journal != null && !journalIgnored ? journal : saved;
     }
 
+    // A kill is only as durable as the loot. Player inventories reach the disk at
+    // the world save alone, so after a crash whoever picked the belongings up no
+    // longer has them, and the journal's tombstone would remove the survivor that
+    // still does. Where the save knows the same survivor from before the kill, the
+    // save wins. After a clean stop both copies agree and nothing changes.
+    internal static int UndoUnsavedKills(StoredSurvivorSnapshot chosen, StoredSurvivorSnapshot saved)
+    {
+        if (chosen == null || saved == null || ReferenceEquals(chosen, saved)) return 0;
+        int undone = 0;
+        for (int i = 0; i < chosen.Survivors.Count; i++)
+        {
+            var record = chosen.Survivors[i];
+            if (record?.Tombstone != true) continue;
+            var before = saved.Survivors.Find(s => s != null && s.Id == record.Id);
+            if (before == null || before.Generation >= record.Generation) continue;
+            chosen.Survivors[i] = before;
+            undone++;
+        }
+        return undone;
+    }
+
     void WriteSurvivorJournal()
     {
         try
@@ -453,6 +474,9 @@ public partial class SeventhNightSystem
         if (ignored)
             Server.Logger.Warning("The Last Watch Zombies: the dormant survivor journal belongs to another save of this world (restored backup or copied world); using the copy in the save.");
         if (snapshot == null) return;
+        int undone = UndoUnsavedKills(snapshot, saved);
+        if (undone > 0)
+            Server.Logger.Notification("The Last Watch Zombies: {0} survivor zombie(s) killed after the last world save are back with their belongings (the server did not stop cleanly).", undone);
         survivorSaveToken = snapshot.SaveToken;
         foreach (var s in snapshot.Survivors)
             if (s != null && !string.IsNullOrEmpty(s.Id))

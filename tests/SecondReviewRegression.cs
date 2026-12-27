@@ -27,6 +27,9 @@ public static partial class VariantRegression
         HeadHeight(check);
         GraceAndHorde(check);
         CreativePause(check);
+        KillBeforeCrash(check);
+        CalendarTurnedBack(check);
+        OtherDimensionPursuit(check);
     }
 
     static Fixture HordeNight(int held)
@@ -264,5 +267,41 @@ public static partial class VariantRegression
         Call(f.Core, "TickPlayer", player, 1f);
         check(f.Player.Alive && Math.Abs(f.Player.WatchedAttributes.GetDouble(SeventhNightSystem.InfectionStartDayKey) - 39) < .01,
             "days in creative mode do not count towards the infection's deadline");
+    }
+
+    // The journal remembers a kill at once, the looter's inventory only at the
+    // next world save: after a crash the survivor must come back, not vanish.
+    static void KillBeforeCrash(Action<bool, string> check)
+    {
+        static StoredSurvivorSnapshot Copy(params StoredSurvivor[] s) => new() { SaveToken = "t", Survivors = s.ToList() };
+        StoredSurvivor Killed(string id) => new() { Id = id, Generation = 3, Tombstone = true };
+        var stored = new StoredSurvivor { Id = "a", Generation = 2 };
+        stored.Stacks.Add(new StoredSurvivorStack { Code = "game:knife", Size = 1 });
+        var saved = Copy(stored, new StoredSurvivor { Id = "b", Generation = 2, Tombstone = true });
+        var journal = Copy(Killed("a"), Killed("b"), Killed("c"));
+        check(SeventhNightSystem.UndoUnsavedKills(journal, saved) == 2, "kills made after the last world save are undone by a crash");
+        check(journal.Survivors[0].Stacks.Count == 1 && !journal.Survivors[0].Tombstone, "a survivor asleep at the save sleeps there again with its belongings");
+        check(!SurvivorStorage.IsStaleCopy(journal.Survivors[1], 2), "one that was awake at the save is genuine again");
+        check(journal.Survivors[2].Tombstone, "one the save never knew stays dead: its owner has the belongings back");
+        var same = Copy(Killed("a"));
+        check(SeventhNightSystem.UndoUnsavedKills(same, Copy(Killed("a"))) == 0 && same.Survivors[0].Tombstone, "after a clean stop a kill is final");
+    }
+
+    static void CalendarTurnedBack(Action<bool, string> check)
+    {
+        var f = new Fixture { Day = 3.5 };
+        var zones = new LastWatchZones();
+        void Set(string name, object value) => typeof(LastWatchZones).GetField(name, Hidden)!.SetValue(zones, value);
+        Set("sapi", f.Api); Set("core", f.Core); Set("zonesLoaded", true); Set("lastRoll", 40L);
+        Call(zones, "Tick", 5f);
+        check((long)typeof(LastWatchZones).GetField("lastRoll", Hidden)!.GetValue(zones)! == 2, "with the calendar turned back, the next sunset rolls again");
+    }
+
+    static void OtherDimensionPursuit(Action<bool, string> check)
+    {
+        var f = new Fixture();
+        var z = f.Zombie("zombie");
+        z.Pos.Dimension = 1;
+        check((bool)Call(z, "CanDirectPursue", z.Pos.XYZ.AddCopy(5, 0, 0)), "zombies also walk straight at prey outside the overworld");
     }
 }

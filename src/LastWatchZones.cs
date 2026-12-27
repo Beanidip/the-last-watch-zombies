@@ -994,6 +994,9 @@ public sealed partial class LastWatchZones : ModSystem, IZombieWorldDirector
         double totalDays = sapi.World.Calendar.TotalDays;
         long today = (long)Math.Floor(totalDays);
         double hour = (totalDays - today) * 24.0;
+        // An admin turned the calendar back: without this no sunset would roll, and
+        // no zone would get its new zombies, until the old date came round again.
+        if (pendingSunset == null && today < lastRoll) lastRoll = StartupRollDay(totalDays);
         if (pendingSunset != null || hour < core.Settings.ZoneMigrationHour || today <= lastRoll) return;
         // A single roll at or after sunset, even if time skips several days.
         // Ensure the horde begins BEFORE migration even when the server

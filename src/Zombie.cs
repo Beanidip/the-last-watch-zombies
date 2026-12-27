@@ -584,7 +584,7 @@ public partial class Zombie : EntityAgent
         double dx = destination.X - Pos.X, dz = destination.Z - Pos.Z;
         double range = C.PursuitDirectWalkRangeBlocks;
         double distanceSquared = dx * dx + dz * dz;
-        if (distanceSquared > range * range || Math.Abs(destination.Y - Pos.Y) > 1.4)
+        if (distanceSquared > range * range || Math.Abs(destination.Y - Pos.InternalY) > 1.4)
             return false;
         double distance = Math.Sqrt(distanceSquared);
         int samples = (int)Math.Ceiling(distance / .7);
@@ -595,7 +595,7 @@ public partial class Zombie : EntityAgent
             double t = (double)i / samples;
             var blockPos = new BlockPos(
                 (int)Math.Floor(Pos.X + dx * t),
-                (int)Math.Floor(Pos.Y + .9 + (destination.Y - Pos.Y) * t),
+                (int)Math.Floor(Pos.Y + .9 + (destination.Y - Pos.InternalY) * t),
                 (int)Math.Floor(Pos.Z + dz * t), Pos.Dimension);
             for (int height = 0; height <= 1; height++, blockPos.Y++)
                 if (World.BlockAccessor.GetBlock(blockPos).GetCollisionBoxes(World.BlockAccessor, blockPos)?.Length > 0)
