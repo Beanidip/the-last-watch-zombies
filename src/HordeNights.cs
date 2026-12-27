@@ -140,12 +140,16 @@ public partial class SeventhNightSystem
         if (Horde && uid != null && hordeDefenders.Contains(uid)) hordeFallen.Add(uid);
     }
 
+    // Outbreak day of the next scheduled horde. None comes inside the world's
+    // monster grace timer.
+    internal double NextHordeStartDay() => Rules.NextNaturalHordeStartDay(OutbreakDays + GraceDaysLeft, Settings);
+
     // Runs once when the horde ends.
     void EndHorde()
     {
         hordeQueue.Clear();
         pendingOpeningZombies.Clear();
-        long next = (long)Math.Floor(Rules.NextNaturalHordeStartDay(OutbreakDays, Settings)) + 1;
+        long next = (long)Math.Floor(NextHordeStartDay()) + 1;
         foreach (var p in Server.World.AllOnlinePlayers.OfType<IServerPlayer>())
         {
             bool defended = hordeDefenders.Contains(p.PlayerUID) && p.Entity != null;

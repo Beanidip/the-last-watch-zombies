@@ -25,6 +25,8 @@ public static partial class VariantRegression
         BeforeTheCalendar(check);
         DamagedSurvivor(check);
         HeadHeight(check);
+        GraceAndHorde(check);
+        CreativePause(check);
     }
 
     static Fixture HordeNight(int held)
@@ -237,5 +239,30 @@ public static partial class VariantRegression
         check(!Straight(), "a block at leg height needs a route");
         f.Beam = (3, 66);
         check(!Straight(), "so does a beam at head height");
+    }
+
+    static void GraceAndHorde(Action<bool, string> check)
+    {
+        var f = HordeNight(0); f.Day = 3;
+        check(Math.Floor(f.Core.NextHordeStartDay()) + 1 == 7, "the first horde is announced for night 7");
+        f.Core.SetWorldRulesForTests(10, false);
+        check(Math.Floor(f.Core.NextHordeStartDay()) + 1 == 14, "a ten-day grace timer moves the announced horde to night 14");
+    }
+
+    static void CreativePause(Action<bool, string> check)
+    {
+        var f = HordeNight(0); f.Day = 2;
+        var player = f.Player.Player;
+        void Mode(EnumGameMode mode) => player.WorldData.GetType().GetField("GameMode", Hidden | BindingFlags.Public)!.SetValue(player.WorldData, mode);
+        f.Player.WatchedAttributes.SetDouble(SeventhNightSystem.InfectionKey, 0);
+        f.Player.WatchedAttributes.SetDouble(SeventhNightSystem.InfectionStartDayKey, 1);
+        Call(f.Core, "TickPlayer", player, 1f);
+        Mode(EnumGameMode.Creative);
+        f.Day = 2.5; Call(f.Core, "TickPlayer", player, 1f);
+        f.Day = 40; Call(f.Core, "TickPlayer", player, 1f);
+        Mode(EnumGameMode.Survival);
+        Call(f.Core, "TickPlayer", player, 1f);
+        check(f.Player.Alive && Math.Abs(f.Player.WatchedAttributes.GetDouble(SeventhNightSystem.InfectionStartDayKey) - 39) < .01,
+            "days in creative mode do not count towards the infection's deadline");
     }
 }

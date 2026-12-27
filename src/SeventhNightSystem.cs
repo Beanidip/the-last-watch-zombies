@@ -518,7 +518,7 @@ public partial class SeventhNightSystem : ModSystem
     string BuildHordeStatus(EntityPlayer player = null)
     {
         double outbreakDays = OutbreakDays;
-        double nextNight = Rules.NextNaturalHordeStartDay(outbreakDays, Settings);
+        double nextNight = NextHordeStartDay();
         long nextNightNumber = (long)Math.Floor(nextNight) + 1;
         // Use IN-GAME days/hours for the schedule, not wall-clock time.
         string until = Rules.FormatGameTimeUntil(nextNight - outbreakDays);
@@ -1123,7 +1123,10 @@ public partial class SeventhNightSystem : ModSystem
         TickSleep(e);
         masks.TickPlayer(player, dt, Settings);
         tunics.TickPlayer(player, dt, Settings);
-        if (!IsTarget(e) || !e.WatchedAttributes.HasAttribute(InfectionKey)) return;
+        if (!e.WatchedAttributes.HasAttribute(InfectionKey)) return;
+        // Time spent in creative or spectator mode counts as time away: the
+        // clock is resumed, not caught up, when survival play goes on.
+        if (!IsTarget(e)) { infectionClockResumed.Remove(player.PlayerUID); return; }
         // Apply any offline shift before deadlines are evaluated (no-op once
         // per session; normally already done on PlayerReady), then record
         // that the player is online now (survives crashes to within 1 s).
