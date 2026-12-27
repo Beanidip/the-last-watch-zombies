@@ -39,6 +39,8 @@ A code review of 2.10.0 against the decompiled 1.22.7 engine. No new features.
   rolled special that does not fit rises as a normal zombie.
 - Tonight's horde no longer makes a cleared zone count as dirty for held ground.
 - `/zombiehorde` and the end message respect the monster grace timer.
+- A horde creature breaks the sides of an open doorway or tunnel too narrow for it,
+  as designed. It only looked straight ahead, saw nothing in the way and stood there.
 - A damaged horde creature no longer heals. Its fallen bodies stayed down while
   the health of the rest grew, most of all while players slept.
 ### Fixed: smaller things
@@ -61,7 +63,7 @@ A code review of 2.10.0 against the decompiled 1.22.7 engine. No new features.
 - Less work per chasing zombie when checking what a player wears.
 ### Saves and checks
 - `LastWatchSave` stays at v12. One new optional key, `seventhnight-horde-record`.
-- Release build without warnings and 3,048 regression assertions, against the real
+- Release build without warnings and 3,051 regression assertions, against the real
   1.22.7 server files. Not run on a server or in a game client.
 
 ## [2.10.0] — unreleased (branch `feature/2.10-one-page-design`)

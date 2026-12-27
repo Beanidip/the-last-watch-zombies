@@ -912,6 +912,11 @@ public partial class Zombie : EntityAgent
     static bool Touches(double? centre, float from, float to) =>
         centre is not double c || (c + BodyRadius > from && c - BodyRadius < to);
 
+    // How far to each side of the way ahead a siege looks. An ordinary zombie fits
+    // wherever its middle does; a crowd also needs the sides of a doorway gone.
+    static readonly double[] MiddleLane = [0];
+    protected virtual double[] SiegeLanes => MiddleLane;
+
     // Probe the first obstruction along a HORIZONTAL approach at torso height.
     // Unlike the old ray toward a high target, this cannot dig through ceilings/floors.
     BlockPos FindSiegeObstruction()
@@ -925,20 +930,25 @@ public partial class Zombie : EntityAgent
         double end = Math.Min(C.BlockBreakReach, distance - .3);
         for (double travel = .4; travel <= end; travel += .2)
         {
-            double x = from.X + dx * travel / distance, z = from.Z + dz * travel / distance;
-            // Openings as high as the body: break the feet-level obstruction
-            // first, then the ones above it on later strikes if necessary.
-            // Stone paths, farmland and slabs are lower than a full block, so
-            // the feet of whoever stands on them are inside that very block.
-            for (int y = (int)Math.Floor(Pos.Y + .5); y < Pos.Y + BodyHeight; y++)
+            foreach (double side in SiegeLanes)
             {
-                var pos = new BlockPos((int)Math.Floor(x), y, (int)Math.Floor(z), Pos.Dimension);
-                if (World.BlockAccessor.GetChunkAtBlockPos(pos) == null) return null;
-                var block = World.BlockAccessor.GetBlock(pos);
-                if (!InTheWay(pos, block, Pos.Y, x, z)) continue;
-                // A protected block stops the siege attempt. Never break through
-                // another player's land claim or a block entity behind a wall.
-                return IsSafeToSiege(pos, block) ? pos : null;
+                double x = from.X + (dx * travel - dz * side) / distance, z = from.Z + (dz * travel + dx * side) / distance;
+                // Openings as high as the body: break the feet-level obstruction
+                // first, then the ones above it on later strikes if necessary.
+                // Stone paths, farmland and slabs are lower than a full block, so
+                // the feet of whoever stands on them are inside that very block.
+                for (int y = (int)Math.Floor(Pos.Y + .5); y < Pos.Y + BodyHeight; y++)
+                {
+                    var pos = new BlockPos((int)Math.Floor(x), y, (int)Math.Floor(z), Pos.Dimension);
+                    if (World.BlockAccessor.GetChunkAtBlockPos(pos) == null) return null;
+                    var block = World.BlockAccessor.GetBlock(pos);
+                    if (!InTheWay(pos, block, Pos.Y, x, z)) continue;
+                    if (IsSafeToSiege(pos, block)) return pos;
+                    // A protected block stops the siege attempt. Never break through
+                    // another player's land claim or a block entity behind a wall.
+                    // At the side the way ahead is open: the other side may give.
+                    if (side == 0) return null;
+                }
             }
         }
         return null;

@@ -141,6 +141,10 @@ public sealed class HordeZombie : Zombie
     protected override float VariantSpeedMultiplier => C.HordeEntitySpeedMultiplier;
     protected override float MeleeDamage() => HordeEntityRules.MeleeDamage(MembersAlive, C);
     protected override double MeleeReachSquared => HordeEntityRules.MeleeReach * HordeEntityRules.MeleeReach;
+    // Middle first, then just inside its own shoulders: it widens doorways and
+    // tunnels it does not fit through.
+    static readonly double[] CrowdLanes = [0, -(HordeEntityRules.FitRadius - .05), HordeEntityRules.FitRadius - .05];
+    protected override double[] SiegeLanes => CrowdLanes;
     // It always presses like a horde-night zombie (owner decision).
     protected override double StrikeChance => C.HordeBlockBreakChance;
 

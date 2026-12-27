@@ -281,7 +281,7 @@ public static partial class VariantRegression
         f.Player.Pos.SetPos(6.5, 65, .5);
         var z = f.Zombie("zombie"); z.Pos.SetPos(.5, 65, .5);
         typeof(Zombie).GetField("target", Hidden)!.SetValue(z, f.Player);
-        BlockPos Struck() => (BlockPos)Call(z, "FindSiegeObstruction");
+        BlockPos Struck() => (BlockPos)typeof(Zombie).GetMethod("FindSiegeObstruction", Hidden)!.Invoke(z, null);
         check(Struck() is { X: 1, Y: 65 }, "siege from level ground: the wall in front");
         f.StonePath = true; z.Pos.Y = 64.9375;
         check(Struck() is { X: 1, Y: 65 }, "siege from a stone path or farmland: the wall, not the ground");
@@ -291,6 +291,18 @@ public static partial class VariantRegression
         check(Struck() == null, "an open door at the side is not in the way");
         f.Beam = null;
         check(Struck() == null, "the path itself is never what stops a zombie");
+
+        f = new Fixture(true) { Doorway = true };
+        f.Player.Pos.SetPos(6.5, 65, .5);
+        foreach (var (code, sides) in new[] { ("zombie", false), ("horde", true) })
+        {
+            z = f.Zombie(code); z.Pos.SetPos(.5, 65, .5);
+            typeof(Zombie).GetField("target", Hidden)!.SetValue(z, f.Player);
+            check(sides ? Struck() is { X: 1, Y: 65, Z: -1 or 1 } : Struck() == null,
+                sides ? "a crowd breaks the sides of a doorway too narrow for it" : "one zombie walks through an open doorway");
+        }
+        f.Doorway = false;
+        check(Struck() == null, "and nothing where the way is wide enough");
     }
 
     static void GraceAndHorde(Action<bool, string> check)

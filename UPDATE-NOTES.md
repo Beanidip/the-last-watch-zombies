@@ -8,6 +8,8 @@
   survivor zombie, the body comes back with everything on it.
 - **Zombies stand around less.** They find their way over uneven ground, and stop
   pushing against corners and low beams.
+- **A narrow open doorway no longer stops the big crowd.** It breaks the sides to get
+  through. Land claims still protect your walls.
 - **Hordes remember.** Kills and defenders survive a restart, and starting a horde
   by hand on a horde night counts once.
 - **Eye bandages work in every world**, not only where their item number matched.
