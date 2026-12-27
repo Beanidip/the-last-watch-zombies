@@ -25,7 +25,8 @@ A code review of 2.10.0 against the decompiled 1.22.7 engine. No new features.
   were safe all winter. Zombies also eat Rot Concentrate that lies in snow,
   and walk straight at prey across snow and slabs.
 - Idle and searching zombies aim for ground they can stand on. On uneven land most
-  of their routes failed, so they stood still.
+  of their routes failed, so they stood still. A pack no longer loses its Alpha while
+  the Alpha steps up or down a block.
 - Zombies standing on a stone path, a slab or farmland attack the wall in front of
   them. They used to tear up the path one block at a time, and from farmland they
   could not attack a wall at all. An open door no longer shields what is behind it.
@@ -65,7 +66,7 @@ A code review of 2.10.0 against the decompiled 1.22.7 engine. No new features.
 - Less work per chasing zombie when checking what a player wears.
 ### Saves and checks
 - `LastWatchSave` stays at v12. One new optional key, `seventhnight-horde-record`.
-- Release build without warnings and 3,053 regression assertions, against the real
+- Release build without warnings and 3,054 regression assertions, against the real
   1.22.7 server files. Not run on a server or in a game client.
 
 ## [2.10.0] — unreleased (branch `feature/2.10-one-page-design`)

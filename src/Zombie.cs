@@ -789,7 +789,10 @@ public partial class Zombie : EntityAgent
                 if (Pos.SquareDistanceTo(alphaLeader.Pos.XYZ) >
                     C.AlphaFollowStopDistance * C.AlphaFollowStopDistance)
                 {
-                    if (!RequestRoute(alphaLeader.Pos.XYZ.Clone(), C.MoveSpeed,
+                    // As for prey: an Alpha in mid-step or on a block's edge has no
+                    // ground right under its middle, and the search would fail.
+                    var beside = alphaLeader.Pos.XYZ;
+                    if (!RequestRoute(GroundAt(beside, 0, 2) ?? beside, C.MoveSpeed,
                         C.AlphaFollowStopDistance, false, 1500)) nextFollowScanMs = RetryAt(now);
                 }
                 else StopNavigation();

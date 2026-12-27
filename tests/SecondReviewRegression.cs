@@ -8,6 +8,7 @@ using Vintagestory.API.Client;
 using Vintagestory.API.Common;
 using Vintagestory.API.Common.Entities;
 using Vintagestory.API.MathTools;
+using Vintagestory.Essentials;
 
 public static partial class VariantRegression
 {
@@ -22,6 +23,7 @@ public static partial class VariantRegression
         OnePlayerFails(check);
         SmallRecords(check);
         WalkingGoals(check);
+        FollowingTheAlpha(check);
         BeforeTheCalendar(check);
         DamagedSurvivor(check);
         HeadHeight(check);
@@ -211,6 +213,27 @@ public static partial class VariantRegression
         check((bool)Call(z, "FollowLastKnownPrey", f.Now), "the search for lost prey goes on while its route is being worked out");
         Set(z, "routePending", false);
         check(!(bool)Call(z, "FollowLastKnownPrey", f.Now), "no way to where the prey was last seen: the zombie moves on instead of standing still");
+    }
+
+    // Records where a zombie asks to go instead of searching for a way there.
+    sealed class RouteCatcher : WaypointsTraverser
+    {
+        public Vec3d Goal;
+        public RouteCatcher() : base(null) { }
+        public override bool NavigateTo_Async(Vec3d target, float movingSpeed, float targetDistance, Action OnGoalReached,
+            Action OnStuck, Action onNoPath = null, int searchDepth = 999, int mhdistanceTolerance = 0, EnumAICreatureType? creatureType = null)
+        { Goal = target; return true; }
+    }
+    static void FollowingTheAlpha(Action<bool, string> check)
+    {
+        var f = new Fixture(); f.Now = 5000;
+        var z = f.Zombie("zombie"); var alpha = f.Zombie("alphazombie");
+        z.Pos.SetPos(.5, 65, .5); alpha.Pos.SetPos(12.5, 66.4, .5);
+        alpha.State = EnumEntityState.Active;
+        var routes = (RouteCatcher)RuntimeHelpers.GetUninitializedObject(typeof(RouteCatcher));
+        Set(z, "path", routes); Set(z, "alphaLeader", alpha);
+        check((bool)Call(z, "FollowAlpha", f.Now) && routes.Goal?.Y == 65 && routes.Goal.X == 12.5,
+            "a pack follows its Alpha to the ground below it, also while the Alpha steps up or down: " + routes.Goal);
     }
 
     // The engine starts mods before it creates the calendar: a grace timer

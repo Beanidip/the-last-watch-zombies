@@ -38,7 +38,7 @@ wrong.
 | Check | Command | What it covers |
 |---|---|---|
 | Static assets | `python3 scripts/validate-assets.py` | JSON files parse; modinfo/csproj version match; game = 1.22.7; lang + entity files for every zombie code |
-| Regression suite | `dotnet run --project tests/Regression.csproj -c Release -p:VintageStoryPath=…` | 3,053 assertions (2.10.1): night/horde calendar, light limit, infection/cure rules, hit windows, target patterns, zone math incl. negative coords, migration steps/conservation, daily resets, budgets, config validation and `/zombieconfig` parsing, dormant pool seed/migrate/cap, stake trap rules (`StakesRegression.cs`), bonfire rules (`BonfireRegression.cs`), variant rules & bait rules (`VariantRegression.cs`), survivor zombies, dormancy and crash recovery (`SurvivorRegression.cs`, `TurnedPlayerRegression.cs`), fires/hunting (`StabilityRegression.cs`) and the 2.8 migration fixes (`MigrationAuditRegression.cs`) |
+| Regression suite | `dotnet run --project tests/Regression.csproj -c Release -p:VintageStoryPath=…` | 3,054 assertions (2.10.1): night/horde calendar, light limit, infection/cure rules, hit windows, target patterns, zone math incl. negative coords, migration steps/conservation, daily resets, budgets, config validation and `/zombieconfig` parsing, dormant pool seed/migrate/cap, stake trap rules (`StakesRegression.cs`), bonfire rules (`BonfireRegression.cs`), variant rules & bait rules (`VariantRegression.cs`), survivor zombies, dormancy and crash recovery (`SurvivorRegression.cs`, `TurnedPlayerRegression.cs`), fires/hunting (`StabilityRegression.cs`) and the 2.8 migration fixes (`MigrationAuditRegression.cs`) |
 | Config artifacts | `bash scripts/refresh-config-files.sh [--check] vs-server` | Regenerates (or checks) `DEFAULT-*.json`, `CONFIG-REFERENCE.md`, `docs/CONFIGURATION.md` from source |
 | CI | `.github/workflows/ci.yml` | All of the above on every push/PR + "package contains no game assemblies" audit |
 
@@ -63,7 +63,7 @@ harness.
 
 | Date | Commit | Build | Tests | Notes |
 |---|---|---|---|---|
-| 2026-12-27 | `claude/project-thread-vhbos4` (2.10.1) | ✅ 0 warnings / 0 errors | ✅ 3053/3053 | Local, real 1.22.7 server assemblies and assets. New: `SecondReviewRegression.cs`. Not run on a server or in a game client |
+| 2026-12-27 | `claude/project-thread-vhbos4` (2.10.1) | ✅ 0 warnings / 0 errors | ✅ 3054/3054 | Local, real 1.22.7 server assemblies and assets. New: `SecondReviewRegression.cs`. Not run on a server or in a game client |
 | 2026-12-25 | `feature/2.10-one-page-design` (2.10.0) | ✅ 0 warnings / 0 errors, references compiled from the public 1.22.7 source | ✅ 2978; 1 not run (vanilla wolf shape needs the game's assets) | Local. Asset, model and config checks ✅. Not run on a server or in a game client |
 | 2026-12-25 | `6ce0aae` (2.10 before the last edits) | ✅ 0 warnings / 0 errors | ✅ 2977/2977 | GitHub Actions run 51757702374, real 1.22.7 server assemblies |
 | 2026-12-21 | `claude/project-thread-u86g11` (2.9.0, survivor line + fires/hunting + 2.8 migration) | ✅ 0 warnings / 0 errors | ✅ 2841/2841 | Local + dedicated-server smoke test (see AGENT_HANDOFF dev log). Not run in a game client |
