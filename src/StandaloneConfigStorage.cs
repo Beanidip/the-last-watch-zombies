@@ -1,9 +1,7 @@
 using System.Collections.Generic;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
-using Vintagestory.API.Common;
 using Vintagestory.API.Server;
-using Vintagestory.API.Client;
 
 namespace SeventhNightZombies;
 
@@ -257,7 +255,7 @@ public static class StandaloneConfigStorage
         settings.EyeBandageIdsVersion = 1;
     }
 
-    static JObject TryRead(ICoreAPI api, string file, List<string> failed)
+    static JObject TryRead(ICoreServerAPI api, string file, List<string> failed)
     {
         try
         {
@@ -270,7 +268,7 @@ public static class StandaloneConfigStorage
         {
             failed.Add(file);
             api.Logger.Error("The Last Watch Zombies: could not read ModConfig/{0} ({1}). Using default values for every setting in that file " +
-                "and leaving the file untouched; fix it and restart the game or server.", file, ex.Message);
+                "and leaving the file untouched; fix it and restart the server.", file, ex.Message);
             return null;
         }
     }
@@ -290,15 +288,6 @@ public static class StandaloneConfigStorage
             settings.CorpseRustyGears = (int)legacy.Value;
             return;
         }
-    }
-
-    public static Config LoadClient(ICoreClientAPI api)
-    {
-        var settings = new Config();
-        // As on the server: a typo in a file costs its values, not the mod.
-        foreach (string file in new[] { AdvancedFile, MainFile })
-            Overlay(settings, TryRead(api, file, new List<string>()));
-        return settings;
     }
 
     public static void Save(ICoreServerAPI api, Config settings)

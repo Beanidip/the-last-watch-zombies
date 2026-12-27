@@ -109,7 +109,7 @@ public sealed class ZombieMaskService
 
     public void Forget(string uid) => wearing.Remove(uid);
 
-    // Both client and server must agree on base durability for the vanilla items.
+    // Server only, before it packs the item types it sends to the clients.
     public static void SetMaskDurabilities(ICoreAPI api, int firstDurability, int otherDurability)
     {
         for (int i = 1; i <= 8; i++)

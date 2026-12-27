@@ -45,7 +45,10 @@ A code review of 2.10.0 against the decompiled 1.22.7 engine. No new features.
 - Eye bandages are recognised by name (`clothes-face-bandage…`). The old numeric
   IDs differ between worlds and could mute the wrong item; untouched defaults are
   cleared once from existing configs, IDs you set yourself stay.
-- Each client config file is read on its own, so one broken file no longer loses both.
+- Clients show the server's funeral mask durability. They used to replace it with the
+  value from a config file on the player's own computer.
+- The Rot Covered Tunic's icon, dropped item and in-hand view use the grass shirt's
+  placement instead of the default one.
 - Creative or spectator time pauses an infection. Creative kills make no noise.
 - A bonfire whose fuel pile is briefly unloaded keeps counting at sunset. One that
   never burned leaves no record when removed.

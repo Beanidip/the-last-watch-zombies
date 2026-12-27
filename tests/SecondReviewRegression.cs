@@ -18,7 +18,7 @@ public static partial class VariantRegression
         HordeRestart(check);
         HordeAndHeldGround(check);
         EyeBandages(check);
-        ClientConfig(check);
+        TunicAndMasks(check);
         OnePlayerFails(check);
         SmallRecords(check);
         WalkingGoals(check);
@@ -152,19 +152,18 @@ public static partial class VariantRegression
         check(Migrated("{\"QuietEyeBandageItemIds\":[3889,3890],\"EyeBandageIdsVersion\":1}").QuietEyeBandageItemIds.Length == 2, "only once");
     }
 
-    static void ClientConfig(Action<bool, string> check)
+    static void TunicAndMasks(Action<bool, string> check)
     {
+        var grass = new Item { Code = new AssetLocation("game:clothes-upperbody-grass"), GuiTransform = new ModelTransform { Scale = 1.69f },
+            Textures = new Dictionary<string, CompositeTexture> { ["cloth"] = new(new AssetLocation("game:cloth")) } };
+        var tunic = new Item { Code = new AssetLocation(RotCoveredTunicService.ItemCode) };
+        var world = Fake.Make<IWorldAccessor>((m, a) => m.Name != "GetItem" ? null :
+            ((AssetLocation)a[0]).Domain == "game" ? grass : tunic);
         var logger = Fake.Make<ILogger>((m, a) => null);
-        var client = Fake.Make<ICoreClientAPI>((m, a) => m.Name switch
-        {
-            "get_Logger" => logger,
-            "LoadModConfig" => (string)a[0] == StandaloneConfigStorage.MainFile
-                ? throw new JsonReaderException("typo") : new JObject { ["MaskDrainSeconds"] = 3 },
-            _ => null
-        });
-        Config read = null;
-        try { read = StandaloneConfigStorage.LoadClient(client); } catch { }
-        check(read != null && read.MaskDrainSeconds == 3, "a typo in one client config file costs that file, not the mod");
+        RotTunicVisuals.InheritGrassShirt(Fake.Make<ICoreAPI>((m, a) => m.Name switch
+            { "get_Side" => EnumAppSide.Server, "get_World" => world, "get_Logger" => logger, _ => null }));
+        check(tunic.GuiTransform?.ScaleXYZ.X == 1.69f && !ReferenceEquals(tunic.GuiTransform, grass.GuiTransform),
+            "the Rot Covered Tunic takes its icon placement from the grass shirt");
     }
 
     static void OnePlayerFails(Action<bool, string> check)

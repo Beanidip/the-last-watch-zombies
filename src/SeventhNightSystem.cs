@@ -348,12 +348,9 @@ public partial class SeventhNightSystem : ModSystem
 
     public override void StartClientSide(Vintagestory.API.Client.ICoreClientAPI api)
     {
-        // Use the locally configured values for client-side durability display.
-        // The server's config remains authoritative for wear and camouflage.
+        // No settings are read here. The server sends its item types, with the mask
+        // durabilities set in StartServerSide, to every client that joins.
         CompatibilityHooks.ClientApi = api;
-        var localSettings = StandaloneConfigStorage.LoadClient(api);
-        localSettings.Validate();
-        ZombieMaskService.SetMaskDurabilities(api, localSettings.FuneralMask1Durability, localSettings.OtherFuneralMaskDurability);
     }
     public override void StartServerSide(ICoreServerAPI api)
     {
