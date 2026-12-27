@@ -479,7 +479,7 @@ w("* Load order: built-in defaults ← advanced ← main, then `Config.Validate(
 w("* **The server rewrites both files on every start** with every non-retired key, so values persist but unknown or retired keys are removed. Back up custom files before upgrading.")
 w("* `/zombieconfig <name> [value]` validates the value, saves it to the owning file **and applies it to the running server immediately** (dependent settings are re-validated together). The short names are listed in `COMMANDS.md` and the most useful ones in `QUICKSTART.md`. Hand edits to the JSON files still need a restart.")
 w("* Pre-merge files (`seventhnightconfig*.json`, `thelastwatchconfig*.json`) are not read.")
-w("* Clients read their own local copy only for funeral-mask durability display.\n")
+w("* Clients read no config; the server sends them what they need.\n")
 w("Status column: **A** active · **I** inert in v2.0.9 (written, never read) · **M** one-time migration marker (no gameplay effect).\n")
 w("### Regenerating\n")
 w("```bash\nbash scripts/fetch-vs-server.sh 1.22.7 vs-server\nbash scripts/refresh-config-files.sh vs-server\n```\n")

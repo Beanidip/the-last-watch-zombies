@@ -36,7 +36,7 @@ perf risk), Low (cosmetic, diagnostics, docs).
 | 12 | Unbounded explored-zone ledger and `/zombieween` pool growth | Performance/persistence | Confirmed (code) | Medium (large worlds) | #8, #9 | Explored ledger packed 2.10; `/zombieween` pool growth open |
 | 13 | Opening horde wave at 17:55 may be blocked by daylight | Horde | Plausible | Low–Medium | #4, #9 | Fixed 2.1 |
 | 14 | Prey detection ignores walls; the sneak roll repeats every scan, so pursuit of a sneaking player flickers | AI | Design question | Low | roadmap M4 | Fixed 2.10 |
-| 15 | Client funeral-mask durability uses client's local config | Equipment | Confirmed (code) | Low | #10 | Open |
+| 15 | Client funeral-mask durability uses client's local config | Equipment | Confirmed (code) | Low | #10 | Fixed 2.10.1 |
 | 16 | Static Harmony instance shared by client and server sides | Compatibility | Plausible | Low | — | Open |
 | 17 | Mod data since the last autosave lost on every clean shutdown (handlers removed before the engine's final save) | Persistence | Confirmed (engine) | High | review 2.1 | Fixed 2.2.1 |
 | 18 | Unreadable config file stops the mod system; the engine then deletes zombie entities that fail to initialize | Persistence | Confirmed (engine) | High | review 2.2 | Fixed 2.2.1 |
@@ -271,10 +271,10 @@ completely untargetable.
 
 ### 15. Client mask durability
 
-`StartClientSide` sets funeral-mask max durability from the client's own local
-ModConfig (normally absent → defaults). A server with custom
-`FuneralMask1Durability`/`OtherFuneralMaskDurability` shows wrong durability
-bars on clients. Server-side wear is authoritative.
+Fixed in 2.10.1. `StartClientSide` used to set funeral-mask max durability from
+the client's own ModConfig (normally absent, so the defaults). The engine packs
+the item types it sends to clients after `StartServerSide`, so they already carry
+the server's values; the client-side override is gone.
 
 ### 16. Static Harmony instance
 

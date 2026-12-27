@@ -320,6 +320,9 @@ public static partial class VariantRegression
         Call(f.Core, "TickPlayer", player, 1f);
         Mode(EnumGameMode.Creative);
         f.Day = 2.5; Call(f.Core, "TickPlayer", player, 1f);
+        f.Day = 30; Call(f.Core, "TickPlayer", player, 1f);
+        check(f.Core.TryTakeCureDose(f.Player) && f.Player.Alive, "a cure taken in creative mode is not too late");
+        f.Player.WatchedAttributes.SetInt(SeventhNightSystem.CureDosesKey, 0);
         f.Day = 40; Call(f.Core, "TickPlayer", player, 1f);
         Call(f.Core, "OnDisconnect", player); // logging out in creative keeps the pause
         Mode(EnumGameMode.Survival);

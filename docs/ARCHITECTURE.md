@@ -168,8 +168,8 @@ death Alphas of players still on the death screen when the server stops, hit que
 `…configadvanced.json`. Load = defaults ← advanced ← main (JSON populate), then
 `Validate()` clamps every field. The server **rewrites both files at every start**
 with all non-retired fields, so unknown/retired keys are dropped and values are
-normalized. `/zombieconfig` saves to the file and applies the value to the running `Settings` immediately (2.0.10). The
-client loads its own local copy only to set funeral-mask durability for display.
+normalized. `/zombieconfig` saves to the file and applies the value to the running `Settings` immediately (2.0.10).
+Clients read no config: the item types the server sends carry the mask durabilities (2.10.1).
 See `CONFIGURATION.md`.
 
 ## 8. Networking / client

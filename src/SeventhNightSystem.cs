@@ -669,6 +669,7 @@ public partial class SeventhNightSystem : ModSystem
             Tell(player, "You are not infected; save this cure for someone who needs it.");
             return false;
         }
+        ResumeInfectionClock(player); // in creative mode the clock stands still
         double now = Server.World.Calendar.TotalDays;
         double infectedAt = player.WatchedAttributes.GetDouble(InfectionStartDayKey, now);
         int doses = player.WatchedAttributes.GetInt(CureDosesKey);
@@ -795,6 +796,7 @@ public partial class SeventhNightSystem : ModSystem
             Tell(player, "You are not infected.");
             return false;
         }
+        ResumeInfectionClock(player);
         double now = Server.World.Calendar.TotalDays;
         double infectedAt = w.GetDouble(InfectionStartDayKey, now);
         int doses = w.GetInt(CureDosesKey);
