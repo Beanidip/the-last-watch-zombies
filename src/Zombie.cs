@@ -606,6 +606,25 @@ public partial class Zombie : EntityAgent
     // After walking straight at prey got it stuck, a zombie leaves the way there
     // to the path search for this long instead of cancelling every route it finds.
     const long DirectPursuitPauseMs = 4000;
+    // Every new heading restarts the engine's own stuck detection (it needs about
+    // two seconds), so a zombie caught on a corner is noticed here instead: this
+    // many headings in a row without getting anywhere.
+    internal const int DirectStallLimit = 3;
+    const double DirectStallBlocks = .08;
+    Vec3d directSteerFrom;
+    int directStalls;
+
+    // Called at each new heading; true when straight on leads nowhere.
+    bool DirectWalkStalled()
+    {
+        bool still = directPursuitActive && directSteerFrom != null &&
+            Pos.SquareDistanceTo(directSteerFrom) < DirectStallBlocks * DirectStallBlocks;
+        directStalls = still ? directStalls + 1 : 0;
+        directSteerFrom = Pos.XYZ;
+        if (directStalls < DirectStallLimit) return false;
+        directStalls = 0;
+        return true;
+    }
 
     bool DirectPursuit(long now, Vec3d destination, float speed)
     {
@@ -615,6 +634,14 @@ public partial class Zombie : EntityAgent
         {
             if (directPursuitActive) { StopNavigation(); nextRouteMs = now; }
             nextDirectSteerMs = now + (long)(C.PursuitSteerIntervalSeconds * 1000);
+            return false;
+        }
+        if (DirectWalkStalled())
+        {
+            StopNavigation();
+            blockedRoute = true;
+            nextRouteMs = now;
+            nextDirectSteerMs = now + DirectPursuitPauseMs;
             return false;
         }
         if (!directPursuitActive) StopNavigation(); // retire any old asynchronous route

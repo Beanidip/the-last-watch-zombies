@@ -242,6 +242,16 @@ public static partial class VariantRegression
         check(!Straight(), "a block at leg height needs a route");
         f.Beam = (3, 66);
         check(!Straight(), "so does a beam at head height");
+        // Caught on a corner: new headings alone must not go on for ever.
+        void Field(string name, object value) => typeof(Zombie).GetField(name, Hidden)!.SetValue(z, value);
+        bool Stalled() => (bool)Call(z, "DirectWalkStalled");
+        Field("directPursuitActive", true);
+        int headings = 1;
+        while (!Stalled() && headings < 20) headings++;
+        check(headings == Zombie.DirectStallLimit + 1, "a zombie that gets nowhere on a straight walk asks for a route");
+        bool walking = false;
+        for (int i = 0; i < 10; i++) { z.Pos.X += .3; walking |= Stalled(); }
+        check(!walking, "one that is walking keeps going straight");
     }
 
     static void GraceAndHorde(Action<bool, string> check)
