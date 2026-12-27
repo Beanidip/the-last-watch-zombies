@@ -29,7 +29,7 @@ public static partial class VariantRegression
         CreativePause(check);
         KillBeforeCrash(check);
         CalendarTurnedBack(check);
-        OtherDimensionPursuit(check);
+        OtherDimensionPursuit(check); MapOverlay(check); LogoutOnDeathScreen(check);
     }
 
     static Fixture HordeNight(int held)
@@ -262,6 +262,17 @@ public static partial class VariantRegression
         check(Math.Floor(f.Core.NextHordeStartDay()) + 1 == 14, "a ten-day grace timer moves the announced horde to night 14");
     }
 
+    static void LogoutOnDeathScreen(Action<bool, string> check)
+    {
+        var f = HordeNight(0);
+        typeof(SeventhNightSystem).GetField("populationLoaded", Hidden)!.SetValue(f.Core, true);
+        var pending = (Dictionary<string, (Vec3d, int, bool)>)typeof(SeventhNightSystem).GetField("pendingDeathAlphas", Hidden)!.GetValue(f.Core)!;
+        pending[f.Player.Player.PlayerUID] = (new Vec3d(5, 100, 5), 0, true);
+        long before = ((ZombiePopulation)f.Core.Population).DormantCount;
+        Call(f.Core, "OnDisconnect", f.Player.Player);
+        check(pending.Count == 0 && ((ZombiePopulation)f.Core.Population).DormantCount == before + 1, "logging out on the death screen leaves the Alpha dormant");
+    }
+
     static void CreativePause(Action<bool, string> check)
     {
         var f = HordeNight(0); f.Day = 2;
@@ -273,6 +284,7 @@ public static partial class VariantRegression
         Mode(EnumGameMode.Creative);
         f.Day = 2.5; Call(f.Core, "TickPlayer", player, 1f);
         f.Day = 40; Call(f.Core, "TickPlayer", player, 1f);
+        Call(f.Core, "OnDisconnect", player); // logging out in creative keeps the pause
         Mode(EnumGameMode.Survival);
         Call(f.Core, "TickPlayer", player, 1f);
         check(f.Player.Alive && Math.Abs(f.Player.WatchedAttributes.GetDouble(SeventhNightSystem.InfectionStartDayKey) - 39) < .01,
@@ -305,6 +317,21 @@ public static partial class VariantRegression
         Set("sapi", f.Api); Set("core", f.Core); Set("zonesLoaded", true); Set("lastRoll", 40L);
         Call(zones, "Tick", 5f);
         check((long)typeof(LastWatchZones).GetField("lastRoll", Hidden)!.GetValue(zones)! == 2, "with the calendar turned back, the next sunset rolls again");
+    }
+
+    // With the minimap on the game never reports the map as opened.
+    static void MapOverlay(Action<bool, string> check)
+    {
+        var layer = new LastWatchMapLayer(new Fixture().Api, null);
+        bool Shown() => (bool)typeof(LastWatchMapLayer).GetField("authorized", Hidden)!.GetValue(layer)!;
+        void Receive(bool hidden) => layer.OnDataFromServer(System.Text.Encoding.UTF8.GetBytes(
+            Newtonsoft.Json.JsonConvert.SerializeObject(new LastWatchMapLayer.MapSnapshot { Hidden = hidden })));
+        Receive(false); check(Shown(), "a snapshot shows the zombie overlay");
+        Receive(true); check(!Shown(), "switching it off hides it without reopening the map");
+        var sent = (Dictionary<string, long>)typeof(LastWatchMapLayer).GetField("lastSentMs", Hidden)!.GetValue(layer)!;
+        check(layer.RefreshDue("a", 5), "an admin who has had no snapshot gets one");
+        sent["a"] = 5;
+        check(!layer.RefreshDue("a", 9000) && layer.RefreshDue("a", 10005), "looking around refreshes it at most every ten seconds");
     }
 
     static void OtherDimensionPursuit(Action<bool, string> check)

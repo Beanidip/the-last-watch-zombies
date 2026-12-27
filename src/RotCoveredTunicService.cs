@@ -15,7 +15,10 @@ public sealed class RotCoveredTunicService
     const string WearElapsedKey = "seventhnightzombies-rot-tunic-wear-elapsed";
 
     public static bool IsTunic(ItemStack stack) =>
-        string.Equals(stack?.Collectible?.Code?.ToString(), ItemCode, StringComparison.OrdinalIgnoreCase);
+        // The path first: joining the full code for every worn item is costly here.
+        stack?.Collectible?.Code is { } code &&
+        string.Equals(code.Path, "rotcoveredtunic", StringComparison.OrdinalIgnoreCase) &&
+        string.Equals(code.ToString(), ItemCode, StringComparison.OrdinalIgnoreCase);
 
     // Search only worn clothing slots, not ordinary inventory or hotbar storage.
     public static ItemSlot WornTunicSlot(IPlayer player)
@@ -23,9 +26,7 @@ public sealed class RotCoveredTunicService
         if (player?.InventoryManager == null) return null;
         foreach (var inventory in player.InventoryManager.Inventories.Values)
         {
-            if (inventory == null) continue;
-            string cls = inventory.ClassName?.ToLowerInvariant() ?? "";
-            if (!(cls.Contains("character") || cls.Contains("equipment") || cls.Contains("wearable"))) continue;
+            if (!ZombieMaskService.HoldsWornItems(inventory)) continue;
             foreach (var slot in inventory)
                 if (IsTunic(slot?.Itemstack)) return slot;
         }

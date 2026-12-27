@@ -39,6 +39,12 @@ A code review of 2.10.0 against the decompiled 1.22.7 engine. No new features.
 - A bonfire whose fuel pile is briefly unloaded keeps counting at sunset. One that
   never burned leaves no record when removed.
 - Rift leaks no longer always go to the zones explored first.
+- Logging out on the death screen no longer cancels the death Alpha; it waits
+  dormant where the player died.
+- `/zombiemap` works with the minimap on. The game never asked for the overlay
+  then, however often the map was reopened. It now appears at once, refreshes every
+  10 s while you pan or walk, and disappears when switched off.
+- Less work per chasing zombie when checking what a player wears.
 ### Saves and checks
 - `LastWatchSave` stays at v12. One new optional key, `seventhnight-horde-record`.
 - @@TESTS@@

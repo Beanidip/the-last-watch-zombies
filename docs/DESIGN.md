@@ -886,8 +886,8 @@ allowed. `/zombieunpause` resumes.
 ### 4.15 Admin map overlay
 
 A vanilla world-map layer (`lastwatch`, requires `controlserver`). `/zombiemap`
-opts the admin in for the session; on each map open the server sends one
-snapshot of up to 10,000 interesting zones (active, dormant, paths, deaths,
+opts the admin in for the session. The server sends a snapshot when it is switched
+on, when the map opens, and at most every 10 s while the view moves (2.10.1): up to 10,000 interesting zones (active, dormant, paths, deaths,
 bells, strongholds, burning bonfires, ambient spawns, settlement). Client draws
 a zone grid when ≤1,800 cells are visible: white dashed border = empty, orange
 dashed = dormant zombies present, solid blue rim = stronghold, inner red line =
@@ -1031,7 +1031,7 @@ Pit bonfire block entity tree: `kindling` int, `burning` bool, `fuelStacks`
 int, `litAtHours` double, `fuelCoords` string `"x,y,z;x,y,z"`.
 
 **Not persisted (by design or known gap):** spawn backoff, AI budgets, map opt-ins, mask wear
-accumulators, pending death Alphas, infection hit queues, bait give-up memory.
+accumulators, death Alphas of players still on the death screen when the server stops, infection hit queues, bait give-up memory.
 
 ---
 

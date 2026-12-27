@@ -404,7 +404,7 @@ if QUICKSTART:
         ("/snambienttest", "Try one real spawn and report why it failed"),
         ("/snambientreset", "Let your zone spawn its nightly zombies again (testing)"),
         ("/lastwatch", "Your zone: zombies, quotas, buildings, bonfires"),
-        ("/zombiemap", "Toggle the zombie map overlay, then reopen the map (M)"),
+        ("/zombiemap", "Toggle the zombie overlay on the map (M); it refreshes as you look around"),
         ("/zombiecycle", "Run the sunset migration now"),
         ("/zombiepin", "Zone pins: add <name> safe/threat/epicenter [radius], set, remove, list"),
         ("/zombieturned", "Players who turned into zombies: what they carry and where they were last seen"),

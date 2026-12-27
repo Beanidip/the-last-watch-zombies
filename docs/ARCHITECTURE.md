@@ -160,7 +160,7 @@ to save, so a corrupt blob is never overwritten with empty data
 (`SeventhNightSystem.LoadPopulation`, `LastWatchZones.Load`).
 
 **Not persisted:** spawn backoff, AI budgets, map opt-ins, mask wear accumulators,
-pending death Alphas, hit queues for infection.
+death Alphas of players still on the death screen when the server stops, hit queues for infection.
 
 ## 7. Configuration files
 

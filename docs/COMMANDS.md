@@ -32,7 +32,7 @@ v2.0.9 source; syntax is exactly as registered (VS chat command API).
 | Command | Args | Effect / notes |
 |---|---|---|
 | `/lastwatch` | — | Your zone: active zombies in zone, dormant (zone/global/cap), ambient used/limit, dormant wakes today, your contribution, spawn status, settlement, paths, deaths, strongholds, bells, bonfire state, zone noise and fires burning now (2.7), migration hour. Player only. |
-| `/zombiemap` | — | Toggle the admin map overlay **for this session** (not saved); then close/reopen the map (M) to receive one snapshot. Red = loaded zombies, orange = dormant. Max 10,000 zones per snapshot. |
+| `/zombiemap` | — | Toggle the admin map overlay **for this session** (not saved). It shows at once and refreshes every 10 s while you pan or walk. Red = loaded zombies, orange = dormant. Max 10,000 zones per snapshot. |
 | `/zombiecycle` | — | Run a migration roll now. Does **not** reset daily allowances or change `LastDailyRoll`. Saves population and zones. |
 | `/zombieturned` | (none) | Admin (`controlserver`): lists survivor zombies (and 2.6 turned zombies): whose they are, the item stacks each carries and the last known position as a `/tp =X =Y =Z` command. Dormant survivors are listed with where they sleep; they wake when a player comes within 96 blocks during the dormant wake window. |
 | `/zombiesurvivortest` | (none) | Admin: spawn a **cosmetic** survivor zombie copy of yourself about 3 blocks away; it rises after 3 s and attacks. Your items are copied for looks only and it drops nothing. Respects pause. |

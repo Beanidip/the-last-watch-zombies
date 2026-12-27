@@ -270,15 +270,15 @@ public sealed partial class LastWatchZones : ModSystem, IZombieWorldDirector
                 return TextCommandResult.Success($"Added {Population.DormantCount - before} dormant normal zombies one zone east (global cap {core.StoreCap}). Nothing spawned; check the admin map.");
             });
         api.ChatCommands.Create("zombiemap")
-            .WithDescription("Admin: toggle the zombie zone overlay; close and reopen M to refresh it")
+            .WithDescription("Admin: toggle the zombie zone overlay on the map (M); it refreshes as you look around")
             .RequiresPrivilege("controlserver")
             .HandleWith(args =>
             {
-                if (args.Caller.Player == null) return TextCommandResult.Error("Only players can toggle the map.");
-                bool enabled = LastWatchMapLayer.ToggleFor(args.Caller.Player.PlayerUID);
+                if (args.Caller.Player is not IServerPlayer viewer) return TextCommandResult.Error("Only players can toggle the map.");
+                bool enabled = LastWatchMapLayer.ToggleAndShow(api, viewer);
                 return TextCommandResult.Success(enabled
-                    ? "Zombie map ON. Close and reopen the vanilla map (M) for one snapshot."
-                    : "Zombie map OFF. Close and reopen the vanilla map to hide it.");
+                    ? "Zombie map ON. Open the map (M); it refreshes every 10 seconds while you pan or walk."
+                    : "Zombie map OFF.");
             });
         api.ChatCommands.Create("lastwatch")
             .WithDescription("Admin: last-watch zone population and migration status at your position")
@@ -299,7 +299,7 @@ public sealed partial class LastWatchZones : ModSystem, IZombieWorldDirector
                     $"bells {data.Bells}, burning bonfires {data.BurningBonfires}, live bonfire {data.BonfireStacks} stacks, " +
                     $"sunset-cycle bonfire peak {data.BonfireDayStacks} stacks, next-roll lure {data.BonfireDayRadius} zones, " +
                     $"noise {noise:0.000}, fires burning now {firesNow} (+{FireAttraction(firesNow, core.Settings):0.00} attraction if still lit at sunset). " +
-                    $"Migration rolls daily at {rollClock} (world time). Admins: use /zombiemap, then open M for a single zone snapshot." +
+                    $"Migration rolls daily at {rollClock} (world time). Admins: use /zombiemap, then open M for all zones." +
                     "\n" + ZonePins.DescribeEffect(PinEffect(key)));
             });
         RegisterPinCommand(api);

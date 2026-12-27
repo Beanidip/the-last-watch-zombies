@@ -1600,12 +1600,17 @@ public partial class SeventhNightSystem : ModSystem
 
     void OnDisconnect(IServerPlayer p)
     {
-        if (p?.Entity != null && p.Entity.WatchedAttributes.HasAttribute(InfectionKey))
+        // In creative the clock stopped at the last survival second: leave it there.
+        if (p?.Entity != null && IsTarget(p.Entity) && p.Entity.WatchedAttributes.HasAttribute(InfectionKey))
             p.Entity.Attributes.SetDouble(InfectionLastSeenDayKey, Server.World.Calendar.TotalDays);
         infectionClockResumed.Remove(p.PlayerUID);
         ClearHits(p.PlayerUID);
         masks.Forget(p.PlayerUID);
-        pendingDeathAlphas.Remove(p.PlayerUID);
+        // Logging out on the death screen does not call the Alpha off: it lies
+        // dormant where the player died.
+        if (pendingDeathAlphas.Remove(p.PlayerUID, out var pending) && populationLoaded &&
+            !SpawnsPaused && (pending.Infected || AutomaticSpawnWindowOpen()))
+            Population?.AddPending(pending.Position, pending.Dimension, alpha: true);
         turnedThisDeath.Remove(p.PlayerUID);
     }
 
