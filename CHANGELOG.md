@@ -4,6 +4,45 @@ All notable changes to The Last Watch Zombies. Gameplay versions follow
 `modinfo.json`. Repository-only changes (docs, tooling, CI) are listed under
 the version they were made against and do not change the packaged gameplay.
 
+## [2.10.1] — unreleased (branch `claude/project-thread-vhbos4`)
+A code review of 2.10.0 against the decompiled 1.22.7 engine. No new features.
+### Fixed: worlds and saves
+- **The mod starts in worlds with a monster grace timer** (the vanilla Exploration
+  play style has one). It read the calendar before the game had made it, and the
+  game then dropped the mod's main system.
+- **A crash no longer costs a dead player's belongings.** Killing a survivor zombie
+  after the last world save and then losing the server deleted the body while the
+  looter's inventory rolled back. The body now comes back with everything.
+- One damaged item or skin on a stored survivor zombie no longer stops it waking.
+- An error for one player, corpse or stake no longer skips everyone else's second.
+- After an admin turns the calendar back, sunsets roll again.
+- A sunset roll that fails still gives zones their next night's zombies.
+### Fixed: zombies
+- Idle and searching zombies aim for ground they can stand on. On uneven land most
+  of their routes failed, so they stood still.
+- Zombies no longer walk straight at prey through a beam at head height, and one
+  caught on a corner asks for a route instead of pushing for ever.
+- Straight chases work outside the main dimension.
+### Fixed: hordes
+- Kills, defenders and deaths survive a restart in the middle of a horde.
+- `/zombiehordestart` on a horde night counts that night once, not twice.
+- Fair sharing of the active cap counts a horde creature as its ten bodies, and a
+  rolled special that does not fit rises as a normal zombie.
+- Tonight's horde no longer makes a cleared zone count as dirty for held ground.
+- `/zombiehorde` and the end message respect the monster grace timer.
+### Fixed: smaller things
+- Eye bandages are recognised by name (`clothes-face-bandage…`). The old numeric
+  IDs differ between worlds and could mute the wrong item; untouched defaults are
+  cleared once from existing configs, IDs you set yourself stay.
+- Each client config file is read on its own, so one broken file no longer loses both.
+- Creative or spectator time pauses an infection. Creative kills make no noise.
+- A bonfire whose fuel pile is briefly unloaded keeps counting at sunset. One that
+  never burned leaves no record when removed.
+- Rift leaks no longer always go to the zones explored first.
+### Saves and checks
+- `LastWatchSave` stays at v12. One new optional key, `seventhnight-horde-record`.
+- @@TESTS@@
+
 ## [2.10.0] — unreleased (branch `feature/2.10-one-page-design`)
 Drawn first, then built: the five one-page design sheets in `docs/design-sheets`
 show how the mod plays inside Vintage Story and how a server runs it. The first

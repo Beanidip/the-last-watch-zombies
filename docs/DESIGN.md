@@ -553,7 +553,8 @@ floor(TotalDays)` the first time it is needed (saved). Night *N* = day *N*
 **Start conditions:** not paused, no horde running, that night not already
 done, hour in [17:55, 18:00) (or at the migration roll as a fallback after time
 jumps), and at least one Survival player in dimension 0 online. The night
-number is saved as done (`seventhnight-last-natural-horde-night`).
+number is saved as done (`seventhnight-last-natural-horde-night`). No scheduled
+horde comes inside the world's monster grace timer.
 `/zombiehordestart` starts one any time; if it is already a horde night, that
 night counts as done.
 
@@ -571,6 +572,9 @@ night counts as done.
 * While active: detection 80, siege strike chance 0.90, reinforcement damage 2
   per strike, door opening, migration double steps.
 * End: "The horde has ended, but its dead remain." Spawned zombies persist.
+* A restart resumes a running horde: its remaining time, next wave and score (defenders,
+  fallen, kills) are saved (`seventhnight-horde-remaining`, `seventhnight-horde-record`).
+* Starting another horde while one runs prolongs it and keeps the score.
 
 ### 4.6a The horde creature (2.3)
 
@@ -803,7 +807,7 @@ indexed bait piles.
   each tunic item: `RotTunicFirstWearDamage` (3) HP sickness at 0.5 HP/s. Visual:
   at asset finalize it copies the vanilla grass shirt's shape/attachment data
   and replaces cloth textures with `rotcoveredtunic-reference`.
-* **Eye bandage/eyepatch** (item IDs 3889/3890 or codes containing eyepatch,
+* **Eye bandage/eyepatch** (codes containing face-bandage, eyepatch,
   eye-bandage, …): worn → the player's pain vocalizations are muted (Harmony
   prefix on `EntityPlayer.PlayEntitySound`; watched bool `seventhnight-quiet-bandage`).
 
@@ -1026,8 +1030,7 @@ worth saving. Strongholds saved without strength load as copper (50).
 Pit bonfire block entity tree: `kindling` int, `burning` bool, `fuelStacks`
 int, `litAtHours` double, `fuelCoords` string `"x,y,z;x,y,z"`.
 
-**Not persisted (by design or known gap):** active horde timers (a restart ends
-a horde — known issue), spawn backoff, AI budgets, map opt-ins, mask wear
+**Not persisted (by design or known gap):** spawn backoff, AI budgets, map opt-ins, mask wear
 accumulators, pending death Alphas, infection hit queues, bait give-up memory.
 
 ---
@@ -1183,7 +1186,7 @@ in this document.
 ## 12. Known issues, tensions and open questions
 
 **Open issues (not yet fixed):**
-1. A server restart during a horde ends it (horde timers are real-time and in memory).
+1. *(Fixed: a horde resumes after a restart since 2.7.0, with its score since 2.10.1.)*
 2. `/zombieween` loses the second cure if a player's inventory accepts only one
    (vanilla `TryGiveItemstack` returns true on a partial insert).
 3. A scheduled horde is skipped if no Survival player is online between 17:55
@@ -1223,7 +1226,7 @@ in this document.
 
 * Noise model: gunshots, smithing, bells, doors as transient attraction instead
   of (or on top of) daily scores; line-of-sight + hearing detection.
-* Horde catch-up for late joiners; horde persistence across restarts.
+* Horde catch-up for late joiners.
 * Zone "threat level" HUD or bell variants; a craftable lookout tower that
   reveals nearby dormant counts.
 * Dormant variant memory (new save version) and "zone ecology" (e.g. bloaters
@@ -1529,7 +1532,7 @@ clamps (expressions refer to other keys).
 | `MaskDrainSeconds` | advanced | `1.0` | 1 – 600 | Seconds of crouching-with-mask per durability point. |
 | `RotTunicFirstWearDamage` | advanced | `3.0` | 0 – 20 | Total sickness damage the first time a tunic item is worn (0.5 HP/s). |
 | `RotTunicDrainSeconds` | advanced | `1.0` | 0.1 – 600 | Seconds worn per tunic durability point (any stance). |
-| `QuietEyeBandageItemIds` | advanced | `[3889, 3890]` | list | Legacy numeric item IDs treated as eye coverings (mutes pain sounds). |
+| `QuietEyeBandageItemIds` | advanced | `[]` | list | Extra numeric item IDs treated as eye coverings (mutes pain sounds). IDs differ between worlds; vanilla bandages are recognised by name, so this is normally empty. |
 | `EyeBandageCodeFragments` | advanced | `["eyepatch", "eye-patch", "eye-bandag…` | list | Item-code fragments treated as eye coverings. |
 | `EyeBandageInventoryClasses` | advanced | `["character", "accessory", "equipment…` | list | Inventory class-name fragments searched for eye coverings. |
 
@@ -1548,6 +1551,7 @@ clamps (expressions refer to other keys).
 | Key | File | Default | Valid range | Meaning |
 |---|---|---|---|---|
 | `LastSeenPursuitTuningVersion` | advanced | `0` | — | Upgrade marker; leave unchanged. |
+| `EyeBandageIdsVersion` | advanced | `0` | — | Upgrade marker; leave unchanged. |
 
 **Retired keys** (accepted when reading old files, removed on rewrite):
 `LastWatchEnabled`, `ZoneChangesBonusPerBlock`, `ZoneHotspotBonus`, `ZoneHotspotBlocksChanged`, `ZoneAttractionMinBlocksChanged`, `TurnedPlayersEnabled`, `TurnedPlayerTakesWornGear`, `ManualHordeMinDistance`, `ManualHordeMaxDistance`, `HordeInitialFallbackMaxDistance`, `HordeInitialRecoveryMaxDistance`, `MaxNaturalZombiesPerPlayerPerNight`, `AlphaFollowPlayerBreakChance`, `NpcPlayerRetargetChance`, `NpcPlayerRetargetIntervalSeconds`, `DormantWakeRangeMultiplier`, `RoamShambleSideDriftBlocks`, `RoamShambleSpeedVariation`, `LostTargetFollowThroughSeconds`, `LostTargetTurnSeconds`, `LostTargetTurnAngleDegrees`, `LostTargetFollowThroughDistanceBlocks`, `SiegeRepathDelaySeconds`, `CorpseSmallHides`
@@ -1812,7 +1816,7 @@ Ground-storage patch:
     "Beani"
   ],
   "description": "Unified zombie survival with zone spawning, dormant populations, migration, settlements, infection, and seventh-night hordes.",
-  "version": "2.10.0",
+  "version": "2.10.1",
   "side": "Universal",
   "requiredOnClient": true,
   "requiredOnServer": true,

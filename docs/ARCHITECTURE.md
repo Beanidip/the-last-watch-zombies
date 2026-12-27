@@ -45,6 +45,7 @@ Non-ModSystem services owned by `SeventhNightSystem`:
 | `StandaloneConfigStorage` | `src/StandaloneConfigStorage.cs` | Splits `Config` into main/advanced ModConfig JSON; retired keys |
 | `AdminConfiguration` | `src/AdminConfiguration.cs` | `/zombieconfig`, `/zombiediagnostics` (validate, save, and apply live via `ApplyLive`) |
 | `WorkBudget`, `WorkProfiler` | `src/WorkBudget.cs` | Shared per-second budgets for AI scans/routes; optional timing counters |
+| `StandingRoom` | `src/StandingRoom.cs` | Nearest place to stand in a column; route goals are snapped to it (2.10.1) |
 | `SpawnRetryBackoff` | `src/SpawnRetryBackoff.cs` | Per-zone 15/30/60 s backoff after repeated placement failures |
 | `ZombieMaskService` | `src/ZombieMaskService.cs` | Funeral-mask camouflage + durability drain |
 | `RotCoveredTunicService` | `src/RotCoveredTunicService.cs` | Tunic camouflage, durability drain, first-wear sickness |
@@ -143,6 +144,8 @@ migration** when the calendar passes `ZoneMigrationHour` on a new day.
 | `thelastwatch-stake-timers` | `SeventhNightSystem` | JSON list | Triggered stake countdowns |
 | `seventhnight-day-origin` | `SeventhNightSystem` | 8-byte double | Day origin for the horde calendar (`OutbreakDays`) |
 | `seventhnight-last-natural-horde-night` | `SeventhNightSystem` | 8-byte long | Last scheduled horde night already run |
+| `seventhnight-horde-remaining` | `SeventhNightSystem` | 16 bytes (two longs) | Real time left of a running horde and until its next wave (2.7) |
+| `seventhnight-horde-record` | `SeventhNightSystem` | JSON `HordeRecord` | Its score: defenders, fallen, kills (2.10.1; empty when none runs) |
 | `lastwatch-zombie-spawns-paused` | `SeventhNightSystem` | 1 byte | `/zombiepause` state |
 
 Entity/player attributes: infection (`seventhnight-infection-seconds`,
@@ -156,8 +159,7 @@ Load failures of either JSON blob throw, schedule a server shutdown and refuse
 to save, so a corrupt blob is never overwritten with empty data
 (`SeventhNightSystem.LoadPopulation`, `LastWatchZones.Load`).
 
-**Not persisted:** active horde state (`hordeUntilMs`, wave timers — real-time,
-in memory), spawn backoff, AI budgets, map opt-ins, mask wear accumulators,
+**Not persisted:** spawn backoff, AI budgets, map opt-ins, mask wear accumulators,
 pending death Alphas, hit queues for infection.
 
 ## 7. Configuration files

@@ -185,7 +185,8 @@ The mod writes two JSON files under `VintagestoryData/ModConfig/`. Defaults belo
 | `AlphaMigrationPackSize` | `5` |
 | `StabilizerMinIntervalHours` | `24.0` |
 | `StabilizerIntoxicationAmount` | `0.9` |
-| `QuietEyeBandageItemIds` | `[3889, 3890]` |
+| `QuietEyeBandageItemIds` | `[]` |
+| `EyeBandageIdsVersion` | `0` |
 | `MaskDrainSeconds` | `1.0` |
 | `RotTunicFirstWearDamage` | `3.0` |
 | `RotTunicDrainSeconds` | `1.0` |

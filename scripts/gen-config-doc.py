@@ -52,7 +52,7 @@ D = {
     "HordeMinutesBeforeStartHour": "Minutes before HordeStartHour that a scheduled horde begins (17:55 by default).",
     "HordeMigrationMaxZoneSteps": "Zone steps a migrant may take when a horde is active at the roll (1–2).",
     "HordeEveryDays": "Scheduled horde every N in-game nights (night N where N % this == 0).",
-    "HordeDurationSeconds": "Real seconds a horde lasts (natural or /zombiehordestart). Not persisted across restart.",
+    "HordeDurationSeconds": "Real seconds a horde lasts (natural or /zombiehordestart)..",
     "HordeWaveIntervalSeconds": "Real seconds between reinforcement waves.",
     "HordeWaveMinZombiesPerPlayer": "Minimum zombies per eligible player per reinforcement wave.",
     "HordeInitialMinZombiesPerPlayer": "Minimum zombies per player in the opening wave; shortfalls are retried.",
@@ -168,7 +168,8 @@ D = {
     "MaskDrainSeconds": "Seconds of crouching-with-mask per durability point.",
     "RotTunicFirstWearDamage": "Total sickness damage the first time a tunic item is worn (0.5 HP/s).",
     "RotTunicDrainSeconds": "Seconds worn per tunic durability point (any stance).",
-    "QuietEyeBandageItemIds": "Legacy numeric item IDs treated as eye coverings (mutes pain sounds).",
+    "QuietEyeBandageItemIds": "Extra numeric item IDs treated as eye coverings (mutes pain sounds). IDs differ between worlds; vanilla bandages are recognised by name, so this is normally empty.",
+    "EyeBandageIdsVersion": M,
     "EyeBandageCodeFragments": "Item-code fragments treated as eye coverings.",
     "EyeBandageInventoryClasses": "Inventory class-name fragments searched for eye coverings.",
     # --- combat & AI

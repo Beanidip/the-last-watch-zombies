@@ -1,3 +1,15 @@
+# 2.10.1 — fixes from a code review (unreleased)
+- **Works in Exploration worlds** and any other world with a monster grace timer.
+  Before, the mod failed to start there.
+- **Your things survive a crash.** If the server dies right after someone kills your
+  survivor zombie, the body comes back with everything on it.
+- **Zombies stand around less.** They find their way over uneven ground, and stop
+  pushing against corners and low beams.
+- **Hordes remember.** Kills and defenders survive a restart, and starting a horde
+  by hand on a horde night counts once.
+- **Eye bandages work in every world**, not only where their item number matched.
+- Creative time pauses an infection.
+
 # 2.10.0 — fair play, held ground, busy servers (unreleased)
 **Back up your world first.** Worlds from every older version load, but a world
 saved by 2.10 will not open in 2.9 or older.

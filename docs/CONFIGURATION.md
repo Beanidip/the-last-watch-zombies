@@ -291,7 +291,7 @@ bash scripts/refresh-config-files.sh vs-server
 | `MaskDrainSeconds` | advanced | `1.0` | A | Seconds of crouching-with-mask per durability point. |
 | `RotTunicFirstWearDamage` | advanced | `3.0` | A | Total sickness damage the first time a tunic item is worn (0.5 HP/s). |
 | `RotTunicDrainSeconds` | advanced | `1.0` | A | Seconds worn per tunic durability point (any stance). |
-| `QuietEyeBandageItemIds` | advanced | `[3889, 3890]` | A | Legacy numeric item IDs treated as eye coverings (mutes pain sounds). |
+| `QuietEyeBandageItemIds` | advanced | `[]` | A | Extra numeric item IDs treated as eye coverings (mutes pain sounds). IDs differ between worlds; vanilla bandages are recognised by name, so this is normally empty. |
 | `EyeBandageCodeFragments` | advanced | `["eyepatch", "eye-patch", "eye-bandag…` | A | Item-code fragments treated as eye coverings. |
 | `EyeBandageInventoryClasses` | advanced | `["character", "accessory", "equipment…` | A | Inventory class-name fragments searched for eye coverings. |
 
@@ -310,6 +310,7 @@ bash scripts/refresh-config-files.sh vs-server
 | Key | File | Default | St | Description |
 |---|---|---|---|---|
 | `LastSeenPursuitTuningVersion` | advanced | `0` | M | Upgrade marker; leave unchanged. |
+| `EyeBandageIdsVersion` | advanced | `0` | M | Upgrade marker; leave unchanged. |
 
 ## Retired keys (accepted on read, removed on write)
 

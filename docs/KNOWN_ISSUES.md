@@ -48,7 +48,7 @@ perf risk), Low (cosmetic, diagnostics, docs).
 | 24 | `/zombieween` over the cap disabled natural dormancy | Population | Confirmed (code) | Medium | review 2.9 | Fixed 2.2.1 |
 | 25 | 2.2 instability/rift leak nearly inert on vanilla surface stability | Variants | Confirmed (engine) | High | review 2.3 | Fixed 2.2.1 (recalibrated) |
 | 26 | Volume settings bound to pitch; `smallhurt` not muted; deaths named "a wild animal" | Content | Confirmed (engine) | Medium | review 3.1, 3.3, 3.4 | Fixed 2.2.1 |
-| 27 | Remaining review findings (sneak flicker, LOS through open doors, knockback key, hard-coded item IDs, bonfire unload, worldgen stakes, pathfinding bursts, …) | Various | See review | Medium–Low | `docs/REVIEW_2026-12.md` §3–5 | Partly fixed 2.10 (sneak flicker, open doors, knockback key, bonfire unload); rest open |
+| 27 | Remaining review findings (sneak flicker, LOS through open doors, knockback key, hard-coded item IDs, bonfire unload, worldgen stakes, pathfinding bursts, …) | Various | See review | Medium–Low | `docs/REVIEW_2026-12.md` §3–5 | Partly fixed 2.10 (sneak flicker, open doors, knockback key, bonfire unload) and 2.10.1 (hard-coded item IDs); rest open |
 
 ---
 
