@@ -896,17 +896,21 @@ public partial class Zombie : EntityAgent
     }
 
     // The body of every zombie type, and the step the engine lets it climb.
-    const double BodyHeight = 1.85, StepHeight = .6;
+    const double BodyHeight = 1.85, StepHeight = .6, BodyRadius = .3;
 
     // Does this block stop a zombie whose feet are at this height? Snow, slabs
-    // and other blocks it simply steps onto do not.
-    bool InTheWay(BlockPos pos, Block block, double feet)
+    // and other blocks it simply steps onto do not. With x and z, only what touches
+    // the body at that spot counts: an open door is folded away to the side.
+    bool InTheWay(BlockPos pos, Block block, double feet, double? x = null, double? z = null)
     {
         if (block.Id == 0) return false;
         foreach (var box in block.GetCollisionBoxes(World.BlockAccessor, pos) ?? [])
-            if (box != null && pos.Y + box.Y2 > feet + StepHeight) return true;
+            if (box != null && pos.Y + box.Y2 > feet + StepHeight &&
+                Touches(x - pos.X, box.X1, box.X2) && Touches(z - pos.Z, box.Z1, box.Z2)) return true;
         return false;
     }
+    static bool Touches(double? centre, float from, float to) =>
+        centre is not double c || (c + BodyRadius > from && c - BodyRadius < to);
 
     // Probe the first obstruction along a HORIZONTAL approach at torso height.
     // Unlike the old ray toward a high target, this cannot dig through ceilings/floors.
@@ -919,7 +923,6 @@ public partial class Zombie : EntityAgent
         double distance = Math.Sqrt(dx * dx + dz * dz);
         if (distance <= 1.1) return null;
         double end = Math.Min(C.BlockBreakReach, distance - .3);
-        var seen = new HashSet<string>();
         for (double travel = .4; travel <= end; travel += .2)
         {
             double x = from.X + dx * travel / distance, z = from.Z + dz * travel / distance;
@@ -930,10 +933,9 @@ public partial class Zombie : EntityAgent
             for (int y = (int)Math.Floor(Pos.Y + .5); y < Pos.Y + BodyHeight; y++)
             {
                 var pos = new BlockPos((int)Math.Floor(x), y, (int)Math.Floor(z), Pos.Dimension);
-                if (!seen.Add($"{pos.X}:{pos.Y}:{pos.Z}")) continue;
                 if (World.BlockAccessor.GetChunkAtBlockPos(pos) == null) return null;
                 var block = World.BlockAccessor.GetBlock(pos);
-                if (!InTheWay(pos, block, Pos.Y)) continue;
+                if (!InTheWay(pos, block, Pos.Y, x, z)) continue;
                 // A protected block stops the siege attempt. Never break through
                 // another player's land claim or a block entity behind a wall.
                 return IsSafeToSiege(pos, block) ? pos : null;

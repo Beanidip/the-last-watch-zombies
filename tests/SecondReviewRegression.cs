@@ -287,6 +287,8 @@ public static partial class VariantRegression
         check(Struck() is { X: 1, Y: 65 }, "siege from a stone path or farmland: the wall, not the ground");
         f.Beam = (1, 66);
         check(Struck() is { X: 1, Y: 66 }, "and the block at head height after it");
+        f.OpenDoor = true;
+        check(Struck() == null, "an open door at the side is not in the way");
         f.Beam = null;
         check(Struck() == null, "the path itself is never what stops a zombie");
     }

@@ -26,7 +26,7 @@ A code review of 2.10.0 against the decompiled 1.22.7 engine. No new features.
   of their routes failed, so they stood still.
 - Zombies standing on a stone path, a slab or farmland attack the wall in front of
   them. They used to tear up the path one block at a time, and from farmland they
-  could not attack a wall at all.
+  could not attack a wall at all. An open door no longer shields what is behind it.
 - Zombies no longer walk straight at prey through a beam at head height, and one
   caught on a corner asks for a route instead of pushing for ever.
 - Straight chases work outside the main dimension.

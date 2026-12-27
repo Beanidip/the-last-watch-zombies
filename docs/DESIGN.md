@@ -703,7 +703,8 @@ if `SiegeEnabled` and `BlockBreakingEnabled`:
   block on a horizontal torso-height ray toward the target**, within
   `BlockBreakReach` (2.2) blocks — feet level first, then head level (it cannot
   dig through floors/ceilings). Blocks it can step onto (up to .6 above its
-  feet: snow, slabs, the path or farmland it stands on) are passed over.
+  feet: snow, slabs, the path or farmland it stands on) and open doors folded
+  to the side are passed over.
 * Never strike: claimed blocks (`ProtectClaims`), blocks with block entities
   (chests, doors, machines, bonfires), codes containing bedrock, mantle,
   barrier, admin, creative, unbreakable, reinforcement, portal, or
