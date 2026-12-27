@@ -128,6 +128,10 @@ public static partial class VariantRegression
         check(director.ZonesWithWalkingDead().Count == 0, "tonight's horde does not");
         var old = f.Zombie("zombie"); f.Loaded[old.EntityId] = old;
         check(director.ZonesWithWalkingDead().Values.Sum() == 1, "an ordinary zombie does, horde or not");
+        var crowd = (HordeZombie)f.Zombie("horde");
+        check(crowd.WatchedAttributes.GetFloat("regenSpeed", 1) == 1, "creatures heal by default");
+        crowd.PrepareMembers(10, 200);
+        check(crowd.WatchedAttributes.GetFloat("regenSpeed", 1) == 0, "a horde creature does not: its fallen bodies stay down");
     }
 
     static void EyeBandages(Action<bool, string> check)

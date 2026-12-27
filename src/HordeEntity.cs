@@ -96,7 +96,13 @@ public sealed class HordeZombie : Zombie
         WatchedAttributes.SetInt(MembersKey, members);
         WatchedAttributes.SetInt(AliveKey, members);
         WatchedAttributes.SetFloat(MaxHealthKey, maxHealth);
+        StopHealing();
     }
+
+    // The engine heals every creature a little (much faster while players sleep).
+    // Fallen bodies do not come back, so the healed health would make the ones
+    // still standing tougher than ten zombies ever were.
+    void StopHealing() => WatchedAttributes.SetFloat("regenSpeed", 0);
 
     public override void OnEntitySpawn()
     {
@@ -122,6 +128,7 @@ public sealed class HordeZombie : Zombie
         // take the size and health from the settings. Saved hordes already
         // carry their members and are left alone.
         if (!WatchedAttributes.HasAttribute(MembersKey)) PrepareMembers(C.HordeEntityMembers, C.HordeEntityHealth);
+        else StopHealing(); // saved before 2.10.1
         ApplySelectionBox();
     }
 

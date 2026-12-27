@@ -23,6 +23,8 @@ A code review of 2.10.0 against the decompiled 1.22.7 engine. No new features.
 - Zombies no longer walk straight at prey through a beam at head height, and one
   caught on a corner asks for a route instead of pushing for ever.
 - Straight chases work outside the main dimension.
+- In a big crowd every zombie can be caught by stakes. The shared limit on looking
+  for them always refused the same ones.
 ### Fixed: hordes
 - Kills, defenders and deaths survive a restart in the middle of a horde.
 - `/zombiehordestart` on a horde night counts that night once, not twice.
@@ -30,6 +32,8 @@ A code review of 2.10.0 against the decompiled 1.22.7 engine. No new features.
   rolled special that does not fit rises as a normal zombie.
 - Tonight's horde no longer makes a cleared zone count as dirty for held ground.
 - `/zombiehorde` and the end message respect the monster grace timer.
+- A damaged horde creature no longer heals. Its fallen bodies stayed down while
+  the health of the rest grew, most of all while players slept.
 ### Fixed: smaller things
 - Eye bandages are recognised by name (`clothes-face-bandage…`). The old numeric
   IDs differ between worlds and could mute the wrong item; untouched defaults are
