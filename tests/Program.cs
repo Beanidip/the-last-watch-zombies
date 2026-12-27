@@ -185,6 +185,7 @@ ZonePinRegression.Run(Check);
 ReviewFixRegression.Run(Check);
 OnePageRegression.Run(Check);
 VariantRegression.RunOnePage(Check);
+VariantRegression.RunReview2101(Check);
 Console.WriteLine($"PASS: {passed} regression assertions");
 
 public class Fake : DispatchProxy

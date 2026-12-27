@@ -745,7 +745,7 @@ public sealed partial class LastWatchZones : ModSystem, IZombieWorldDirector
     internal void Hunted(Entity killed, DamageSource source)
     {
         if (!zonesLoaded || !core.Settings.LastWatchEnabled || core.Settings.ZoneHuntNoise <= 0 ||
-            !IsHunt(killed, source)) return;
+            !IsHunt(killed, source) || !MakesNoise((source.GetCauseEntity() as EntityPlayer)?.Player)) return;
         var pos = killed.Pos;
         AddNoise(GetOrCreate(WatchZone.FromBlock((int)Math.Floor(pos.X), (int)Math.Floor(pos.Z), pos.Dimension)),
             core.Settings.ZoneHuntNoise, core.Settings);
@@ -1015,8 +1015,15 @@ public sealed partial class LastWatchZones : ModSystem, IZombieWorldDirector
         // Mark the day rolled even if the roll throws, so a broken roll is
         // reported once instead of retried every slice.
         lastRoll = s.Today;
-        try { RunMigration(s); }
-        finally { RecordStillBurningBonfires(s.Today + 1); } // a fire alight at sunset counts next cycle
+        bool rolled = false;
+        try { RunMigration(s); rolled = true; }
+        finally
+        {
+            // A roll that broke must not cost the zones their next night.
+            if (!rolled && s.FinishDay)
+                foreach (var zone in zones.Values) ResetDailyAllowances(zone, s.Today);
+            RecordStillBurningBonfires(s.Today + 1); // a fire alight at sunset counts next cycle
+        }
     }
     public sealed class ZoneView
     {
@@ -1030,10 +1037,13 @@ public sealed partial class LastWatchZones : ModSystem, IZombieWorldDirector
     public void UpdateBonfire(BlockPos pos, double burnUntilHours, int stacks)
     {
         if (sapi == null) return;
-        var state = GetOrCreate(WatchZone.FromBlock(pos.X,pos.Z,pos.dimension));
+        var zone = WatchZone.FromBlock(pos.X,pos.Z,pos.dimension);
+        if (stacks <= 0 && !zones.ContainsKey(zone)) return;
+        var state = GetOrCreate(zone);
         var marker = state.Bonfires.FirstOrDefault(b => b.X==pos.X && b.Y==pos.Y && b.Z==pos.Z);
         if (marker == null)
         {
+            if (stacks <= 0) return; // a removed fire leaves no record behind
             marker=BuildingAt(pos);
             state.Bonfires.Add(marker);
         }
@@ -1587,6 +1597,13 @@ public sealed partial class LastWatchZones : ModSystem, IZombieWorldDirector
         {
             List<WatchZone> explored;
             lock (exploredLock) explored = exploredZones.ToList();
+            // Start somewhere else each sunset: the few leaks allowed per day
+            // must not always go to the first zones ever explored.
+            if (explored.Count > 1)
+            {
+                int from = sapi.World.Rand.Next(explored.Count);
+                explored = explored.Skip(from).Concat(explored.Take(from)).ToList();
+            }
             leaked = RunRiftLeak(explored, sapi.World.SeaLevel);
             core.Profiler.Count("migration.riftLeak", leaked);
         }

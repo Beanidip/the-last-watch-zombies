@@ -9,6 +9,8 @@ namespace SeventhNightZombies;
 // stored, none walking) counts one held night, and one zombie fewer rises there
 // per night. A death takes two nights back, an empty zone loses one per sunset.
 // Migrations, hordes and pins are untouched: held ground is calmer, never safe.
+// The horde starts minutes before the sunset roll, so the zombies it has just
+// brought do not make a clear zone count as dirty that evening.
 public static class HeldGroundRules
 {
     public static int Next(int held, bool lived, bool clear, int deaths, int max)
@@ -78,11 +80,12 @@ public sealed partial class LastWatchZones
                     p.SendMessage(0, text, EnumChatType.Notification);
         }
     }
-    Dictionary<WatchZone, int> ZonesWithWalkingDead()
+    internal Dictionary<WatchZone, int> ZonesWithWalkingDead()
     {
         var result = new Dictionary<WatchZone, int>();
         foreach (var e in sapi.World.LoadedEntities?.Values ?? Enumerable.Empty<Entity>())
-            if (e is Zombie z && z.Alive && !z.IsDormant)
+            if (e is Zombie z && z.Alive && !z.IsDormant &&
+                !(core.Horde && z.WatchedAttributes.GetBool(SeventhNightSystem.HordeSpawnKey)))
             {
                 var zone = WatchZone.FromBlock((int)Math.Floor(e.Pos.X), (int)Math.Floor(e.Pos.Z), e.Pos.Dimension);
                 result[zone] = result.GetValueOrDefault(zone) + z.ActiveWeight;

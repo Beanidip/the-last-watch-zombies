@@ -1,3 +1,5 @@
+using System.Text;
+using Newtonsoft.Json;
 using Vintagestory.API.Common;
 using Vintagestory.API.Common.Entities;
 using Vintagestory.API.Server;
@@ -34,6 +36,16 @@ public static class HordeNightRules
     }
 }
 
+// The running horde's score, saved beside its remaining time (2.10.1).
+public sealed class HordeRecord
+{
+    public bool Scheduled;
+    public int Came, Killed;
+    public string[] Defenders = [];
+    public string[] Fallen = [];
+    public Dictionary<string, int> Kills = new();
+}
+
 public partial class SeventhNightSystem
 {
     // Server-only, saved with the player; survives death.
@@ -54,8 +66,54 @@ public partial class SeventhNightSystem
         hordeRecordOpen = true;
         NoteHordeDefenders();
     }
-    // A horde that was running when the server stopped goes on after the restart;
-    // whoever is online then counts as defending it (kills before it are lost).
+    // Another horde called while one runs prolongs it: the score goes on, and a
+    // scheduled night stays a scheduled night.
+    void OpenHordeRecord(bool scheduled)
+    {
+        if (!hordeRecordOpen) { ResetHordeRecord(scheduled); return; }
+        hordeScheduled |= scheduled;
+        NoteHordeDefenders();
+    }
+    // Marks this horde night as done. False when it already was.
+    bool TakeHordeNight(long night)
+    {
+        if (night == lastNaturalHordeNight) return false;
+        lastNaturalHordeNight = night;
+        Server.WorldManager.SaveGame.StoreData("seventhnight-last-natural-horde-night", BitConverter.GetBytes(night));
+        return true;
+    }
+
+    const string HordeRecordKey = "seventhnight-horde-record";
+    void SaveHordeRecord()
+    {
+        byte[] data = Array.Empty<byte>();
+        if (Horde && hordeRecordOpen)
+            data = Encoding.UTF8.GetBytes(JsonConvert.SerializeObject(new HordeRecord
+            {
+                Scheduled = hordeScheduled, Came = hordeCame, Killed = hordeKillsTotal,
+                Defenders = hordeDefenders.ToArray(), Fallen = hordeFallen.ToArray(), Kills = new(hordeKills)
+            }));
+        Server.WorldManager.SaveGame.StoreData(HordeRecordKey, data);
+    }
+    // Only after RestoreHorde brought the horde itself back.
+    void RestoreHordeRecord()
+    {
+        var data = Server.WorldManager.SaveGame.GetData(HordeRecordKey);
+        if (!Horde || data == null || data.Length == 0) return;
+        var record = JsonConvert.DeserializeObject<HordeRecord>(Encoding.UTF8.GetString(data));
+        if (record == null) return;
+        hordeDefenders.Clear(); hordeFallen.Clear(); hordeKills.Clear();
+        hordeDefenders.UnionWith((record.Defenders ?? []).Where(uid => uid != null));
+        hordeFallen.UnionWith((record.Fallen ?? []).Where(uid => uid != null));
+        foreach (var (uid, kills) in record.Kills ?? new()) hordeKills[uid] = Math.Max(0, kills);
+        hordeCame = Math.Max(0, record.Came);
+        hordeKillsTotal = Math.Max(0, record.Killed);
+        hordeScheduled = record.Scheduled;
+        hordeRecordOpen = true;
+    }
+
+    // A horde saved by a version without a record (before 2.10.1) goes on after
+    // the restart; whoever is online then counts as defending it.
     bool hordeRecordOpen;
     void ResumeHordeRecord(bool horde)
     {

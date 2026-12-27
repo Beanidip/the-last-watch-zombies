@@ -176,7 +176,8 @@ public class Config
     // strengths, from weakest at dose one to strongest at the sixth dose.
     // Purely visual: does not add mushroom food, poison, or saturation effects.
     public bool CurePsychedelicEnabled = true;
-    public int[] QuietEyeBandageItemIds = [3889, 3890];
+    public int[] QuietEyeBandageItemIds = [];
+    public int EyeBandageIdsVersion = 0;
     // Corpse lifetime is in real seconds while the corpse chunk is loaded.
     public double CorpseDelaySeconds = 30;
     public int CorpseRot = 3;
@@ -562,7 +563,7 @@ public class Config
         StabilizerIntoxicationAmount = Finite(StabilizerIntoxicationAmount, .9, 0, 1);
         StabilizerMaxUses = Math.Clamp(StabilizerMaxUses, 1, 10);
         StabilizerMinIntervalHours = Finite(StabilizerMinIntervalHours, 24, 0, 168);
-        QuietEyeBandageItemIds ??= [3889, 3890];
+        QuietEyeBandageItemIds ??= [];
         CorpseDelaySeconds = Finite(CorpseDelaySeconds, 30, 1, 3600);
         CorpseRot = Math.Clamp(CorpseRot, 0, 64);
         CorpseBones = Math.Clamp(CorpseBones, 0, 64);
@@ -788,7 +789,9 @@ public static class Rules
         // Recognize all normal left/right/variant eyepatches regardless of
         // older serialized EyeBandageCodeFragments settings. A newly made
         // world does NOT reset the server's existing mod configuration.
-        string[] builtIn = ["eyepatch", "eye-patch", "eyebandage", "eye-bandage", "eye-cover", "eyecover", "bandage-eye", "patch-eye"];
+        string[] builtIn = ["eyepatch", "eye-patch", "eyebandage", "eye-bandage", "eye-cover", "eyecover", "bandage-eye", "patch-eye",
+            // Vanilla: clothes-face-bandageeyes, -bandageleft, -bandageright.
+            "face-bandage"];
         return builtIn.Any(part => code.Contains(part, StringComparison.OrdinalIgnoreCase)) ||
             (fragments?.Any(part => !string.IsNullOrWhiteSpace(part) &&
                 code.Contains(part, StringComparison.OrdinalIgnoreCase)) == true);

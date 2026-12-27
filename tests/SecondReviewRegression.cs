@@ -1,0 +1,181 @@
+using System.Reflection;
+using System.Runtime.CompilerServices;
+using System.Text;
+using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
+using SeventhNightZombies;
+using Vintagestory.API.Client;
+using Vintagestory.API.Common;
+using Vintagestory.API.Common.Entities;
+using Vintagestory.API.MathTools;
+
+public static partial class VariantRegression
+{
+    // 2.10.1: fixes from the second whole-mod read.
+    public static void RunReview2101(Action<bool, string> check)
+    {
+        HordeCredit(check);
+        HordeRestart(check);
+        HordeAndHeldGround(check);
+        EyeBandages(check);
+        ClientConfig(check);
+        OnePlayerFails(check);
+        SmallRecords(check);
+    }
+
+    static Fixture HordeNight(int held)
+    {
+        var f = new Fixture(true) { Terrain = 64 }; f.Now = 1000;
+        _ = f.Core.OutbreakDays; // the outbreak starts on day 0
+        f.Day = 6.8;
+        f.Core.SetWorldRulesForTests(0, false);
+        f.Player.Attributes.SetInt(SeventhNightSystem.HordesHeldKey, held);
+        SilentServerPlayer.Messages.Clear();
+        return f;
+    }
+    static int Held(Fixture f) => SeventhNightSystem.HordesHeld(f.Player);
+
+    static void HordeCredit(Action<bool, string> check)
+    {
+        static DamageSource Blow(Fixture x) => new() { Source = EnumDamageSource.Player, SourceEntity = x.Player };
+        var f = HordeNight(5);
+        Call(f.Core, "BeginHorde", true);
+        f.Core.NoteZombiePutDown(Blow(f), 4);
+        Call(f.Core, "BeginHorde", false);
+        SilentServerPlayer.Messages.Clear();
+        Call(f.Core, "EndHorde");
+        check(Held(f) == 6 && SilentServerPlayer.Messages.Single().Contains("You put down 4 of them"),
+            "/zombiehordestart during the seventh night keeps the score and the held night");
+
+        f = HordeNight(5);
+        Call(f.Core, "BeginHorde", false);
+        Call(f.Core, "EndHorde");
+        check(Held(f) == 6 && !f.Core.TryStartScheduledHordeBeforeMigration(true), "a horde summoned in place of the seventh night counts as it");
+        Call(f.Core, "BeginHorde", false);
+        Call(f.Core, "EndHorde");
+        check(Held(f) == 6, "a second one the same night does not count again");
+
+        f = HordeNight(5); f.Day = 4.8;
+        Call(f.Core, "BeginHorde", false);
+        Call(f.Core, "EndHorde");
+        check(Held(f) == 5, "a horde summoned on another night never counts");
+
+        f = HordeNight(5);
+        Call(f.Core, "BeginHorde", true);
+        f.Now += (long)(f.Core.Settings.HordeDurationSeconds * 1000) + 1;
+        SilentServerPlayer.Messages.Clear();
+        Call(f.Core, "BeginHorde", false);
+        check(Held(f) == 6 && SilentServerPlayer.Messages.Any(m => m.Contains("held 6 seventh nights")),
+            "a horde that just ran out is reported before the next one starts");
+    }
+
+    static void HordeRestart(Action<bool, string> check)
+    {
+        var f = HordeNight(5);
+        Call(f.Core, "BeginHorde", true);
+        f.Core.NoteZombiePutDown(new DamageSource { Source = EnumDamageSource.Player, SourceEntity = f.Player }, 3);
+        Call(f.Core, "NoteHordeDeath", "test");
+        Call(f.Core, "SaveHordeRemaining"); Call(f.Core, "SaveHordeRecord");
+
+        Fixture Restarted(Fixture from, bool withRecord)
+        {
+            var g = HordeNight(5); g.Now = 50; g.Day = 7.01;
+            foreach (var (key, bytes) in from.Saved) g.Saved[key] = bytes;
+            if (!withRecord) g.Saved.Remove("seventhnight-horde-record");
+            Call(g.Core, "RestoreHorde"); Call(g.Core, "RestoreHordeRecord");
+            Call(g.Core, "ResumeHordeRecord", g.Core.Horde);
+            return g;
+        }
+        var after = Restarted(f, true);
+        check(after.Core.Horde, "the horde goes on after a restart");
+        SilentServerPlayer.Messages.Clear();
+        Call(after.Core, "EndHorde");
+        check(Held(after) == 4 && SilentServerPlayer.Messages.Single().Contains("You put down 3 of them") &&
+              SilentServerPlayer.Messages.Single().Contains("1 defender fell"), "with its score and its fallen");
+        Call(after.Core, "SaveHordeRemaining"); after.Now += 10_000_000; Call(after.Core, "SaveHordeRecord");
+        check(after.Saved["seventhnight-horde-record"].Length == 0, "no horde, no saved score");
+
+        after = Restarted(f, false);
+        Call(after.Core, "EndHorde");
+        check(after.Core.Horde && Held(after) == 6, "a save from 2.10.0 without a score still resumes as before");
+
+        var summoned = HordeNight(5); summoned.Day = 4.8;
+        Call(summoned.Core, "BeginHorde", false);
+        Call(summoned.Core, "SaveHordeRemaining"); Call(summoned.Core, "SaveHordeRecord");
+        after = Restarted(summoned, true);
+        Call(after.Core, "EndHorde");
+        check(Held(after) == 5, "a summoned horde does not turn into a seventh night by restarting");
+    }
+
+    static void HordeAndHeldGround(Action<bool, string> check)
+    {
+        var f = HordeNight(0);
+        var director = new LastWatchZones();
+        Set(director, "core", f.Core); Set(director, "sapi", f.Api);
+        var fresh = f.Zombie("zombie"); fresh.WatchedAttributes.SetBool(SeventhNightSystem.HordeSpawnKey, true);
+        f.Loaded[fresh.EntityId] = fresh;
+        check(director.ZonesWithWalkingDead().Values.Sum() == 1, "last week's horde zombie still keeps a zone from being clear");
+        Call(f.Core, "BeginHorde", true);
+        check(director.ZonesWithWalkingDead().Count == 0, "tonight's horde does not");
+        var old = f.Zombie("zombie"); f.Loaded[old.EntityId] = old;
+        check(director.ZonesWithWalkingDead().Values.Sum() == 1, "an ordinary zombie does, horde or not");
+    }
+
+    static void EyeBandages(Action<bool, string> check)
+    {
+        var c = new Config(); c.Validate();
+        foreach (var item in new[] { "bandageeyes", "bandageleft", "bandageright", "eyepatchleatherleft", "eyepatchstuddedright" })
+            check(Rules.IsEyeCovering(1, "game:clothes-face-" + item, c), "vanilla eye covering known by name: " + item);
+        check(!Rules.IsEyeCovering(3889, "game:clothes-face-glasses", c) && !Rules.IsEyeCovering(1, "game:bandage-clean", c),
+            "neither an item number nor a medical bandage counts");
+        Config Migrated(string json)
+        {
+            var old = new Config(); JsonConvert.PopulateObject(json, old);
+            StandaloneConfigStorage.MigrateEyeBandageIds(old); return old;
+        }
+        check(Migrated("{\"QuietEyeBandageItemIds\":[3889,3890]}").QuietEyeBandageItemIds.Length == 0, "the old default numbers are dropped");
+        check(Migrated("{\"QuietEyeBandageItemIds\":[12]}").QuietEyeBandageItemIds.SequenceEqual([12]), "an admin's own numbers are kept");
+        check(Migrated("{\"QuietEyeBandageItemIds\":[3889,3890],\"EyeBandageIdsVersion\":1}").QuietEyeBandageItemIds.Length == 2, "only once");
+    }
+
+    static void ClientConfig(Action<bool, string> check)
+    {
+        var logger = Fake.Make<ILogger>((m, a) => null);
+        var client = Fake.Make<ICoreClientAPI>((m, a) => m.Name switch
+        {
+            "get_Logger" => logger,
+            "LoadModConfig" => (string)a[0] == StandaloneConfigStorage.MainFile
+                ? throw new JsonReaderException("typo") : new JObject { ["MaskDrainSeconds"] = 3 },
+            _ => null
+        });
+        Config read = null;
+        try { read = StandaloneConfigStorage.LoadClient(client); } catch { }
+        check(read != null && read.MaskDrainSeconds == 3, "a typo in one client config file costs that file, not the mod");
+    }
+
+    static void OnePlayerFails(Action<bool, string> check)
+    {
+        var f = HordeNight(0); f.Day = 6.75;
+        Set(f.Core, "populationLoaded", true);
+        // A player whose inventory (or modded item) throws every second.
+        Set(f.Core, "masks", null);
+        long before = SafeCall.Failures("core.player");
+        Exception thrown = null;
+        try { Call(f.Core, "Tick", 1f); } catch (Exception e) { thrown = e; }
+        check(thrown == null && SafeCall.Failures("core.player") == before + 1, "one failing player is skipped, the rest of the second goes on: " + thrown?.InnerException);
+    }
+
+    static void SmallRecords(Action<bool, string> check)
+    {
+        var world = new StabilityRegression.World();
+        var director = StabilityRegression.Director(world, out var zones);
+        director.UpdateBonfire(new BlockPos(5, 64, 5, 0), 0, 0);
+        check(zones.Count == 0, "removing a bonfire that was never lit leaves no zone record");
+
+        var f = new Fixture();
+        f.Saved["thelastwatch-stake-timers"] = Encoding.UTF8.GetBytes("[null,{\"Code\":null,\"Remaining\":3}]");
+        bool loaded = true;
+        try { Call(f.Core, "LoadStakeTimers"); } catch { loaded = false; }
+        check(loaded, "a damaged stake timer entry is skipped, not fatal to the world load");
+    }
+}
