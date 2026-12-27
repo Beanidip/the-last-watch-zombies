@@ -324,7 +324,7 @@ public partial class SeventhNightSystem
         }
         catch
         {
-            // Another mod's spawn handler or an item failed half way. A record left
+            // The body's setup, another mod or an item failed half way. A record left
             // awake would be cleared at the next world save, and the belongings with
             // it: stay dormant and try again later, without the unfinished body.
             record.Awake = false;

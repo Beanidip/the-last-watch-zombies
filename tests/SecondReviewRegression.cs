@@ -235,7 +235,7 @@ public static partial class VariantRegression
         try { woken = f.Core.WakeStoredSurvivor(record); } catch { }
         check(woken?.CarriedStacks == 1, "a survivor with one unreadable stack and look still wakes with the rest");
 
-        // Another mod's spawn handler throws half way through the wake.
+        // Something (another mod, say) throws half way through the wake.
         var g = new Fixture(cure: true) { SpawnFails = true };
         var kept = new StoredSurvivor { Id = "kept", OwnerName = "Kept", X = 2.5, Y = 65, Z = 2.5 };
         kept.Stacks.Add(new StoredSurvivorStack { Slot = SurvivorLoadout.FirstLoot, Code = "game:bread", Size = 2 });
