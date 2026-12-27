@@ -189,6 +189,11 @@ public static class StabilityRegression
               "abandoned pile is ignored for 60 s, then eligible again");
         state.Clear();
         check(state.Ignored(20000) != null, "clearing a target keeps the ignore memory");
+        check(!state.IgnoresAll(20000), "one pile out of reach leaves the others eligible");
+        state.Begin(new BlockPos(20, 64, 10, 0), 20, 20000);
+        state.GiveUp(35000);
+        check(state.IgnoresAll(35000) && state.IgnoresAll(94999) && !state.IgnoresAll(95000),
+              "a second pile out of reach sends the zombie hunting for 60 s instead of taking turns");
     }
 
     // Fake world for LastWatchZones: a block map, loaded-chunk set, block entities.

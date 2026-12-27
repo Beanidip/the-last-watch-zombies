@@ -790,7 +790,7 @@ nearest pile; at the pile (≤1.4 blocks horizontal, ≤1.5 vertical, clear bite
 line) they eat **one concentrate per pile every 2 s** (shared by all zombies),
 then return to normal behaviour when the pile is empty or gone (unrelated items
 in the pile stay). **Give-up rule:** a zombie that neither gets ≥1 block closer
-nor stands at the pile for 15 s ignores that pile for 60 s and hunts normally.
+nor stands at the pile for 15 s ignores that pile for 60 s and hunts normally (all bait, after a second such pile).
 Index is event-driven (ground-storage inventory changes) plus a 10 s sweep of
 indexed bait piles.
 

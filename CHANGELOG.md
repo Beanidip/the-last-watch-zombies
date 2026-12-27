@@ -32,6 +32,8 @@ A code review of 2.10.0 against the decompiled 1.22.7 engine. No new features.
   could not attack a wall at all. An open door no longer shields what is behind it.
 - Zombies no longer walk straight at prey through a beam at head height, and one
   caught on a corner asks for a route instead of pushing for ever.
+- Two piles of Rot Concentrate out of reach no longer keep a zombie busy for ever. After
+  the second it ignores all bait for 60 s and hunts.
 - Straight chases work outside the main dimension.
 - Armour stands and training dummies from other mods are no longer hunted as prey, nor
   are the game's own with `IgnoreVanillaAnimals` off. `TargetWhitelist` can add them.
@@ -68,7 +70,7 @@ A code review of 2.10.0 against the decompiled 1.22.7 engine. No new features.
 - Less work per chasing zombie when checking what a player wears.
 ### Saves and checks
 - `LastWatchSave` stays at v12. One new optional key, `seventhnight-horde-record`.
-- Release build without warnings and 3,056 regression assertions, against the real
+- Release build without warnings and 3,058 regression assertions, against the real
   1.22.7 server files. Not run on a server or in a game client.
 
 ## [2.10.0] — unreleased (branch `feature/2.10-one-page-design`)

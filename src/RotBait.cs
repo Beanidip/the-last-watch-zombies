@@ -31,7 +31,7 @@ public sealed class BaitPursuitState
     double bestDistance;
     long deadlineMs;
     BlockPos ignoredPile;
-    long ignoredUntilMs;
+    long ignoredUntilMs, noBaitUntilMs;
     public void Begin(BlockPos pile, double distance, long now)
     {
         Pile = pile;
@@ -51,10 +51,16 @@ public sealed class BaitPursuitState
     }
     public void GiveUp(long now)
     {
-        if (Pile != null) { ignoredPile = Pile.Copy(); ignoredUntilMs = now + RotBaitRules.IgnoreMs; }
+        if (Pile == null) return;
+        // Only one pile is remembered. A second one out of reach meanwhile means
+        // no bait at all for a while: two sealed piles would otherwise take turns
+        // and keep the zombie from hunting for ever.
+        if (Ignored(now) is { } other && !other.Equals(Pile)) noBaitUntilMs = now + RotBaitRules.IgnoreMs;
+        ignoredPile = Pile.Copy(); ignoredUntilMs = now + RotBaitRules.IgnoreMs;
         Pile = null;
     }
     public void Clear() => Pile = null;
+    public bool IgnoresAll(long now) => now < noBaitUntilMs;
     public BlockPos Ignored(long now) => ignoredPile != null && now < ignoredUntilMs ? ignoredPile : null;
 }
 
@@ -202,7 +208,7 @@ public partial class Zombie
         var local = SeventhNightSystem.LocalPosition(Pos);
         if (rotBaitTarget != null && (!RotBaitRules.InRange(local,Pos.Dimension,rotBaitTarget) ||
             !rotBaitSystem.Available(World,rotBaitTarget))) ReleaseRotBait();
-        if (rotBaitTarget == null && now >= nextRotBaitScanMs)
+        if (rotBaitTarget == null && now >= nextRotBaitScanMs && !baitPursuit.IgnoresAll(now))
         {
             nextRotBaitScanMs = now + 1000 + World.Rand.Next(250);
             rotBaitTarget = rotBaitSystem.Nearest(World,local,Pos.Dimension,baitPursuit.Ignored(now));
