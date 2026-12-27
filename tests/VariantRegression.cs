@@ -432,6 +432,7 @@ public static partial class VariantRegression
         public Dictionary<int,Item> Items=new();
         public bool NoSurvivorGear, NoCalendar;
         public (int X,int Y)? Beam;
+        public bool StonePath; // the ground's top layer is 15/16 high
         public System.Collections.IDictionary Loaded;
         public EntityAgent Target=new(){Alive=true};
         long nextId=1000;
@@ -440,9 +441,10 @@ public static partial class VariantRegression
             var air=new Block{BlockId=0,CollisionBoxes=Array.Empty<Cuboidf>()};
             var ground=new Block{BlockId=1,CollisionBoxes=new[]{new Cuboidf(0,0,0,1,1,1)}};
             ground.SideSolid[BlockFacing.UP.Index]=true;
+            var stonePath=new Block{BlockId=2,Code=new AssetLocation("game:stonepath-free"),CollisionBoxes=new[]{new Cuboidf(0,0,0,1,.9375f,1)}};
             var chunk=Fake.Make<IWorldChunk>((m,a)=>null);
             var blocks=Fake.Make<IBlockAccessor>((m,a)=>{
-                if(m.Name=="GetBlock") {BlockChecks++; return a.Length>1 && a[1] is int layer && layer==BlockLayersAccess.Fluid?air:Blocked || ((BlockPos)a[0]).Y<=64 || (LowCeiling && ((BlockPos)a[0]).Y>=67) || (Beam is var (bx,by) && ((BlockPos)a[0]).X==bx && ((BlockPos)a[0]).Y==by)?ground:air;}
+                if(m.Name=="GetBlock") {BlockChecks++; if(StonePath && a.Length==1 && ((BlockPos)a[0]).Y==64)return stonePath; return a.Length>1 && a[1] is int layer && layer==BlockLayersAccess.Fluid?air:Blocked || ((BlockPos)a[0]).Y<=64 || (LowCeiling && ((BlockPos)a[0]).Y>=67) || (Beam is var (bx,by) && ((BlockPos)a[0]).X==bx && ((BlockPos)a[0]).Y==by)?ground:air;}
                 if(m.Name=="BreakBlock"){BrokenBlocks++;return null;}
                 if(m.Name=="GetTerrainMapheightAt")return Terrain;
                 return m.Name=="GetChunkAtBlockPos"?chunk:null;

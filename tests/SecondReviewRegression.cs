@@ -30,6 +30,7 @@ public static partial class VariantRegression
         KillBeforeCrash(check);
         CalendarTurnedBack(check);
         OtherDimensionPursuit(check); MapOverlay(check); LogoutOnDeathScreen(check);
+        SiegeFromAPath(check);
     }
 
     static Fixture HordeNight(int held)
@@ -256,6 +257,22 @@ public static partial class VariantRegression
         bool walking = false;
         for (int i = 0; i < 10; i++) { z.Pos.X += .3; walking |= Stalled(); }
         check(!walking, "one that is walking keeps going straight");
+    }
+
+    static void SiegeFromAPath(Action<bool, string> check)
+    {
+        var f = new Fixture(true) { Beam = (1, 65) };
+        f.Player.Pos.SetPos(6.5, 65, .5);
+        var z = f.Zombie("zombie"); z.Pos.SetPos(.5, 65, .5);
+        typeof(Zombie).GetField("target", Hidden)!.SetValue(z, f.Player);
+        BlockPos Struck() => (BlockPos)Call(z, "FindSiegeObstruction");
+        check(Struck() is { X: 1, Y: 65 }, "siege from level ground: the wall in front");
+        f.StonePath = true; z.Pos.Y = 64.9375;
+        check(Struck() is { X: 1, Y: 65 }, "siege from a stone path or farmland: the wall, not the ground");
+        f.Beam = (1, 66);
+        check(Struck() is { X: 1, Y: 66 }, "and the block at head height after it");
+        f.Beam = null;
+        check(Struck() == null, "the path itself is never what stops a zombie");
     }
 
     static void GraceAndHorde(Action<bool, string> check)

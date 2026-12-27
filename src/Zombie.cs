@@ -895,6 +895,9 @@ public partial class Zombie : EntityAgent
         moan = RandomMoanDelay();
     }
 
+    // The body of every zombie type, and the step the engine lets it climb.
+    const double BodyHeight = 1.85, StepHeight = .6;
+
     // Probe the first obstruction along a HORIZONTAL approach at torso height.
     // Unlike the old ray toward a high target, this cannot dig through ceilings/floors.
     BlockPos FindSiegeObstruction()
@@ -910,16 +913,20 @@ public partial class Zombie : EntityAgent
         for (double travel = .4; travel <= end; travel += .2)
         {
             double x = from.X + dx * travel / distance, z = from.Z + dz * travel / distance;
-            // Two-block-high openings: break the feet-level obstruction first,
-            // then the head-level obstruction on a later strike if necessary.
-            for (int height = 0; height <= 1; height++)
+            // Openings as high as the body: break the feet-level obstruction
+            // first, then the ones above it on later strikes if necessary.
+            // Stone paths, farmland and slabs are lower than a full block, so
+            // the feet of whoever stands on them are inside that very block.
+            for (int y = (int)Math.Floor(Pos.Y + .5); y < Pos.Y + BodyHeight; y++)
             {
-                var pos = new BlockPos((int)Math.Floor(x), (int)Math.Floor(Pos.Y) + height,
-                    (int)Math.Floor(z), Pos.Dimension);
+                var pos = new BlockPos((int)Math.Floor(x), y, (int)Math.Floor(z), Pos.Dimension);
                 if (!seen.Add($"{pos.X}:{pos.Y}:{pos.Z}")) continue;
                 if (World.BlockAccessor.GetChunkAtBlockPos(pos) == null) return null;
                 var block = World.BlockAccessor.GetBlock(pos);
-                if (block.Id == 0 || block.GetCollisionBoxes(World.BlockAccessor, pos)?.Length is not > 0) continue;
+                var boxes = block.Id == 0 ? null : block.GetCollisionBoxes(World.BlockAccessor, pos);
+                if (boxes?.Length is not > 0) continue;
+                // Low enough to step onto: not what is holding it up.
+                if (y + boxes.Max(box => box?.Y2 ?? 0) <= Pos.Y + StepHeight) continue;
                 // A protected block stops the siege attempt. Never break through
                 // another player's land claim or a block entity behind a wall.
                 return IsSafeToSiege(pos, block) ? pos : null;
