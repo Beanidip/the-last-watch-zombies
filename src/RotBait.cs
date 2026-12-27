@@ -190,21 +190,10 @@ public partial class Zombie
         StopNavigation();
         nextPreyScanMs = nextRouteMs = nextIdleRouteMs = nextFollowScanMs = World.ElapsedMilliseconds;
     }
-    bool ClearBiteTo(BlockPos pile)
-    {
-        var start = new Vec3d(Pos.X, Pos.Y + .6, Pos.Z);
-        var end = new Vec3d(pile.X + .5, pile.Y + .2, pile.Z + .5);
-        for (int i = 1; i < 8; i++)
-        {
-            double t = i / 8.0;
-            var p = new BlockPos((int)Math.Floor(start.X + (end.X-start.X)*t),
-                (int)Math.Floor(start.Y + (end.Y-start.Y)*t),
-                (int)Math.Floor(start.Z + (end.Z-start.Z)*t), Pos.Dimension);
-            if (p.Equals(pile)) continue;
-            if (World.BlockAccessor.GetBlock(p).GetCollisionBoxes(World.BlockAccessor,p)?.Length > 0) return false;
-        }
-        return true;
-    }
+    // Against the real collision boxes, so the snow or slab it stands on is not
+    // in the way of a zombie bending down to eat.
+    bool ClearBiteTo(BlockPos pile) => SightLine.Clear(World.BlockAccessor,
+        new Vec3d(Pos.X, Pos.Y + .6, Pos.Z), new Vec3d(pile.X + .5, pile.Y + .3, pile.Z + .5), Pos.Dimension, pile);
     double BaitDistance(BlockPos pile) =>
         Math.Sqrt(SeventhNightSystem.LocalPosition(Pos).SquareDistanceTo(pile.X + .5, pile.Y + .2, pile.Z + .5));
     bool TickRotBait(long now)

@@ -100,13 +100,15 @@ public static class SightLine
         return lo <= hi;
     }
 
-    // Nothing solid in the way: for bites, leaps, bursts and screams.
-    public static bool Clear(IBlockAccessor blocks, Vec3d from, Vec3d to, int dimension)
+    // Nothing solid in the way: for bites, leaps, bursts and screams. `ignore` is
+    // the block being reached for.
+    public static bool Clear(IBlockAccessor blocks, Vec3d from, Vec3d to, int dimension, BlockPos ignore = null)
     {
         var pos = new BlockPos(0, 0, 0, dimension);
         return !Walk(from.X, from.Y, from.Z, to.X, to.Y, to.Z, (x, y, z) =>
         {
             pos.Set(x, y, z);
+            if (ignore != null && pos.Equals(ignore)) return false;
             var block = blocks.GetBlock(pos);
             if (block == null || block.Id == 0) return false;
             var boxes = block.GetCollisionBoxes(blocks, pos);

@@ -268,6 +268,10 @@ public static partial class VariantRegression
         check(f.Core.GroundCover(new BlockPos(3, 65, 3, 0)) == .125, "deep snow is ground cover, not an obstacle");
         check(Rises(65.125) && f.Core.CanFitVariant(new Vec3d(3.5, 65.125, 3.5), 0, .33), "they rise on deep snow, standing on it");
         check(((Vec3d)Call(f.Core, "FindSurvivorSpot", new Vec3d(.5, 65.125, .5), 0)).Y == 65.125, "a survivor too");
+        var z = f.Zombie("zombie"); z.Pos.SetPos(.5, 65.125, .5);
+        check((bool)Call(z, "ClearBiteTo", new BlockPos(1, 65, 0, 0)), "snow does not keep a zombie from Rot Concentrate");
+        z.Pos.Y = 65;
+        check((bool)Call(z, "CanDirectPursue", new Vec3d(6.5, 65, .5)), "nor from walking straight at its prey");
         f.SnowTop = .5f;
         check(f.Core.GroundCover(new BlockPos(3, 65, 3, 0)) == null, "a half-high block is an obstacle");
     }

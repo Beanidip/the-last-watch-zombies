@@ -20,7 +20,8 @@ A code review of 2.10.0 against the decompiled 1.22.7 engine. No new features.
 ### Fixed: zombies
 - **The dead rise in the snow.** Snow deeper than one layer has a collision box, and
   nothing could spawn, wake or arrive with a horde where it lay, so cold regions
-  were safe all winter.
+  were safe all winter. Zombies also eat Rot Concentrate that lies in snow,
+  and walk straight at prey across snow and slabs.
 - Idle and searching zombies aim for ground they can stand on. On uneven land most
   of their routes failed, so they stood still.
 - Zombies standing on a stone path, a slab or farmland attack the wall in front of
