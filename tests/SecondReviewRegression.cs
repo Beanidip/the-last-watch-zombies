@@ -21,6 +21,7 @@ public static partial class VariantRegression
         ClientConfig(check);
         OnePlayerFails(check);
         SmallRecords(check);
+        WalkingGoals(check);
     }
 
     static Fixture HordeNight(int held)
@@ -177,5 +178,26 @@ public static partial class VariantRegression
         bool loaded = true;
         try { Call(f.Core, "LoadStakeTimers"); } catch { loaded = false; }
         check(loaded, "a damaged stake timer entry is skipped, not fatal to the world load");
+    }
+
+    static void WalkingGoals(Action<bool, string> check)
+    {
+        // Ground is solid up to y=64: the block to stand in is 65.
+        var f = new Fixture();
+        int? Find(int y, int up, int down) => StandingRoom.Find(f.World.BlockAccessor, 6, y, 0, 0, up, down);
+        check(Find(65, 0, 2) == 65 && Find(66, 0, 2) == 65 && Find(67, 0, 2) == 65, "a jumping player is sought on the ground below");
+        check(Find(68, 0, 2) == null && Find(62, 4, 4) == 65 && Find(60, 4, 4) == null, "uphill and downhill, within the limits");
+        var slab = new Block { BlockId = 5, CollisionBoxes = new[] { new Cuboidf(0, 0, 0, 1, .5f, 1) } };
+        var air = new Block { BlockId = 0, CollisionBoxes = Array.Empty<Cuboidf>() };
+        var blocks = Fake.Make<IBlockAccessor>((m, a) => m.Name == "GetBlock" ? ((BlockPos)a[0]).Y == 65 ? slab : air : null);
+        check(StandingRoom.Find(blocks, 0, 66, 0, 0, 0, 2) == 66 && StandingRoom.CanStand(blocks, 0, 65, 0, 0), "a slab is stood on");
+
+        var z = f.Zombie("zombie"); f.Now = 5000;
+        Set(z, "lastKnownPreyPosition", new Vec3d(20, 65, 0));
+        Set(z, "lostPreyUntilMs", 20000L); Set(z, "nextLostPreyRouteMs", 20000L);
+        Set(z, "routePending", true);
+        check((bool)Call(z, "FollowLastKnownPrey", f.Now), "the search for lost prey goes on while its route is being worked out");
+        Set(z, "routePending", false);
+        check(!(bool)Call(z, "FollowLastKnownPrey", f.Now), "no way to where the prey was last seen: the zombie moves on instead of standing still");
     }
 }

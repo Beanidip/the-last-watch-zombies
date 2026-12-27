@@ -486,9 +486,18 @@ public partial class Zombie : EntityAgent
             }
             return false;
         }
+        // The one search was made and led nowhere, or the way got blocked: wander
+        // on in that direction instead of standing still until the time is up.
+        if (nextLostPreyRouteMs == lostPreyUntilMs && !routePending && !path.Active)
+        {
+            lostPreyUntilMs = 0;
+            lastKnownPreyPosition = null;
+            nextFollowScanMs = nextIdleRouteMs = now;
+            return false;
+        }
         if (now >= nextLostPreyRouteMs)
         {
-            nextLostPreyRouteMs = RequestRoute(lastKnownPreyPosition.Clone(),
+            nextLostPreyRouteMs = RequestRoute(GroundAt(lastKnownPreyPosition, 0, 2) ?? lastKnownPreyPosition.Clone(),
                 C.MoveSpeed * VariantSpeedMultiplier, 1.5f,
                 false, 800)
                 ? lostPreyUntilMs : RetryAt(now);
@@ -639,7 +648,8 @@ public partial class Zombie : EntityAgent
             if (routePending && moved && now - pendingRouteSince >= 1500) StopNavigation();
             if (!routePending && (moved || !path.Active || blockedRoute))
             {
-                bool requested = RequestRoute(destination, speed, 1.1f, true, 1500);
+                // A jumping or falling player: aim for the ground under them.
+                bool requested = RequestRoute(GroundAt(destination, 0, 2) ?? destination, speed, 1.1f, true, 1500);
                 nextRouteMs = requested
                     ? now + (long)(C.SiegeNavigationRefreshSeconds * 1000) + World.Rand.Next(250)
                     : RetryAt(now);
@@ -775,7 +785,17 @@ public partial class Zombie : EntityAgent
         if (now >= nextIdleRouteMs)
         {
             idleDirection ??= RandomHorizontalDirection();
-            Vec3d destination = Pos.XYZ.AddCopy(idleDirection.X * 6, 0, idleDirection.Z * 6);
+            // The ground six blocks on is rarely at exactly this height, and the
+            // engine's search only succeeds on the exact block to stand on.
+            Vec3d destination = GroundAt(Pos.XYZ.AddCopy(idleDirection.X * 6, 0, idleDirection.Z * 6), 4, 4);
+            if (destination == null)
+            {
+                // A cliff, a wall or unloaded land that way: turn elsewhere.
+                idleDirection = RandomHorizontalDirection();
+                nextIdleRouteMs = RetryAt(now);
+                SetWalking(path.Active);
+                return;
+            }
             nextIdleRouteMs = RequestRoute(destination,
                 C.MoveSpeed * VariantSpeedMultiplier * C.RoamSpeedMultiplier,
                 1.1f, false, 1200)
@@ -783,6 +803,16 @@ public partial class Zombie : EntityAgent
                 : RetryAt(now);
         }
         SetWalking(path.Active);
+    }
+
+    // The place to stand nearest to `goal` in its own column, at most `up`/`down`
+    // blocks away; null when there is none. Positions use the engine's internal Y.
+    Vec3d GroundAt(Vec3d goal, int up, int down)
+    {
+        double offset = Pos.InternalY - Pos.Y;
+        int x = (int)Math.Floor(goal.X), y = (int)Math.Floor(goal.Y - offset), z = (int)Math.Floor(goal.Z);
+        if (StandingRoom.Find(World.BlockAccessor, x, y, z, Pos.Dimension, up, down) is not int found) return null;
+        return found == y ? goal.Clone() : new Vec3d(goal.X, found + offset, goal.Z);
     }
 
     void SetWalking(bool walking)
