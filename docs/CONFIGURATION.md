@@ -12,7 +12,7 @@ Defaults below are produced from `src/Config.cs` (after `Validate()`). The shipp
 * **The server rewrites both files on every start** with every non-retired key, so values persist but unknown or retired keys are removed. Back up custom files before upgrading.
 * `/zombieconfig <name> [value]` validates the value, saves it to the owning file **and applies it to the running server immediately** (dependent settings are re-validated together). The short names are listed in `COMMANDS.md` and the most useful ones in `QUICKSTART.md`. Hand edits to the JSON files still need a restart.
 * Pre-merge files (`seventhnightconfig*.json`, `thelastwatchconfig*.json`) are not read.
-* Clients read their own local copy only for funeral-mask durability display.
+* Clients read no config; the server sends them what they need.
 
 Status column: **A** active · **I** inert in v2.0.9 (written, never read) · **M** one-time migration marker (no gameplay effect).
 
@@ -148,7 +148,7 @@ bash scripts/refresh-config-files.sh vs-server
 | `HordeEveryDays` | main | `7` | A | Scheduled horde every N in-game nights (night N where N % this == 0). |
 | `HordeStartHour` | main | `18.0` | A | Hour used by the horde calendar; the horde starts HordeMinutesBeforeStartHour earlier. |
 | `HordeMinutesBeforeStartHour` | main | `5.0` | A | Minutes before HordeStartHour that a scheduled horde begins (17:55 by default). |
-| `HordeDurationSeconds` | main | `600.0` | A | Real seconds a horde lasts (natural or /zombiehordestart). Not persisted across restart. |
+| `HordeDurationSeconds` | main | `600.0` | A | Real seconds a horde lasts (natural or /zombiehordestart).. |
 | `HordeWaveIntervalSeconds` | main | `180.0` | A | Real seconds between reinforcement waves. |
 | `HordeInitialMinZombiesPerPlayer` | main | `3` | A | Minimum zombies per player in the opening wave; shortfalls are retried. |
 | `HordeWaveMinZombiesPerPlayer` | main | `1` | A | Minimum zombies per eligible player per reinforcement wave. |

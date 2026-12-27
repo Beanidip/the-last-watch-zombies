@@ -1392,7 +1392,7 @@ clamps (expressions refer to other keys).
 | `HordeEveryDays` | main | `7` | 1 – 365 | Scheduled horde every N in-game nights (night N where N % this == 0). |
 | `HordeStartHour` | main | `18.0` | 0 – 23.99 | Hour used by the horde calendar; the horde starts HordeMinutesBeforeStartHour earlier. |
 | `HordeMinutesBeforeStartHour` | main | `5.0` | 0 – 120 | Minutes before HordeStartHour that a scheduled horde begins (17:55 by default). |
-| `HordeDurationSeconds` | main | `600.0` | 10 – 3600 | Real seconds a horde lasts (natural or /zombiehordestart). Not persisted across restart. |
+| `HordeDurationSeconds` | main | `600.0` | 10 – 3600 | Real seconds a horde lasts (natural or /zombiehordestart).. |
 | `HordeWaveIntervalSeconds` | main | `180.0` | 10 – 3600 | Real seconds between reinforcement waves. |
 | `HordeInitialMinZombiesPerPlayer` | main | `3` | 1 – 50 | Minimum zombies per player in the opening wave; shortfalls are retried. |
 | `HordeWaveMinZombiesPerPlayer` | main | `1` | 1 – 50 | Minimum zombies per eligible player per reinforcement wave. |

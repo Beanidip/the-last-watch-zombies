@@ -61,7 +61,8 @@ A code review of 2.10.0 against the decompiled 1.22.7 engine. No new features.
 - Less work per chasing zombie when checking what a player wears.
 ### Saves and checks
 - `LastWatchSave` stays at v12. One new optional key, `seventhnight-horde-record`.
-- @@TESTS@@
+- Release build without warnings and 3,048 regression assertions, against the real
+  1.22.7 server files. Not run on a server or in a game client.
 
 ## [2.10.0] — unreleased (branch `feature/2.10-one-page-design`)
 Drawn first, then built: the five one-page design sheets in `docs/design-sheets`
