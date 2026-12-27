@@ -9,6 +9,7 @@ using Vintagestory.API.Common;
 using Vintagestory.API.Common.Entities;
 using Vintagestory.API.MathTools;
 using Vintagestory.Essentials;
+using Vintagestory.GameContent;
 
 public static partial class VariantRegression
 {
@@ -23,7 +24,7 @@ public static partial class VariantRegression
         OnePlayerFails(check);
         SmallRecords(check);
         WalkingGoals(check);
-        FollowingTheAlpha(check);
+        FollowingTheAlpha(check); Furniture(check);
         BeforeTheCalendar(check);
         DamagedSurvivor(check);
         HeadHeight(check);
@@ -234,6 +235,16 @@ public static partial class VariantRegression
         Set(z, "path", routes); Set(z, "alphaLeader", alpha);
         check((bool)Call(z, "FollowAlpha", f.Now) && routes.Goal?.Y == 65 && routes.Goal.X == 12.5,
             "a pack follows its Alpha to the ground below it, also while the Alpha steps up or down: " + routes.Goal);
+    }
+
+    static void Furniture(Action<bool, string> check)
+    {
+        var f = new Fixture();
+        var stand = (EntityArmorStand)RuntimeHelpers.GetUninitializedObject(typeof(EntityArmorStand));
+        stand.Code = new AssetLocation("othermod:wardrobe-stand");
+        check(!(bool)Call(f.Core, "JudgeTargetCode", stand), "another mod's armour stand is not prey");
+        f.Core.Settings.TargetWhitelist = ["othermod:wardrobe-stand"];
+        check((bool)Call(f.Core, "JudgeTargetCode", stand), "unless the server lists it as a target");
     }
 
     // The engine starts mods before it creates the calendar: a grace timer

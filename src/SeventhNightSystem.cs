@@ -612,11 +612,18 @@ public partial class SeventhNightSystem : ModSystem
     {
         // Rust creatures and machines are never prey, whatever the lists say.
         if (IsMechanicalOrRustCreature(e)) return false;
-        bool defaultsToPrey = e is EntityPlayer || IsHumanoidPrey(e) || e.Code?.Domain != "game" || !Settings.IgnoreVanillaAnimals;
+        bool defaultsToPrey = e is EntityPlayer || !IsFurniture(e) &&
+            (IsHumanoidPrey(e) || e.Code?.Domain != "game" || !Settings.IgnoreVanillaAnimals);
         // A whitelist can opt specific vanilla animals in. Blacklists win,
         // including for players and humanoid NPCs.
         return Rules.TargetCodeAllowed(e.Code?.ToString() ?? string.Empty, defaultsToPrey, Settings);
     }
+
+    // Things the game builds as creatures: armour stands and training dummies
+    // (other mods add their own) and the story's resonators. A zombie would
+    // chase and hit them for ever. The whitelist can still opt one in.
+    static bool IsFurniture(Entity e) =>
+        e is EntityArmorStand or EntityStrawDummy or EntityLibraryResonator or EntityEchoChamber;
 
     public static bool IsHumanoidPrey(Entity e)
     {

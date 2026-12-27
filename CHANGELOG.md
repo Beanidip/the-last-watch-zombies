@@ -33,6 +33,8 @@ A code review of 2.10.0 against the decompiled 1.22.7 engine. No new features.
 - Zombies no longer walk straight at prey through a beam at head height, and one
   caught on a corner asks for a route instead of pushing for ever.
 - Straight chases work outside the main dimension.
+- Armour stands and training dummies from other mods are no longer hunted as prey, nor
+  are the game's own with `IgnoreVanillaAnimals` off. `TargetWhitelist` can add them.
 - In a big crowd every zombie can be caught by stakes. The shared limit on looking
   for them always refused the same ones.
 ### Fixed: hordes
@@ -66,7 +68,7 @@ A code review of 2.10.0 against the decompiled 1.22.7 engine. No new features.
 - Less work per chasing zombie when checking what a player wears.
 ### Saves and checks
 - `LastWatchSave` stays at v12. One new optional key, `seventhnight-horde-record`.
-- Release build without warnings and 3,054 regression assertions, against the real
+- Release build without warnings and 3,056 regression assertions, against the real
   1.22.7 server files. Not run on a server or in a game client.
 
 ## [2.10.0] — unreleased (branch `feature/2.10-one-page-design`)
