@@ -225,7 +225,7 @@ public sealed class LastWatchMapLayer : MapLayer
     }
     public override void OnMouseMoveClient(MouseEvent args,GuiElementMap mapElem,StringBuilder hoverText)
     {
-        if (!authorized || api is not ICoreClientAPI capi) return;
+        if (!Active || !authorized || api is not ICoreClientAPI capi) return;
         var view=new Vec2f((float)(args.X-mapElem.Bounds.absX),(float)(args.Y-mapElem.Bounds.absY));
         var pos=new Vec3d();
         mapElem.TranslateViewPosToWorldPos(view,ref pos);

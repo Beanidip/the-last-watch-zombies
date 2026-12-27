@@ -86,11 +86,9 @@ public sealed class RotCoveredTunicService
             }
             // Carry fractional wear with the item through removal, transfers,
             // disconnects and saves; rapid re-equipping cannot reset the clock.
+            // Server bookkeeping: saved with the item, not worth a sync by itself.
             if (ReferenceEquals(slot.Itemstack, stack))
-            {
                 stack.Attributes.SetDouble(WearElapsedKey, elapsed);
-                wearableChanged = true;
-            }
         }
 
         // Never issue multiple inventory-dirty notifications for the same tick;

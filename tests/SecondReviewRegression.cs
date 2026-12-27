@@ -155,6 +155,14 @@ public static partial class VariantRegression
         check(Migrated("{\"QuietEyeBandageItemIds\":[3889,3890],\"EyeBandageIdsVersion\":1}").QuietEyeBandageItemIds.Length == 2, "only once");
     }
 
+    // The interface has a member that a generated stand-in cannot implement.
+    sealed class DressedPlayer : Vintagestory.Server.ServerPlayer, IPlayer
+    {
+        public DressedPlayer() : base(null, null) { }
+        public new EntityPlayer Entity { get; set; }
+        public new IPlayerInventoryManager InventoryManager { get; set; }
+    }
+
     static void TunicAndMasks(Action<bool, string> check)
     {
         var grass = new Item { Code = new AssetLocation("game:clothes-upperbody-grass"), GuiTransform = new ModelTransform { Scale = 1.69f },
@@ -167,6 +175,24 @@ public static partial class VariantRegression
             { "get_Side" => EnumAppSide.Server, "get_World" => world, "get_Logger" => logger, _ => null }));
         check(tunic.GuiTransform?.ScaleXYZ.X == 1.69f && !ReferenceEquals(tunic.GuiTransform, grass.GuiTransform),
             "the Rot Covered Tunic takes its icon placement from the grass shirt");
+
+        // Worn for part of the drain time: remembered on the item, not sent to every client.
+        var inventory = new InventoryGeneric(1, "character-test", null);
+        tunic.Durability = 20;
+        var worn = new ItemStack(tunic);
+        worn.Attributes.SetBool("seventhnightzombies-rot-tunic-first-wear", true);
+        inventory[0].Itemstack = worn;
+        int synced = 0;
+        inventory.SlotModified += _ => synced++;
+        var wearer = new EntityPlayer();
+        var manager = Fake.Make<IPlayerInventoryManager>((m, a) => m.Name == "get_Inventories"
+            ? new Dictionary<string, IInventory> { ["character"] = inventory } : null);
+        var player = (DressedPlayer)System.Runtime.CompilerServices.RuntimeHelpers.GetUninitializedObject(typeof(DressedPlayer));
+        player.Entity = wearer; player.InventoryManager = manager;
+        var service = new RotCoveredTunicService();
+        for (int i = 0; i < 3; i++) service.TickPlayer(player, 1, new Config { RotTunicDrainSeconds = 30 });
+        check(worn.Attributes.GetDouble("seventhnightzombies-rot-tunic-wear-elapsed") == 3 && synced == 0,
+            "a worn tunic is only sent to the clients when it loses durability");
     }
 
     static void OnePlayerFails(Action<bool, string> check)

@@ -66,11 +66,14 @@ A code review of 2.10.0 against the decompiled 1.22.7 engine. No new features.
   dormant where the player died.
 - `/zombiemap` works with the minimap on. The game never asked for the overlay
   then, however often the map was reopened. It now appears at once, refreshes every
-  10 s while you pan or walk, and disappears when switched off.
+  10 s while you pan or walk, and disappears when switched off. Unticking the layer
+  on the map also hides its text under the cursor.
+- With `RotTunicDrainSeconds` above 1, a worn tunic is sent to clients only when it
+  loses durability, not every second.
 - Less work per chasing zombie when checking what a player wears.
 ### Saves and checks
 - `LastWatchSave` stays at v12. One new optional key, `seventhnight-horde-record`.
-- Release build without warnings and 3,058 regression assertions, against the real
+- Release build without warnings and 3,059 regression assertions, against the real
   1.22.7 server files. Not run on a server or in a game client.
 
 ## [2.10.0] — unreleased (branch `feature/2.10-one-page-design`)
