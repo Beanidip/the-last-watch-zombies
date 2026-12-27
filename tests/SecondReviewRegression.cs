@@ -22,6 +22,9 @@ public static partial class VariantRegression
         OnePlayerFails(check);
         SmallRecords(check);
         WalkingGoals(check);
+        BeforeTheCalendar(check);
+        DamagedSurvivor(check);
+        HeadHeight(check);
     }
 
     static Fixture HordeNight(int held)
@@ -199,5 +202,40 @@ public static partial class VariantRegression
         check((bool)Call(z, "FollowLastKnownPrey", f.Now), "the search for lost prey goes on while its route is being worked out");
         Set(z, "routePending", false);
         check(!(bool)Call(z, "FollowLastKnownPrey", f.Now), "no way to where the prey was last seen: the zombie moves on instead of standing still");
+    }
+
+    // The engine starts mods before it creates the calendar: a grace timer
+    // (the Exploration play style has one) must not stop the mod from starting.
+    static void BeforeTheCalendar(Action<bool, string> check)
+    {
+        var f = new Fixture { NoCalendar = true };
+        f.Core.SetWorldRulesForTests(5, false);
+        double left = -1; Exception thrown = null;
+        try { left = f.Core.GraceDaysLeft; } catch (Exception e) { thrown = e; }
+        check(thrown == null && left == 5, "the grace timer can be read while the server is still starting: " + thrown?.Message);
+        check(!f.Saved.ContainsKey("seventhnight-day-origin"), "reading it early does not fix the first day of the outbreak");
+    }
+
+    static void DamagedSurvivor(Action<bool, string> check)
+    {
+        var f = new Fixture(cure: true);
+        var record = new StoredSurvivor { Id = "torn", OwnerName = "Torn", X = 2.5, Y = 65, Z = 2.5, SkinConfig = "not base64" };
+        record.Stacks.Add(new StoredSurvivorStack { Slot = SurvivorLoadout.FirstLoot, Code = "game:knife", Size = 1, Attributes = "not base64" });
+        record.Stacks.Add(new StoredSurvivorStack { Slot = SurvivorLoadout.FirstLoot + 1, Code = "game:bread", Size = 2 });
+        SurvivorZombie woken = null;
+        try { woken = f.Core.WakeStoredSurvivor(record); } catch { }
+        check(woken?.CarriedStacks == 1, "a survivor with one unreadable stack and look still wakes with the rest");
+    }
+
+    static void HeadHeight(Action<bool, string> check)
+    {
+        var f = new Fixture();
+        var z = f.Zombie("zombie");
+        bool Straight() => (bool)Call(z, "CanDirectPursue", new Vec3d(6.5, 65, .5));
+        check(Straight(), "open ground: straight at the prey");
+        f.Beam = (3, 65);
+        check(!Straight(), "a block at leg height needs a route");
+        f.Beam = (3, 66);
+        check(!Straight(), "so does a beam at head height");
     }
 }

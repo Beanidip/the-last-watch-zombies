@@ -286,7 +286,8 @@ public partial class SeventhNightSystem
             {
                 if (!SurvivorStorage.ShouldWake(record, p.Pos.X, p.Pos.Z, p.Pos.Dimension, p.PlayerUID == record.OwnerUid,
                         night, near, ActiveZombieCapReached)) continue;
-                WakeStoredSurvivor(record);
+                // One damaged record must not keep every other survivor asleep.
+                SafeCall.Run(Server.Logger, "survivor.wake", () => WakeStoredSurvivor(record));
                 break;
             }
         }
@@ -305,7 +306,9 @@ public partial class SeventhNightSystem
                 (int)Math.Floor(at.Y), (int)Math.Floor(at.Z), record.Dimension)) == null) return null;
         var survivor = CreateSurvivor(FindSurvivorSpot(at, record.Dimension), record.Dimension, record.Yaw);
         if (survivor == null) return null;
-        var skin = SurvivorStorage.Decode(record.SkinConfig);
+        // An unreadable look is no reason to keep someone's belongings asleep.
+        TreeAttribute skin = null;
+        SafeCall.Run(Server.Logger, "survivor.skin", () => skin = SurvivorStorage.Decode(record.SkinConfig));
         if (skin != null) survivor.WatchedAttributes["skinConfig"] = skin;
         if (record.VoiceType != null) survivor.WatchedAttributes.SetString("voicetype", record.VoiceType);
         if (record.VoicePitch != null) survivor.WatchedAttributes.SetString("voicepitch", record.VoicePitch);
@@ -318,11 +321,14 @@ public partial class SeventhNightSystem
         var gear = survivor.Gear;
         foreach (var stored in record.Stacks)
         {
-            var stack = SurvivorStorage.Restore(Server.World, stored);
+            // Guarded one by one: a stack that cannot be read must not cost the
+            // owner the stacks after it.
+            ItemStack stack = null;
+            SafeCall.Run(Server.Logger, "survivor.stack", () => stack = SurvivorStorage.Restore(Server.World, stored));
             if (stack == null)
             {
-                Server.Logger.Warning("The Last Watch Zombies: {0}'s survivor carried {1}, which no longer exists; it was not restored.",
-                    record.OwnerName, stored.Code);
+                Server.Logger.Warning("The Last Watch Zombies: {0}'s survivor carried {1}, which no longer exists or could not be read; it was not restored.",
+                    record.OwnerName, stored?.Code);
                 continue;
             }
             var slot = stored.Slot >= 0 && stored.Slot < gear.Count && gear[stored.Slot].Itemstack == null

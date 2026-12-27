@@ -39,6 +39,12 @@ public partial class SeventhNightSystem
         worldGraceDays ??= VanillaPlayRules.ParseGraceDays(world?.GetString("graceTimer", "0"));
         worldNeverHostile ??= world?.GetString("creatureHostility", "aggressive") == "off";
     }
+    // Reported once the game runs: only then does the calendar show today.
+    void LogWorldRules()
+    {
+        if (GraceDaysLeft > 0) Server.Logger.Notification("The Last Watch Zombies: this world's monster grace timer keeps the dead down for {0:0.0} more day(s).", GraceDaysLeft);
+        if (WorldNeverHostile) Server.Logger.Notification("The Last Watch Zombies: this world's creatures are never hostile, so zombies do not hunt players (RespectWorldMonsterSettings).");
+    }
     internal void SetWorldRulesForTests(double graceDays, bool neverHostile)
     { worldGraceDays = graceDays; worldNeverHostile = neverHostile; }
 
@@ -49,7 +55,10 @@ public partial class SeventhNightSystem
         {
             if (Server == null || !Settings.RespectWorldMonsterSettings) return 0;
             if (worldGraceDays == null) ReadWorldRules();
-            return worldGraceDays is > 0 ? VanillaPlayRules.GraceDaysLeft(OutbreakDays, worldGraceDays.Value, true) : 0;
+            if (worldGraceDays is not > 0) return 0;
+            // The engine starts mods before it creates the calendar.
+            return Server.World.Calendar == null ? worldGraceDays.Value
+                : VanillaPlayRules.GraceDaysLeft(OutbreakDays, worldGraceDays.Value, true);
         }
     }
     // "Creature hostility: never hostile" worlds: zombies leave players alone.

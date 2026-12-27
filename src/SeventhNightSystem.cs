@@ -396,8 +396,7 @@ public partial class SeventhNightSystem : ModSystem
         tickId = api.Event.RegisterGameTickListener(SafeCall.Tick(api.Logger, "core.tick", Tick), 1000);
         hordeSliceId = api.Event.RegisterGameTickListener(SafeCall.Tick(api.Logger, "core.hordeSlice", HordeSliceTick), HordeSliceIntervalMs);
         ReadWorldRules();
-        if (GraceDaysLeft > 0) api.Logger.Notification("The Last Watch Zombies: this world's monster grace timer keeps the dead down for {0:0.0} more day(s).", GraceDaysLeft);
-        if (WorldNeverHostile) api.Logger.Notification("The Last Watch Zombies: this world's creatures are never hostile, so zombies do not hunt players (RespectWorldMonsterSettings).");
+        api.Event.ServerRunPhase(EnumServerRunPhase.RunGame, () => SafeCall.Run(api.Logger, "core.worldRules", LogWorldRules));
         api.Event.PlayerDeath += (p, d) => SafeCall.Run(api.Logger, "core.playerDeath", () => OnDeath(p, d));
         // Fires inside Entity.Die, before vanilla queues the player's item drop.
         api.Event.OnEntityDeath += (e, d) => SafeCall.Run(api.Logger, "core.turnedPlayer", () => OnPlayerEntityDeath(e, d));
@@ -1389,7 +1388,7 @@ public partial class SeventhNightSystem : ModSystem
         if (manager == null) return false;
         foreach (var inventory in manager.Inventories.Values)
         {
-            if (inventory == null || !Settings.EyeBandageInventoryClasses.Any(s =>
+            if (inventory?.ClassName == null || !Settings.EyeBandageInventoryClasses.Any(s =>
                  !string.IsNullOrWhiteSpace(s) && inventory.ClassName.Contains(s, StringComparison.OrdinalIgnoreCase))) continue;
             foreach (var slot in inventory)
                 if (!slot.Empty && Rules.IsEyeCovering(slot.Itemstack?.Collectible?.Id ?? -1,

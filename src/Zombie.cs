@@ -588,7 +588,8 @@ public partial class Zombie : EntityAgent
             return false;
         double distance = Math.Sqrt(distanceSquared);
         int samples = (int)Math.Ceiling(distance / .7);
-        // Check collision at torso height, excluding both occupied endpoints.
+        // Check collision at both heights of the body, excluding the occupied
+        // endpoints: a beam or half-open window at head height stops it too.
         for (int i = 1; i < samples; i++)
         {
             double t = (double)i / samples;
@@ -596,12 +597,15 @@ public partial class Zombie : EntityAgent
                 (int)Math.Floor(Pos.X + dx * t),
                 (int)Math.Floor(Pos.Y + .9 + (destination.Y - Pos.Y) * t),
                 (int)Math.Floor(Pos.Z + dz * t), Pos.Dimension);
-            var block = World.BlockAccessor.GetBlock(blockPos);
-            if (block.GetCollisionBoxes(World.BlockAccessor, blockPos)?.Length > 0)
-                return false;
+            for (int height = 0; height <= 1; height++, blockPos.Y++)
+                if (World.BlockAccessor.GetBlock(blockPos).GetCollisionBoxes(World.BlockAccessor, blockPos)?.Length > 0)
+                    return false;
         }
         return true;
     }
+    // After walking straight at prey got it stuck, a zombie leaves the way there
+    // to the path search for this long instead of cancelling every route it finds.
+    const long DirectPursuitPauseMs = 4000;
 
     bool DirectPursuit(long now, Vec3d destination, float speed)
     {
@@ -619,7 +623,8 @@ public partial class Zombie : EntityAgent
         routePending = false;
         bool accepted = path.WalkTowards(destination, speed, 1.1f,
             () => { if (routeEpoch == request) directPursuitActive = false; },
-            () => { if (routeEpoch == request) { directPursuitActive = false; blockedRoute = true; nextRouteMs = now; } });
+            () => { if (routeEpoch == request) { directPursuitActive = false; blockedRoute = true; nextRouteMs = now;
+                nextDirectSteerMs = World.ElapsedMilliseconds + DirectPursuitPauseMs; } });
         if (!accepted && routeEpoch == request) directPursuitActive = false;
         nextDirectSteerMs = now + (long)(C.PursuitSteerIntervalSeconds * 1000);
         return accepted;

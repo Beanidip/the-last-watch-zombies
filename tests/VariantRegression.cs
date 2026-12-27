@@ -430,7 +430,8 @@ public static partial class VariantRegression
         public int BrokenBlocks;
         public TestPlayer Player=new(){Alive=true};
         public Dictionary<int,Item> Items=new();
-        public bool NoSurvivorGear;
+        public bool NoSurvivorGear, NoCalendar;
+        public (int X,int Y)? Beam;
         public System.Collections.IDictionary Loaded;
         public EntityAgent Target=new(){Alive=true};
         long nextId=1000;
@@ -441,7 +442,7 @@ public static partial class VariantRegression
             ground.SideSolid[BlockFacing.UP.Index]=true;
             var chunk=Fake.Make<IWorldChunk>((m,a)=>null);
             var blocks=Fake.Make<IBlockAccessor>((m,a)=>{
-                if(m.Name=="GetBlock") {BlockChecks++; return a.Length>1 && a[1] is int layer && layer==BlockLayersAccess.Fluid?air:Blocked || ((BlockPos)a[0]).Y<=64 || (LowCeiling && ((BlockPos)a[0]).Y>=67)?ground:air;}
+                if(m.Name=="GetBlock") {BlockChecks++; return a.Length>1 && a[1] is int layer && layer==BlockLayersAccess.Fluid?air:Blocked || ((BlockPos)a[0]).Y<=64 || (LowCeiling && ((BlockPos)a[0]).Y>=67) || (Beam is var (bx,by) && ((BlockPos)a[0]).X==bx && ((BlockPos)a[0]).Y==by)?ground:air;}
                 if(m.Name=="BreakBlock"){BrokenBlocks++;return null;}
                 if(m.Name=="GetTerrainMapheightAt")return Terrain;
                 return m.Name=="GetChunkAtBlockPos"?chunk:null;
@@ -474,7 +475,7 @@ public static partial class VariantRegression
                 if(m.Name=="SpawnItemEntity"){var stack=(ItemStack)a[0];RotDropped+=stack.StackSize;Drops.Add((stack.Collectible?.Code?.ToString(),stack.StackSize));return null;}
                 return m.Name switch {
                     "get_ElapsedMilliseconds"=>Now,"get_BlockAccessor"=>blocks,"get_Claims"=>claims,
-                    "get_Calendar"=>calendar,"get_Rand"=>random,"get_ClassRegistry"=>registry,"get_AllOnlinePlayers"=>new[]{player},
+                    "get_Calendar"=>NoCalendar?null:calendar,"get_Rand"=>random,"get_ClassRegistry"=>registry,"get_AllOnlinePlayers"=>new[]{player},
                     "PlayerByUid"=>(a[0] as string)=="test"?player:null,"get_LoadedEntities"=>loaded,"GetEntitiesAround"=>Array.Empty<Entity>(),
                     "GetItem"=>a[0] is int id?(Items.TryGetValue(id,out var known)?known:null):new Item{Code=(AssetLocation)a[0]},
                     "GetEntityType"=>new EntityProperties{Code=(AssetLocation)a[0]},_=>null};
