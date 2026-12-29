@@ -60,7 +60,8 @@ public partial class SeventhNightSystem
         if (data == null) return;
         foreach (var timer in JsonConvert.DeserializeObject<List<StakeTimer>>(Encoding.UTF8.GetString(data)) ?? new())
         {
-            if (!double.IsFinite(timer.Remaining) || !PalisadeTrapRules.Matches(new AssetLocation(timer.Code))) continue;
+            // A damaged entry costs one trap timer, never the whole world load.
+            if (string.IsNullOrEmpty(timer?.Code) || !double.IsFinite(timer.Remaining) || !PalisadeTrapRules.Matches(new AssetLocation(timer.Code))) continue;
             timer.Remaining = Math.Clamp(timer.Remaining, 0, 30);
             StakeTimers[timer.Position] = timer;
         }

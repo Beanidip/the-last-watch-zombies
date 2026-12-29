@@ -486,9 +486,18 @@ public partial class Zombie : EntityAgent
             }
             return false;
         }
+        // The one search was made and led nowhere, or the way got blocked: wander
+        // on in that direction instead of standing still until the time is up.
+        if (nextLostPreyRouteMs == lostPreyUntilMs && !routePending && !path.Active)
+        {
+            lostPreyUntilMs = 0;
+            lastKnownPreyPosition = null;
+            nextFollowScanMs = nextIdleRouteMs = now;
+            return false;
+        }
         if (now >= nextLostPreyRouteMs)
         {
-            nextLostPreyRouteMs = RequestRoute(lastKnownPreyPosition.Clone(),
+            nextLostPreyRouteMs = RequestRoute(GroundAt(lastKnownPreyPosition, 0, 2) ?? lastKnownPreyPosition.Clone(),
                 C.MoveSpeed * VariantSpeedMultiplier, 1.5f,
                 false, 800)
                 ? lostPreyUntilMs : RetryAt(now);
@@ -575,22 +584,45 @@ public partial class Zombie : EntityAgent
         double dx = destination.X - Pos.X, dz = destination.Z - Pos.Z;
         double range = C.PursuitDirectWalkRangeBlocks;
         double distanceSquared = dx * dx + dz * dz;
-        if (distanceSquared > range * range || Math.Abs(destination.Y - Pos.Y) > 1.4)
+        if (distanceSquared > range * range || Math.Abs(destination.Y - Pos.InternalY) > 1.4)
             return false;
         double distance = Math.Sqrt(distanceSquared);
         int samples = (int)Math.Ceiling(distance / .7);
-        // Check collision at torso height, excluding both occupied endpoints.
+        // Check collision at both heights of the body, excluding the occupied
+        // endpoints: a beam or half-open window at head height stops it too.
         for (int i = 1; i < samples; i++)
         {
             double t = (double)i / samples;
             var blockPos = new BlockPos(
                 (int)Math.Floor(Pos.X + dx * t),
-                (int)Math.Floor(Pos.Y + .9 + (destination.Y - Pos.Y) * t),
+                (int)Math.Floor(Pos.Y + .9 + (destination.Y - Pos.InternalY) * t),
                 (int)Math.Floor(Pos.Z + dz * t), Pos.Dimension);
-            var block = World.BlockAccessor.GetBlock(blockPos);
-            if (block.GetCollisionBoxes(World.BlockAccessor, blockPos)?.Length > 0)
-                return false;
+            double feet = Pos.Y + (destination.Y - Pos.InternalY) * t;
+            for (int height = 0; height <= 1; height++, blockPos.Y++)
+                if (InTheWay(blockPos, World.BlockAccessor.GetBlock(blockPos), feet)) return false;
         }
+        return true;
+    }
+    // After walking straight at prey got it stuck, a zombie leaves the way there
+    // to the path search for this long instead of cancelling every route it finds.
+    const long DirectPursuitPauseMs = 4000;
+    // Every new heading restarts the engine's own stuck detection (it needs about
+    // two seconds), so a zombie caught on a corner is noticed here instead: this
+    // many headings in a row without getting anywhere.
+    internal const int DirectStallLimit = 3;
+    const double DirectStallBlocks = .08;
+    Vec3d directSteerFrom;
+    int directStalls;
+
+    // Called at each new heading; true when straight on leads nowhere.
+    bool DirectWalkStalled()
+    {
+        bool still = directPursuitActive && directSteerFrom != null &&
+            Pos.SquareDistanceTo(directSteerFrom) < DirectStallBlocks * DirectStallBlocks;
+        directStalls = still ? directStalls + 1 : 0;
+        directSteerFrom = Pos.XYZ;
+        if (directStalls < DirectStallLimit) return false;
+        directStalls = 0;
         return true;
     }
 
@@ -604,13 +636,22 @@ public partial class Zombie : EntityAgent
             nextDirectSteerMs = now + (long)(C.PursuitSteerIntervalSeconds * 1000);
             return false;
         }
+        if (DirectWalkStalled())
+        {
+            StopNavigation();
+            blockedRoute = true;
+            nextRouteMs = now;
+            nextDirectSteerMs = now + DirectPursuitPauseMs;
+            return false;
+        }
         if (!directPursuitActive) StopNavigation(); // retire any old asynchronous route
         long request = ++routeEpoch;
         directPursuitActive = true;
         routePending = false;
         bool accepted = path.WalkTowards(destination, speed, 1.1f,
             () => { if (routeEpoch == request) directPursuitActive = false; },
-            () => { if (routeEpoch == request) { directPursuitActive = false; blockedRoute = true; nextRouteMs = now; } });
+            () => { if (routeEpoch == request) { directPursuitActive = false; blockedRoute = true; nextRouteMs = now;
+                nextDirectSteerMs = World.ElapsedMilliseconds + DirectPursuitPauseMs; } });
         if (!accepted && routeEpoch == request) directPursuitActive = false;
         nextDirectSteerMs = now + (long)(C.PursuitSteerIntervalSeconds * 1000);
         return accepted;
@@ -639,7 +680,8 @@ public partial class Zombie : EntityAgent
             if (routePending && moved && now - pendingRouteSince >= 1500) StopNavigation();
             if (!routePending && (moved || !path.Active || blockedRoute))
             {
-                bool requested = RequestRoute(destination, speed, 1.1f, true, 1500);
+                // A jumping or falling player: aim for the ground under them.
+                bool requested = RequestRoute(GroundAt(destination, 0, 2) ?? destination, speed, 1.1f, true, 1500);
                 nextRouteMs = requested
                     ? now + (long)(C.SiegeNavigationRefreshSeconds * 1000) + World.Rand.Next(250)
                     : RetryAt(now);
@@ -747,7 +789,10 @@ public partial class Zombie : EntityAgent
                 if (Pos.SquareDistanceTo(alphaLeader.Pos.XYZ) >
                     C.AlphaFollowStopDistance * C.AlphaFollowStopDistance)
                 {
-                    if (!RequestRoute(alphaLeader.Pos.XYZ.Clone(), C.MoveSpeed,
+                    // As for prey: an Alpha in mid-step or on a block's edge has no
+                    // ground right under its middle, and the search would fail.
+                    var beside = alphaLeader.Pos.XYZ;
+                    if (!RequestRoute(GroundAt(beside, 0, 2) ?? beside, C.MoveSpeed,
                         C.AlphaFollowStopDistance, false, 1500)) nextFollowScanMs = RetryAt(now);
                 }
                 else StopNavigation();
@@ -775,7 +820,17 @@ public partial class Zombie : EntityAgent
         if (now >= nextIdleRouteMs)
         {
             idleDirection ??= RandomHorizontalDirection();
-            Vec3d destination = Pos.XYZ.AddCopy(idleDirection.X * 6, 0, idleDirection.Z * 6);
+            // The ground six blocks on is rarely at exactly this height, and the
+            // engine's search only succeeds on the exact block to stand on.
+            Vec3d destination = GroundAt(Pos.XYZ.AddCopy(idleDirection.X * 6, 0, idleDirection.Z * 6), 4, 4);
+            if (destination == null)
+            {
+                // A cliff, a wall or unloaded land that way: turn elsewhere.
+                idleDirection = RandomHorizontalDirection();
+                nextIdleRouteMs = RetryAt(now);
+                SetWalking(path.Active);
+                return;
+            }
             nextIdleRouteMs = RequestRoute(destination,
                 C.MoveSpeed * VariantSpeedMultiplier * C.RoamSpeedMultiplier,
                 1.1f, false, 1200)
@@ -783,6 +838,16 @@ public partial class Zombie : EntityAgent
                 : RetryAt(now);
         }
         SetWalking(path.Active);
+    }
+
+    // The place to stand nearest to `goal` in its own column, at most `up`/`down`
+    // blocks away; null when there is none. Positions use the engine's internal Y.
+    Vec3d GroundAt(Vec3d goal, int up, int down)
+    {
+        double offset = Pos.InternalY - Pos.Y;
+        int x = (int)Math.Floor(goal.X), y = (int)Math.Floor(goal.Y - offset), z = (int)Math.Floor(goal.Z);
+        if (StandingRoom.Find(World.BlockAccessor, x, y, z, Pos.Dimension, up, down) is not int found) return null;
+        return found == y ? goal.Clone() : new Vec3d(goal.X, found + offset, goal.Z);
     }
 
     void SetWalking(bool walking)
@@ -833,6 +898,28 @@ public partial class Zombie : EntityAgent
         moan = RandomMoanDelay();
     }
 
+    // The body of every zombie type, and the step the engine lets it climb.
+    const double BodyHeight = 1.85, StepHeight = .6, BodyRadius = .3;
+
+    // Does this block stop a zombie whose feet are at this height? Snow, slabs
+    // and other blocks it simply steps onto do not. With x and z, only what touches
+    // the body at that spot counts: an open door is folded away to the side.
+    bool InTheWay(BlockPos pos, Block block, double feet, double? x = null, double? z = null)
+    {
+        if (block.Id == 0) return false;
+        foreach (var box in block.GetCollisionBoxes(World.BlockAccessor, pos) ?? [])
+            if (box != null && pos.Y + box.Y2 > feet + StepHeight &&
+                Touches(x - pos.X, box.X1, box.X2) && Touches(z - pos.Z, box.Z1, box.Z2)) return true;
+        return false;
+    }
+    static bool Touches(double? centre, float from, float to) =>
+        centre is not double c || (c + BodyRadius > from && c - BodyRadius < to);
+
+    // How far to each side of the way ahead a siege looks. An ordinary zombie fits
+    // wherever its middle does; a crowd also needs the sides of a doorway gone.
+    static readonly double[] MiddleLane = [0];
+    protected virtual double[] SiegeLanes => MiddleLane;
+
     // Probe the first obstruction along a HORIZONTAL approach at torso height.
     // Unlike the old ray toward a high target, this cannot dig through ceilings/floors.
     BlockPos FindSiegeObstruction()
@@ -844,23 +931,27 @@ public partial class Zombie : EntityAgent
         double distance = Math.Sqrt(dx * dx + dz * dz);
         if (distance <= 1.1) return null;
         double end = Math.Min(C.BlockBreakReach, distance - .3);
-        var seen = new HashSet<string>();
         for (double travel = .4; travel <= end; travel += .2)
         {
-            double x = from.X + dx * travel / distance, z = from.Z + dz * travel / distance;
-            // Two-block-high openings: break the feet-level obstruction first,
-            // then the head-level obstruction on a later strike if necessary.
-            for (int height = 0; height <= 1; height++)
+            foreach (double side in SiegeLanes)
             {
-                var pos = new BlockPos((int)Math.Floor(x), (int)Math.Floor(Pos.Y) + height,
-                    (int)Math.Floor(z), Pos.Dimension);
-                if (!seen.Add($"{pos.X}:{pos.Y}:{pos.Z}")) continue;
-                if (World.BlockAccessor.GetChunkAtBlockPos(pos) == null) return null;
-                var block = World.BlockAccessor.GetBlock(pos);
-                if (block.Id == 0 || block.GetCollisionBoxes(World.BlockAccessor, pos)?.Length is not > 0) continue;
-                // A protected block stops the siege attempt. Never break through
-                // another player's land claim or a block entity behind a wall.
-                return IsSafeToSiege(pos, block) ? pos : null;
+                double x = from.X + (dx * travel - dz * side) / distance, z = from.Z + (dz * travel + dx * side) / distance;
+                // Openings as high as the body: break the feet-level obstruction
+                // first, then the ones above it on later strikes if necessary.
+                // Stone paths, farmland and slabs are lower than a full block, so
+                // the feet of whoever stands on them are inside that very block.
+                for (int y = (int)Math.Floor(Pos.Y + .5); y < Pos.Y + BodyHeight; y++)
+                {
+                    var pos = new BlockPos((int)Math.Floor(x), y, (int)Math.Floor(z), Pos.Dimension);
+                    if (World.BlockAccessor.GetChunkAtBlockPos(pos) == null) return null;
+                    var block = World.BlockAccessor.GetBlock(pos);
+                    if (!InTheWay(pos, block, Pos.Y, x, z)) continue;
+                    if (IsSafeToSiege(pos, block)) return pos;
+                    // A protected block stops the siege attempt. Never break through
+                    // another player's land claim or a block entity behind a wall.
+                    // At the side the way ahead is open: the other side may give.
+                    if (side == 0) return null;
+                }
             }
         }
         return null;

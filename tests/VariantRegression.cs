@@ -430,7 +430,12 @@ public static partial class VariantRegression
         public int BrokenBlocks;
         public TestPlayer Player=new(){Alive=true};
         public Dictionary<int,Item> Items=new();
-        public bool NoSurvivorGear;
+        public bool NoSurvivorGear, NoCalendar; public bool SpawnFails;
+        public (int X,int Y)? Beam;
+        public bool OpenDoor; // the block at Beam is an open door, against the side of its cell
+        public float SnowTop; // a snow layer this high lies on the ground
+        public bool Doorway; // a wall across x = 1 with an open, one block wide doorway at z = 0
+        public bool StonePath; // the ground's top layer is 15/16 high
         public System.Collections.IDictionary Loaded;
         public EntityAgent Target=new(){Alive=true};
         long nextId=1000;
@@ -439,9 +444,10 @@ public static partial class VariantRegression
             var air=new Block{BlockId=0,CollisionBoxes=Array.Empty<Cuboidf>()};
             var ground=new Block{BlockId=1,CollisionBoxes=new[]{new Cuboidf(0,0,0,1,1,1)}};
             ground.SideSolid[BlockFacing.UP.Index]=true;
+            var stonePath=new Block{BlockId=2,Code=new AssetLocation("game:stonepath-free"),CollisionBoxes=new[]{new Cuboidf(0,0,0,1,.9375f,1)}};
             var chunk=Fake.Make<IWorldChunk>((m,a)=>null);
             var blocks=Fake.Make<IBlockAccessor>((m,a)=>{
-                if(m.Name=="GetBlock") {BlockChecks++; return a.Length>1 && a[1] is int layer && layer==BlockLayersAccess.Fluid?air:Blocked || ((BlockPos)a[0]).Y<=64 || (LowCeiling && ((BlockPos)a[0]).Y>=67)?ground:air;}
+                if(m.Name=="GetBlock") {BlockChecks++; if(Doorway && a.Length==1 && ((BlockPos)a[0]).X==1 && ((BlockPos)a[0]).Y>64)return ((BlockPos)a[0]).Z==0?air:ground; if(OpenDoor && a.Length==1 && Beam==(((BlockPos)a[0]).X,((BlockPos)a[0]).Y))return new Block{BlockId=4,Code=new AssetLocation("game:door-open"),CollisionBoxes=new[]{new Cuboidf(0,0,0,1,1,.125f)}}; if(SnowTop>0 && a.Length==1 && ((BlockPos)a[0]).Y==65)return new Block{BlockId=3,Code=new AssetLocation("game:snowlayer-4"),BlockMaterial=EnumBlockMaterial.Snow,CollisionBoxes=new[]{new Cuboidf(0,0,0,1,SnowTop,1)}}; if(StonePath && a.Length==1 && ((BlockPos)a[0]).Y==64)return stonePath; return a.Length>1 && a[1] is int layer && layer==BlockLayersAccess.Fluid?air:Blocked || ((BlockPos)a[0]).Y<=64 || (LowCeiling && ((BlockPos)a[0]).Y>=67) || (Beam is var (bx,by) && ((BlockPos)a[0]).X==bx && ((BlockPos)a[0]).Y==by)?ground:air;}
                 if(m.Name=="BreakBlock"){BrokenBlocks++;return null;}
                 if(m.Name=="GetTerrainMapheightAt")return Terrain;
                 return m.Name=="GetChunkAtBlockPos"?chunk:null;
@@ -469,12 +475,12 @@ public static partial class VariantRegression
                 typeof(Entity).GetProperty("Properties")!.SetValue(e,props);return e;
             });
             World=Fake.Make<IServerWorldAccessor>((m,a)=>{
-                if(m.Name=="SpawnEntity"){Spawned.Add((Entity)a[0]);if(a[0] is SurvivorZombie sz)Loaded[sz.EntityId]=sz;return null;}
+                if(m.Name=="SpawnEntity"){Spawned.Add((Entity)a[0]);if(a[0] is SurvivorZombie sz)Loaded[sz.EntityId]=sz;if(SpawnFails)throw new InvalidOperationException("another mod");return null;}
                 if(m.Name=="DespawnEntity"){Removed++;return null;}
                 if(m.Name=="SpawnItemEntity"){var stack=(ItemStack)a[0];RotDropped+=stack.StackSize;Drops.Add((stack.Collectible?.Code?.ToString(),stack.StackSize));return null;}
                 return m.Name switch {
                     "get_ElapsedMilliseconds"=>Now,"get_BlockAccessor"=>blocks,"get_Claims"=>claims,
-                    "get_Calendar"=>calendar,"get_Rand"=>random,"get_ClassRegistry"=>registry,"get_AllOnlinePlayers"=>new[]{player},
+                    "get_Calendar"=>NoCalendar?null:calendar,"get_Rand"=>random,"get_ClassRegistry"=>registry,"get_AllOnlinePlayers"=>new[]{player},
                     "PlayerByUid"=>(a[0] as string)=="test"?player:null,"get_LoadedEntities"=>loaded,"GetEntitiesAround"=>Array.Empty<Entity>(),
                     "GetItem"=>a[0] is int id?(Items.TryGetValue(id,out var known)?known:null):new Item{Code=(AssetLocation)a[0]},
                     "GetEntityType"=>new EntityProperties{Code=(AssetLocation)a[0]},_=>null};

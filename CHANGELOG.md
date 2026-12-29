@@ -4,6 +4,78 @@ All notable changes to The Last Watch Zombies. Gameplay versions follow
 `modinfo.json`. Repository-only changes (docs, tooling, CI) are listed under
 the version they were made against and do not change the packaged gameplay.
 
+## [2.10.1] — unreleased (branch `claude/project-thread-vhbos4`)
+A code review of 2.10.0 against the decompiled 1.22.7 engine. No new features.
+### Fixed: worlds and saves
+- **The mod starts in worlds with a monster grace timer** (the vanilla Exploration
+  play style has one). It read the calendar before the game had made it, and the
+  game then dropped the mod's main system.
+- **A crash no longer costs a dead player's belongings.** Killing a survivor zombie
+  after the last world save and then losing the server deleted the body while the
+  looter's inventory rolled back. The body now comes back with everything.
+- One damaged item or skin on a stored survivor zombie no longer stops it waking.
+- A stored survivor zombie whose wake fails half way (an error in another mod, say)
+  keeps its belongings and tries again. The next world save used to erase them.
+- An error for one player, corpse or stake no longer skips everyone else's second.
+- After an admin turns the calendar back, sunsets roll again.
+- A sunset roll that fails still gives zones their next night's zombies.
+### Fixed: zombies
+- **The dead rise in the snow.** Snow deeper than one layer has a collision box, and
+  nothing could spawn, wake or arrive with a horde where it lay, so cold regions
+  were safe all winter. Zombies also eat Rot Concentrate that lies in snow,
+  and walk straight at prey across snow and slabs.
+- Idle and searching zombies aim for ground they can stand on. On uneven land most
+  of their routes failed, so they stood still. A pack no longer loses its Alpha while
+  the Alpha steps up or down a block.
+- Zombies standing on a stone path, a slab or farmland attack the wall in front of
+  them. They used to tear up the path one block at a time, and from farmland they
+  could not attack a wall at all. An open door no longer shields what is behind it.
+- Zombies no longer walk straight at prey through a beam at head height, and one
+  caught on a corner asks for a route instead of pushing for ever.
+- Two piles of Rot Concentrate out of reach no longer keep a zombie busy for ever. After
+  the second it ignores all bait for 60 s and hunts.
+- Straight chases work outside the main dimension.
+- Armour stands and training dummies from other mods are no longer hunted as prey, nor
+  are the game's own with `IgnoreVanillaAnimals` off. `TargetWhitelist` can add them.
+- In a big crowd every zombie can be caught by stakes. The shared limit on looking
+  for them always refused the same ones.
+### Fixed: hordes
+- Kills, defenders and deaths survive a restart in the middle of a horde.
+- `/zombiehordestart` on a horde night counts that night once, not twice.
+- Fair sharing of the active cap counts a horde creature as its ten bodies, and a
+  rolled special that does not fit rises as a normal zombie.
+- Tonight's horde no longer makes a cleared zone count as dirty for held ground.
+- `/zombiehorde` and the end message respect the monster grace timer.
+- A horde creature breaks the sides of an open doorway or tunnel too narrow for it,
+  as designed. It only looked straight ahead, saw nothing in the way and stood there.
+- A damaged horde creature no longer heals. Its fallen bodies stayed down while
+  the health of the rest grew, most of all while players slept.
+### Fixed: smaller things
+- Eye bandages are recognised by name (`clothes-face-bandage…`). The old numeric
+  IDs differ between worlds and could mute the wrong item; untouched defaults are
+  cleared once from existing configs, IDs you set yourself stay.
+- Clients show the server's funeral mask durability. They used to replace it with the
+  value from a config file on the player's own computer.
+- The Rot Covered Tunic's icon, dropped item and in-hand view use the grass shirt's
+  placement instead of the default one.
+- Creative or spectator time pauses an infection. Creative kills make no noise.
+- A bonfire whose fuel pile is briefly unloaded keeps counting at sunset. One that
+  never burned leaves no record when removed.
+- Rift leaks no longer always go to the zones explored first.
+- Logging out on the death screen no longer cancels the death Alpha; it waits
+  dormant where the player died.
+- `/zombiemap` works with the minimap on. The game never asked for the overlay
+  then, however often the map was reopened. It now appears at once, refreshes every
+  10 s while you pan or walk, and disappears when switched off. Unticking the layer
+  on the map also hides its text under the cursor.
+- With `RotTunicDrainSeconds` above 1, a worn tunic is sent to clients only when it
+  loses durability, not every second.
+- Less work per chasing zombie when checking what a player wears.
+### Saves and checks
+- `LastWatchSave` stays at v12. One new optional key, `seventhnight-horde-record`.
+- Release build without warnings and 3,059 regression assertions, against the real
+  1.22.7 server files. Not run on a server or in a game client.
+
 ## [2.10.0] — unreleased (branch `feature/2.10-one-page-design`)
 Drawn first, then built: the five one-page design sheets in `docs/design-sheets`
 show how the mod plays inside Vintage Story and how a server runs it. The first

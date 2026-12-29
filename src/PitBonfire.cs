@@ -208,14 +208,15 @@ public sealed class BlockEntityPitBonfire : BlockEntity
 
     public bool ActiveForMigration => IsBurning && FuelStacks >= 3 &&
         Api != null && Api.World.Calendar.TotalHours < litAtHours + BurnHours &&
-        piles.Count >= FuelStacks && piles.All(p => IsFirewoodStack(Api,p));
+        piles.Count >= FuelStacks && piles.All(p => IsUnloaded(p) || IsFirewoodStack(Api,p));
+    // A pile across a chunk border can be unloaded for a moment. Unknown is not
+    // dismantled: the fire keeps burning and keeps counting (2.10).
+    bool IsUnloaded(BlockPos p) => Api.World.BlockAccessor.GetChunkAtBlockPos(p) == null;
 
     void ServerTick()
     {
         if (!IsBurning) return;
-        // A pile across a chunk border can be unloaded for a moment. Unknown is
-        // not dismantled: wait for it instead of putting the fire out (2.10).
-        if (piles.Any(p => Api.World.BlockAccessor.GetChunkAtBlockPos(p) == null)) return;
+        if (piles.Any(IsUnloaded)) return;
         // Extinguish if the fuel was dismantled.
         if (piles.Any(p => !IsFirewoodStack(Api,p))) { Extinguish(); return; }
         if (Api.World.Calendar.TotalHours < litAtHours + BurnHours) return;

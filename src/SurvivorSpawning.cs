@@ -208,9 +208,9 @@ public partial class SeventhNightSystem
             {
                 var feet = new BlockPos(cx + dx, cy + dy, cz + dz, dimension);
                 if (feet.Y < 1 || Server.World.BlockAccessor.GetChunkAtBlockPos(feet) == null) continue;
-                if (!IsClearSpawnSpace(feet) || !IsClearSpawnSpace(feet.UpCopy())) continue;
+                if (GroundCover(feet) is not double cover || !IsClearSpawnSpace(feet.UpCopy())) continue;
                 if (!Server.World.BlockAccessor.GetBlock(feet.DownCopy()).SideSolid[BlockFacing.UP.Index]) continue;
-                return new Vec3d(feet.X + .5, feet.Y, feet.Z + .5);
+                return new Vec3d(feet.X + .5, feet.Y + cover, feet.Z + .5);
             }
         return deathPos.Clone();
     }
@@ -286,7 +286,8 @@ public partial class SeventhNightSystem
             {
                 if (!SurvivorStorage.ShouldWake(record, p.Pos.X, p.Pos.Z, p.Pos.Dimension, p.PlayerUID == record.OwnerUid,
                         night, near, ActiveZombieCapReached)) continue;
-                WakeStoredSurvivor(record);
+                // One damaged record must not keep every other survivor asleep.
+                SafeCall.Run(Server.Logger, "survivor.wake", () => WakeStoredSurvivor(record));
                 break;
             }
         }
@@ -305,7 +306,9 @@ public partial class SeventhNightSystem
                 (int)Math.Floor(at.Y), (int)Math.Floor(at.Z), record.Dimension)) == null) return null;
         var survivor = CreateSurvivor(FindSurvivorSpot(at, record.Dimension), record.Dimension, record.Yaw);
         if (survivor == null) return null;
-        var skin = SurvivorStorage.Decode(record.SkinConfig);
+        // An unreadable look is no reason to keep someone's belongings asleep.
+        TreeAttribute skin = null;
+        SafeCall.Run(Server.Logger, "survivor.skin", () => skin = SurvivorStorage.Decode(record.SkinConfig));
         if (skin != null) survivor.WatchedAttributes["skinConfig"] = skin;
         if (record.VoiceType != null) survivor.WatchedAttributes.SetString("voicetype", record.VoiceType);
         if (record.VoicePitch != null) survivor.WatchedAttributes.SetString("voicepitch", record.VoicePitch);
@@ -314,15 +317,42 @@ public partial class SeventhNightSystem
         survivor.Generation = record.Generation;
         // Awake before spawning: the spawn event must see this as the genuine copy.
         record.Awake = true;
-        if (!SpawnSurvivor(survivor)) { record.Awake = false; return null; }
+        try
+        {
+            if (!SpawnSurvivor(survivor)) { record.Awake = false; return null; }
+            RestoreBelongings(survivor, record);
+        }
+        catch
+        {
+            // The body's setup, another mod or an item failed half way. A record left
+            // awake would be cleared at the next world save, and the belongings with
+            // it: stay dormant and try again later, without the unfinished body.
+            record.Awake = false;
+            survivor.Attributes.SetBool(SurvivorZombie.SuppressDropsKey, true);
+            if (Server.World.LoadedEntities?.ContainsKey(survivor.EntityId) == true)
+                Server.World.DespawnEntity(survivor, new EntityDespawnData { Reason = EnumDespawnReason.Removed });
+            throw;
+        }
+        WriteSurvivorJournal();
+        TrackTurned(survivor);
+        Server.Logger.Notification("The Last Watch Zombies: {0}'s survivor zombie woke at {1:0} {2:0} {3:0}.",
+            record.OwnerName, survivor.Pos.X, survivor.Pos.Y, survivor.Pos.Z);
+        return survivor;
+    }
+
+    void RestoreBelongings(SurvivorZombie survivor, StoredSurvivor record)
+    {
         var gear = survivor.Gear;
         foreach (var stored in record.Stacks)
         {
-            var stack = SurvivorStorage.Restore(Server.World, stored);
+            // Guarded one by one: a stack that cannot be read must not cost the
+            // owner the stacks after it.
+            ItemStack stack = null;
+            SafeCall.Run(Server.Logger, "survivor.stack", () => stack = SurvivorStorage.Restore(Server.World, stored));
             if (stack == null)
             {
-                Server.Logger.Warning("The Last Watch Zombies: {0}'s survivor carried {1}, which no longer exists; it was not restored.",
-                    record.OwnerName, stored.Code);
+                Server.Logger.Warning("The Last Watch Zombies: {0}'s survivor carried {1}, which no longer exists or could not be read; it was not restored.",
+                    record.OwnerName, stored?.Code);
                 continue;
             }
             var slot = stored.Slot >= 0 && stored.Slot < gear.Count && gear[stored.Slot].Itemstack == null
@@ -331,11 +361,6 @@ public partial class SeventhNightSystem
             else Server.World.SpawnItemEntity(stack, survivor.Pos.XYZ.AddCopy(0, .5, 0));
         }
         survivor.GearBehavior.storeInv();
-        WriteSurvivorJournal();
-        TrackTurned(survivor);
-        Server.Logger.Notification("The Last Watch Zombies: {0}'s survivor zombie woke at {1:0} {2:0} {3:0}.",
-            record.OwnerName, survivor.Pos.X, survivor.Pos.Y, survivor.Pos.Z);
-        return survivor;
     }
 
     // A survivor entity loaded from a chunk while its stored record exists is a
@@ -402,6 +427,27 @@ public partial class SeventhNightSystem
         return journal != null && !journalIgnored ? journal : saved;
     }
 
+    // A kill is only as durable as the loot. Player inventories reach the disk at
+    // the world save alone, so after a crash whoever picked the belongings up no
+    // longer has them, and the journal's tombstone would remove the survivor that
+    // still does. Where the save knows the same survivor from before the kill, the
+    // save wins. After a clean stop both copies agree and nothing changes.
+    internal static int UndoUnsavedKills(StoredSurvivorSnapshot chosen, StoredSurvivorSnapshot saved)
+    {
+        if (chosen == null || saved == null || ReferenceEquals(chosen, saved)) return 0;
+        int undone = 0;
+        for (int i = 0; i < chosen.Survivors.Count; i++)
+        {
+            var record = chosen.Survivors[i];
+            if (record?.Tombstone != true) continue;
+            var before = saved.Survivors.Find(s => s != null && s.Id == record.Id);
+            if (before == null || before.Generation >= record.Generation) continue;
+            chosen.Survivors[i] = before;
+            undone++;
+        }
+        return undone;
+    }
+
     void WriteSurvivorJournal()
     {
         try
@@ -447,6 +493,9 @@ public partial class SeventhNightSystem
         if (ignored)
             Server.Logger.Warning("The Last Watch Zombies: the dormant survivor journal belongs to another save of this world (restored backup or copied world); using the copy in the save.");
         if (snapshot == null) return;
+        int undone = UndoUnsavedKills(snapshot, saved);
+        if (undone > 0)
+            Server.Logger.Notification("The Last Watch Zombies: {0} survivor zombie(s) killed after the last world save are back with their belongings (the server did not stop cleanly).", undone);
         survivorSaveToken = snapshot.SaveToken;
         foreach (var s in snapshot.Survivors)
             if (s != null && !string.IsNullOrEmpty(s.Id))

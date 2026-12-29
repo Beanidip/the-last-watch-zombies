@@ -2,7 +2,6 @@ using System.Collections.Generic;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using Vintagestory.API.Server;
-using Vintagestory.API.Client;
 
 namespace SeventhNightZombies;
 
@@ -224,6 +223,7 @@ public static class StandaloneConfigStorage
         Overlay(settings, main);
         MigrateCorpseDrops(settings, advanced, main);
         MigrateInstabilityDefaults(settings, advanced, main);
+        MigrateEyeBandageIds(settings);
         return settings;
     }
 
@@ -242,6 +242,17 @@ public static class StandaloneConfigStorage
             settings.UnstableZoneStabilityThreshold = defaults.UnstableZoneStabilityThreshold;
         if (settings.UnstableZoneRiftLeakThreshold == 0.7)
             settings.UnstableZoneRiftLeakThreshold = defaults.UnstableZoneRiftLeakThreshold;
+    }
+
+    // Until 2.10.1 two item numbers from one old world marked "eye bandages".
+    // Item numbers differ per world, so elsewhere they muted whoever wore some
+    // other item; vanilla's bandages are now known by name. The old default
+    // pair is dropped once; any other list is the admin's and is kept.
+    public static void MigrateEyeBandageIds(Config settings)
+    {
+        if (settings.EyeBandageIdsVersion >= 1) return;
+        if (settings.QuietEyeBandageItemIds?.SequenceEqual([3889, 3890]) == true) settings.QuietEyeBandageItemIds = [];
+        settings.EyeBandageIdsVersion = 1;
     }
 
     static JObject TryRead(ICoreServerAPI api, string file, List<string> failed)
@@ -277,14 +288,6 @@ public static class StandaloneConfigStorage
             settings.CorpseRustyGears = (int)legacy.Value;
             return;
         }
-    }
-
-    public static Config LoadClient(ICoreClientAPI api)
-    {
-        var settings = new Config();
-        Overlay(settings, api.LoadModConfig<JObject>(AdvancedFile));
-        Overlay(settings, api.LoadModConfig<JObject>(MainFile));
-        return settings;
     }
 
     public static void Save(ICoreServerAPI api, Config settings)

@@ -85,7 +85,14 @@ public partial class Zombie
         }
         if (World.ElapsedMilliseconds < nextPalisadeScanMs) return false;
         nextPalisadeScanMs = World.ElapsedMilliseconds + 1000;
-        if (system.SharpenedStakeBlockIds.Count == 0 || system.LooseStickBlockId <= 0 || !system.StakeScanBudget.TakeScan(World.ElapsedMilliseconds, 64)) return false;
+        if (system.SharpenedStakeBlockIds.Count == 0 || system.LooseStickBlockId <= 0) return false;
+        if (!system.StakeScanBudget.TakeScan(World.ElapsedMilliseconds, 64))
+        {
+            // Try again a random moment later: waiting another whole second let the
+            // same zombies of a big crowd miss their look every time (2.10.1).
+            nextPalisadeScanMs = World.ElapsedMilliseconds + 50 + World.Rand.Next(200);
+            return false;
+        }
         int x0 = (int)Math.Floor(Pos.X - 2) - 1, x1 = (int)Math.Floor(Pos.X + 2);
         int y0 = Math.Max(0, (int)Math.Floor(Pos.Y - 2) - 1), y1 = (int)Math.Floor(Pos.Y + 2);
         int z0 = (int)Math.Floor(Pos.Z - 2) - 1, z1 = (int)Math.Floor(Pos.Z + 2);

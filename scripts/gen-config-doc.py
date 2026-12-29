@@ -52,7 +52,7 @@ D = {
     "HordeMinutesBeforeStartHour": "Minutes before HordeStartHour that a scheduled horde begins (17:55 by default).",
     "HordeMigrationMaxZoneSteps": "Zone steps a migrant may take when a horde is active at the roll (1–2).",
     "HordeEveryDays": "Scheduled horde every N in-game nights (night N where N % this == 0).",
-    "HordeDurationSeconds": "Real seconds a horde lasts (natural or /zombiehordestart). Not persisted across restart.",
+    "HordeDurationSeconds": "Real seconds a horde lasts (natural or /zombiehordestart)..",
     "HordeWaveIntervalSeconds": "Real seconds between reinforcement waves.",
     "HordeWaveMinZombiesPerPlayer": "Minimum zombies per eligible player per reinforcement wave.",
     "HordeInitialMinZombiesPerPlayer": "Minimum zombies per player in the opening wave; shortfalls are retried.",
@@ -168,7 +168,8 @@ D = {
     "MaskDrainSeconds": "Seconds of crouching-with-mask per durability point.",
     "RotTunicFirstWearDamage": "Total sickness damage the first time a tunic item is worn (0.5 HP/s).",
     "RotTunicDrainSeconds": "Seconds worn per tunic durability point (any stance).",
-    "QuietEyeBandageItemIds": "Legacy numeric item IDs treated as eye coverings (mutes pain sounds).",
+    "QuietEyeBandageItemIds": "Extra numeric item IDs treated as eye coverings (mutes pain sounds). IDs differ between worlds; vanilla bandages are recognised by name, so this is normally empty.",
+    "EyeBandageIdsVersion": M,
     "EyeBandageCodeFragments": "Item-code fragments treated as eye coverings.",
     "EyeBandageInventoryClasses": "Inventory class-name fragments searched for eye coverings.",
     # --- combat & AI
@@ -403,7 +404,7 @@ if QUICKSTART:
         ("/snambienttest", "Try one real spawn and report why it failed"),
         ("/snambientreset", "Let your zone spawn its nightly zombies again (testing)"),
         ("/lastwatch", "Your zone: zombies, quotas, buildings, bonfires"),
-        ("/zombiemap", "Toggle the zombie map overlay, then reopen the map (M)"),
+        ("/zombiemap", "Toggle the zombie overlay on the map (M); it refreshes as you look around"),
         ("/zombiecycle", "Run the sunset migration now"),
         ("/zombiepin", "Zone pins: add <name> safe/threat/epicenter [radius], set, remove, list"),
         ("/zombieturned", "Players who turned into zombies: what they carry and where they were last seen"),
@@ -478,7 +479,7 @@ w("* Load order: built-in defaults ← advanced ← main, then `Config.Validate(
 w("* **The server rewrites both files on every start** with every non-retired key, so values persist but unknown or retired keys are removed. Back up custom files before upgrading.")
 w("* `/zombieconfig <name> [value]` validates the value, saves it to the owning file **and applies it to the running server immediately** (dependent settings are re-validated together). The short names are listed in `COMMANDS.md` and the most useful ones in `QUICKSTART.md`. Hand edits to the JSON files still need a restart.")
 w("* Pre-merge files (`seventhnightconfig*.json`, `thelastwatchconfig*.json`) are not read.")
-w("* Clients read their own local copy only for funeral-mask durability display.\n")
+w("* Clients read no config; the server sends them what they need.\n")
 w("Status column: **A** active · **I** inert in v2.0.9 (written, never read) · **M** one-time migration marker (no gameplay effect).\n")
 w("### Regenerating\n")
 w("```bash\nbash scripts/fetch-vs-server.sh 1.22.7 vs-server\nbash scripts/refresh-config-files.sh vs-server\n```\n")

@@ -20,6 +20,12 @@ public static class RotTunicVisuals
             return;
         }
         if (grass.Shape != null) tunic.Shape = grass.Shape.Clone();
+        // The shirt shape sits far outside the default item frame: without the
+        // donor's transforms the icon and the dropped item are off-centre.
+        if (grass.GuiTransform != null) tunic.GuiTransform = grass.GuiTransform.Clone();
+        if (grass.GroundTransform != null) tunic.GroundTransform = grass.GroundTransform.Clone();
+        if (grass.TpHandTransform != null) tunic.TpHandTransform = grass.TpHandTransform.Clone();
+        if (grass.TpOffHandTransform != null) tunic.TpOffHandTransform = grass.TpOffHandTransform.Clone();
         // Copy attachment geometry but preserve our upper-body equipment slot
         // and gameplay attributes. The donor itself is never mutated.
         if (grass.Attributes?.Token is JObject vanilla)

@@ -31,7 +31,7 @@ public sealed class BaitPursuitState
     double bestDistance;
     long deadlineMs;
     BlockPos ignoredPile;
-    long ignoredUntilMs;
+    long ignoredUntilMs, noBaitUntilMs;
     public void Begin(BlockPos pile, double distance, long now)
     {
         Pile = pile;
@@ -51,10 +51,16 @@ public sealed class BaitPursuitState
     }
     public void GiveUp(long now)
     {
-        if (Pile != null) { ignoredPile = Pile.Copy(); ignoredUntilMs = now + RotBaitRules.IgnoreMs; }
+        if (Pile == null) return;
+        // Only one pile is remembered. A second one out of reach meanwhile means
+        // no bait at all for a while: two sealed piles would otherwise take turns
+        // and keep the zombie from hunting for ever.
+        if (Ignored(now) is { } other && !other.Equals(Pile)) noBaitUntilMs = now + RotBaitRules.IgnoreMs;
+        ignoredPile = Pile.Copy(); ignoredUntilMs = now + RotBaitRules.IgnoreMs;
         Pile = null;
     }
     public void Clear() => Pile = null;
+    public bool IgnoresAll(long now) => now < noBaitUntilMs;
     public BlockPos Ignored(long now) => ignoredPile != null && now < ignoredUntilMs ? ignoredPile : null;
 }
 
@@ -190,21 +196,10 @@ public partial class Zombie
         StopNavigation();
         nextPreyScanMs = nextRouteMs = nextIdleRouteMs = nextFollowScanMs = World.ElapsedMilliseconds;
     }
-    bool ClearBiteTo(BlockPos pile)
-    {
-        var start = new Vec3d(Pos.X, Pos.Y + .6, Pos.Z);
-        var end = new Vec3d(pile.X + .5, pile.Y + .2, pile.Z + .5);
-        for (int i = 1; i < 8; i++)
-        {
-            double t = i / 8.0;
-            var p = new BlockPos((int)Math.Floor(start.X + (end.X-start.X)*t),
-                (int)Math.Floor(start.Y + (end.Y-start.Y)*t),
-                (int)Math.Floor(start.Z + (end.Z-start.Z)*t), Pos.Dimension);
-            if (p.Equals(pile)) continue;
-            if (World.BlockAccessor.GetBlock(p).GetCollisionBoxes(World.BlockAccessor,p)?.Length > 0) return false;
-        }
-        return true;
-    }
+    // Against the real collision boxes, so the snow or slab it stands on is not
+    // in the way of a zombie bending down to eat.
+    bool ClearBiteTo(BlockPos pile) => SightLine.Clear(World.BlockAccessor,
+        new Vec3d(Pos.X, Pos.Y + .6, Pos.Z), new Vec3d(pile.X + .5, pile.Y + .3, pile.Z + .5), Pos.Dimension, pile);
     double BaitDistance(BlockPos pile) =>
         Math.Sqrt(SeventhNightSystem.LocalPosition(Pos).SquareDistanceTo(pile.X + .5, pile.Y + .2, pile.Z + .5));
     bool TickRotBait(long now)
@@ -213,7 +208,7 @@ public partial class Zombie
         var local = SeventhNightSystem.LocalPosition(Pos);
         if (rotBaitTarget != null && (!RotBaitRules.InRange(local,Pos.Dimension,rotBaitTarget) ||
             !rotBaitSystem.Available(World,rotBaitTarget))) ReleaseRotBait();
-        if (rotBaitTarget == null && now >= nextRotBaitScanMs)
+        if (rotBaitTarget == null && now >= nextRotBaitScanMs && !baitPursuit.IgnoresAll(now))
         {
             nextRotBaitScanMs = now + 1000 + World.Rand.Next(250);
             rotBaitTarget = rotBaitSystem.Nearest(World,local,Pos.Dimension,baitPursuit.Ignored(now));

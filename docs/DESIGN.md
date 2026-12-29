@@ -373,7 +373,8 @@ from the player (75% of attempts sample within min+20). For each column, start
 at the terrain heightmap + 1 and test ±`SpawnSurfaceVerticalTolerance` (5)
 heights (±8 for hordes), within 32 blocks of the player's Y:
 * chunk loaded for feet, head and ground;
-* feet and head have no collision boxes and no liquid; ground top face solid;
+* feet and head have no collision boxes and no liquid; ground top face solid.
+  Snow up to .25 high at the feet is allowed: the zombie stands on it;
 * not inside a land claim (`ProtectClaims`), unless horde + `HordeSpawnsInClaims`;
 * light at feet and head (`MaxTimeOfDayLight`, i.e. sun-adjusted + block light)
   ≤ `SpawnMaxLightLevel` (12), unless horde + `HordeSpawnIgnoreLightLevel`;
@@ -553,7 +554,8 @@ floor(TotalDays)` the first time it is needed (saved). Night *N* = day *N*
 **Start conditions:** not paused, no horde running, that night not already
 done, hour in [17:55, 18:00) (or at the migration roll as a fallback after time
 jumps), and at least one Survival player in dimension 0 online. The night
-number is saved as done (`seventhnight-last-natural-horde-night`).
+number is saved as done (`seventhnight-last-natural-horde-night`). No scheduled
+horde comes inside the world's monster grace timer.
 `/zombiehordestart` starts one any time; if it is already a horde night, that
 night counts as done.
 
@@ -571,6 +573,9 @@ night counts as done.
 * While active: detection 80, siege strike chance 0.90, reinforcement damage 2
   per strike, door opening, migration double steps.
 * End: "The horde has ended, but its dead remain." Spawned zombies persist.
+* A restart resumes a running horde: its remaining time, next wave and score (defenders,
+  fallen, kills) are saved (`seventhnight-horde-remaining`, `seventhnight-horde-record`).
+* Starting another horde while one runs prolongs it and keeps the score.
 
 ### 4.6a The horde creature (2.3)
 
@@ -697,7 +702,9 @@ if `SiegeEnabled` and `BlockBreakingEnabled`:
   (0.65; `HordeBlockBreakChance` 0.90 in hordes), strike the **first collidable
   block on a horizontal torso-height ray toward the target**, within
   `BlockBreakReach` (2.2) blocks — feet level first, then head level (it cannot
-  dig through floors/ceilings).
+  dig through floors/ceilings). Blocks it can step onto (up to .6 above its
+  feet: snow, slabs, the path or farmland it stands on) and open doors folded
+  to the side are passed over.
 * Never strike: claimed blocks (`ProtectClaims`), blocks with block entities
   (chests, doors, machines, bonfires), codes containing bedrock, mantle,
   barrier, admin, creative, unbreakable, reinforcement, portal, or
@@ -783,7 +790,7 @@ nearest pile; at the pile (≤1.4 blocks horizontal, ≤1.5 vertical, clear bite
 line) they eat **one concentrate per pile every 2 s** (shared by all zombies),
 then return to normal behaviour when the pile is empty or gone (unrelated items
 in the pile stay). **Give-up rule:** a zombie that neither gets ≥1 block closer
-nor stands at the pile for 15 s ignores that pile for 60 s and hunts normally.
+nor stands at the pile for 15 s ignores that pile for 60 s and hunts normally (all bait, after a second such pile).
 Index is event-driven (ground-storage inventory changes) plus a 10 s sweep of
 indexed bait piles.
 
@@ -803,7 +810,7 @@ indexed bait piles.
   each tunic item: `RotTunicFirstWearDamage` (3) HP sickness at 0.5 HP/s. Visual:
   at asset finalize it copies the vanilla grass shirt's shape/attachment data
   and replaces cloth textures with `rotcoveredtunic-reference`.
-* **Eye bandage/eyepatch** (item IDs 3889/3890 or codes containing eyepatch,
+* **Eye bandage/eyepatch** (codes containing face-bandage, eyepatch,
   eye-bandage, …): worn → the player's pain vocalizations are muted (Harmony
   prefix on `EntityPlayer.PlayEntitySound`; watched bool `seventhnight-quiet-bandage`).
 
@@ -882,8 +889,8 @@ allowed. `/zombieunpause` resumes.
 ### 4.15 Admin map overlay
 
 A vanilla world-map layer (`lastwatch`, requires `controlserver`). `/zombiemap`
-opts the admin in for the session; on each map open the server sends one
-snapshot of up to 10,000 interesting zones (active, dormant, paths, deaths,
+opts the admin in for the session. The server sends a snapshot when it is switched
+on, when the map opens, and at most every 10 s while the view moves (2.10.1): up to 10,000 interesting zones (active, dormant, paths, deaths,
 bells, strongholds, burning bonfires, ambient spawns, settlement). Client draws
 a zone grid when ≤1,800 cells are visible: white dashed border = empty, orange
 dashed = dormant zombies present, solid blue rim = stronghold, inner red line =
@@ -1026,9 +1033,8 @@ worth saving. Strongholds saved without strength load as copper (50).
 Pit bonfire block entity tree: `kindling` int, `burning` bool, `fuelStacks`
 int, `litAtHours` double, `fuelCoords` string `"x,y,z;x,y,z"`.
 
-**Not persisted (by design or known gap):** active horde timers (a restart ends
-a horde — known issue), spawn backoff, AI budgets, map opt-ins, mask wear
-accumulators, pending death Alphas, infection hit queues, bait give-up memory.
+**Not persisted (by design or known gap):** spawn backoff, AI budgets, map opt-ins, mask wear
+accumulators, death Alphas of players still on the death screen when the server stops, infection hit queues, bait give-up memory.
 
 ---
 
@@ -1048,8 +1054,8 @@ accumulators, pending death Alphas, infection hit queues, bait give-up memory.
   then **apply live** (set the field, re-run `Validate()` so dependent pairs stay
   consistent, sync the profiler switch). Chat commands run on the main thread
   between ticks and all exposed settings are read at use time.
-* Clients read their own local copy only to set funeral-mask durability (a known
-  display mismatch if the server customises it).
+* Clients read no config. Funeral-mask durability reaches them with the item types
+  the server sends.
 * Generated artifacts: `DEFAULT-*.json`, `CONFIG-REFERENCE.md`, `QUICKSTART.md`,
   `docs/CONFIGURATION.md` — regenerated by `scripts/refresh-config-files.sh`,
   CI fails on drift.
@@ -1183,7 +1189,7 @@ in this document.
 ## 12. Known issues, tensions and open questions
 
 **Open issues (not yet fixed):**
-1. A server restart during a horde ends it (horde timers are real-time and in memory).
+1. *(Fixed: a horde resumes after a restart since 2.7.0, with its score since 2.10.1.)*
 2. `/zombieween` loses the second cure if a player's inventory accepts only one
    (vanilla `TryGiveItemstack` returns true on a partial insert).
 3. A scheduled horde is skipped if no Survival player is online between 17:55
@@ -1195,7 +1201,7 @@ in this document.
 6. Detection ignores walls; the sneak roll repeats every scan, even for the
    current target, so a sneaking player more than 4 blocks away drops in and out
    of pursuit.
-7. Client mask durability display uses the client's local config.
+7. *(Fixed 2.10.1: clients show the server's mask durability.)*
 8. `DetectionRange` cannot be configured below 32.
 9. Static Harmony instance shared by client and server in single player.
 
@@ -1223,7 +1229,7 @@ in this document.
 
 * Noise model: gunshots, smithing, bells, doors as transient attraction instead
   of (or on top of) daily scores; line-of-sight + hearing detection.
-* Horde catch-up for late joiners; horde persistence across restarts.
+* Horde catch-up for late joiners.
 * Zone "threat level" HUD or bell variants; a craftable lookout tower that
   reveals nearby dormant counts.
 * Dormant variant memory (new save version) and "zone ecology" (e.g. bloaters
@@ -1386,7 +1392,7 @@ clamps (expressions refer to other keys).
 | `HordeEveryDays` | main | `7` | 1 – 365 | Scheduled horde every N in-game nights (night N where N % this == 0). |
 | `HordeStartHour` | main | `18.0` | 0 – 23.99 | Hour used by the horde calendar; the horde starts HordeMinutesBeforeStartHour earlier. |
 | `HordeMinutesBeforeStartHour` | main | `5.0` | 0 – 120 | Minutes before HordeStartHour that a scheduled horde begins (17:55 by default). |
-| `HordeDurationSeconds` | main | `600.0` | 10 – 3600 | Real seconds a horde lasts (natural or /zombiehordestart). Not persisted across restart. |
+| `HordeDurationSeconds` | main | `600.0` | 10 – 3600 | Real seconds a horde lasts (natural or /zombiehordestart).. |
 | `HordeWaveIntervalSeconds` | main | `180.0` | 10 – 3600 | Real seconds between reinforcement waves. |
 | `HordeInitialMinZombiesPerPlayer` | main | `3` | 1 – 50 | Minimum zombies per player in the opening wave; shortfalls are retried. |
 | `HordeWaveMinZombiesPerPlayer` | main | `1` | 1 – 50 | Minimum zombies per eligible player per reinforcement wave. |
@@ -1529,7 +1535,7 @@ clamps (expressions refer to other keys).
 | `MaskDrainSeconds` | advanced | `1.0` | 1 – 600 | Seconds of crouching-with-mask per durability point. |
 | `RotTunicFirstWearDamage` | advanced | `3.0` | 0 – 20 | Total sickness damage the first time a tunic item is worn (0.5 HP/s). |
 | `RotTunicDrainSeconds` | advanced | `1.0` | 0.1 – 600 | Seconds worn per tunic durability point (any stance). |
-| `QuietEyeBandageItemIds` | advanced | `[3889, 3890]` | list | Legacy numeric item IDs treated as eye coverings (mutes pain sounds). |
+| `QuietEyeBandageItemIds` | advanced | `[]` | list | Extra numeric item IDs treated as eye coverings (mutes pain sounds). IDs differ between worlds; vanilla bandages are recognised by name, so this is normally empty. |
 | `EyeBandageCodeFragments` | advanced | `["eyepatch", "eye-patch", "eye-bandag…` | list | Item-code fragments treated as eye coverings. |
 | `EyeBandageInventoryClasses` | advanced | `["character", "accessory", "equipment…` | list | Inventory class-name fragments searched for eye coverings. |
 
@@ -1548,6 +1554,7 @@ clamps (expressions refer to other keys).
 | Key | File | Default | Valid range | Meaning |
 |---|---|---|---|---|
 | `LastSeenPursuitTuningVersion` | advanced | `0` | — | Upgrade marker; leave unchanged. |
+| `EyeBandageIdsVersion` | advanced | `0` | — | Upgrade marker; leave unchanged. |
 
 **Retired keys** (accepted when reading old files, removed on rewrite):
 `LastWatchEnabled`, `ZoneChangesBonusPerBlock`, `ZoneHotspotBonus`, `ZoneHotspotBlocksChanged`, `ZoneAttractionMinBlocksChanged`, `TurnedPlayersEnabled`, `TurnedPlayerTakesWornGear`, `ManualHordeMinDistance`, `ManualHordeMaxDistance`, `HordeInitialFallbackMaxDistance`, `HordeInitialRecoveryMaxDistance`, `MaxNaturalZombiesPerPlayerPerNight`, `AlphaFollowPlayerBreakChance`, `NpcPlayerRetargetChance`, `NpcPlayerRetargetIntervalSeconds`, `DormantWakeRangeMultiplier`, `RoamShambleSideDriftBlocks`, `RoamShambleSpeedVariation`, `LostTargetFollowThroughSeconds`, `LostTargetTurnSeconds`, `LostTargetTurnAngleDegrees`, `LostTargetFollowThroughDistanceBlocks`, `SiegeRepathDelaySeconds`, `CorpseSmallHides`
@@ -1812,7 +1819,7 @@ Ground-storage patch:
     "Beani"
   ],
   "description": "Unified zombie survival with zone spawning, dormant populations, migration, settlements, infection, and seventh-night hordes.",
-  "version": "2.10.0",
+  "version": "2.10.1",
   "side": "Universal",
   "requiredOnClient": true,
   "requiredOnServer": true,

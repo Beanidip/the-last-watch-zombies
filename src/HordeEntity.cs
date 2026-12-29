@@ -96,7 +96,13 @@ public sealed class HordeZombie : Zombie
         WatchedAttributes.SetInt(MembersKey, members);
         WatchedAttributes.SetInt(AliveKey, members);
         WatchedAttributes.SetFloat(MaxHealthKey, maxHealth);
+        StopHealing();
     }
+
+    // The engine heals every creature a little (much faster while players sleep).
+    // Fallen bodies do not come back, so the healed health would make the ones
+    // still standing tougher than ten zombies ever were.
+    void StopHealing() => WatchedAttributes.SetFloat("regenSpeed", 0);
 
     public override void OnEntitySpawn()
     {
@@ -122,6 +128,7 @@ public sealed class HordeZombie : Zombie
         // take the size and health from the settings. Saved hordes already
         // carry their members and are left alone.
         if (!WatchedAttributes.HasAttribute(MembersKey)) PrepareMembers(C.HordeEntityMembers, C.HordeEntityHealth);
+        else StopHealing(); // saved before 2.10.1
         ApplySelectionBox();
     }
 
@@ -134,6 +141,10 @@ public sealed class HordeZombie : Zombie
     protected override float VariantSpeedMultiplier => C.HordeEntitySpeedMultiplier;
     protected override float MeleeDamage() => HordeEntityRules.MeleeDamage(MembersAlive, C);
     protected override double MeleeReachSquared => HordeEntityRules.MeleeReach * HordeEntityRules.MeleeReach;
+    // Middle first, then just inside its own shoulders: it widens doorways and
+    // tunnels it does not fit through.
+    static readonly double[] CrowdLanes = [0, -(HordeEntityRules.FitRadius - .05), HordeEntityRules.FitRadius - .05];
+    protected override double[] SiegeLanes => CrowdLanes;
     // It always presses like a horde-night zombie (owner decision).
     protected override double StrikeChance => C.HordeBlockBreakChance;
 
@@ -291,7 +302,7 @@ public partial class SeventhNightSystem
                 var feet = new BlockPos(x, (int)Math.Floor(origin.Y) + dy, z, dimension);
                 if (world.BlockAccessor.GetChunkAtBlockPos(feet.DownCopy()) == null ||
                     !world.BlockAccessor.GetBlock(feet.DownCopy()).SideSolid[BlockFacing.UP.Index]) continue;
-                var point = new Vec3d(x + .5, feet.Y, z + .5);
+                var point = new Vec3d(x + .5, feet.Y + (GroundCover(feet) ?? 0), z + .5);
                 if (Settings.ProtectClaims && (world.Claims.Get(feet)?.Length ?? 0) > 0) continue;
                 if (SpawnHorde(point, dimension, Settings.HordeEntityMembers)) return true;
             }

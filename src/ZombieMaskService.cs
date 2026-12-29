@@ -26,16 +26,24 @@ public sealed class ZombieMaskService
         if (player?.InventoryManager == null) return null;
         foreach (var inventory in player.InventoryManager.Inventories.Values)
         {
-            if (inventory == null) continue;
-            string cls = inventory.ClassName?.ToLowerInvariant() ?? "";
-            if (!(cls.Contains("character") || cls.Contains("equipment") || cls.Contains("wearable"))) continue;
+            if (!HoldsWornItems(inventory)) continue;
             foreach (var slot in inventory)
             {
-                string code = slot?.Itemstack?.Collectible?.Code?.ToString();
-                if (IsVanillaFuneralMask(code)) return slot;
+                var code = slot?.Itemstack?.Collectible?.Code;
+                // Every chasing zombie asks this many times a second: the full code
+                // is only put together for something that can be a mask.
+                if (code?.Path?.StartsWith("clothes-face-funeralmask", StringComparison.OrdinalIgnoreCase) == true &&
+                    IsVanillaFuneralMask(code.ToString())) return slot;
             }
         }
         return null;
+    }
+    internal static bool HoldsWornItems(IInventory inventory)
+    {
+        string cls = inventory?.ClassName;
+        return cls != null && (cls.Contains("character", StringComparison.OrdinalIgnoreCase) ||
+            cls.Contains("equipment", StringComparison.OrdinalIgnoreCase) ||
+            cls.Contains("wearable", StringComparison.OrdinalIgnoreCase));
     }
 
     static bool HasUsableMask(ItemSlot slot)
@@ -101,7 +109,7 @@ public sealed class ZombieMaskService
 
     public void Forget(string uid) => wearing.Remove(uid);
 
-    // Both client and server must agree on base durability for the vanilla items.
+    // Server only, before it packs the item types it sends to the clients.
     public static void SetMaskDurabilities(ICoreAPI api, int firstDurability, int otherDurability)
     {
         for (int i = 1; i <= 8; i++)

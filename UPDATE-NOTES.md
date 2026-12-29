@@ -1,3 +1,21 @@
+# 2.10.1 — fixes from a code review
+- **Works in Exploration worlds** and any other world with a monster grace timer.
+  Before, the mod failed to start there.
+- **Winter is no longer safe.** Zombies rise and arrive with hordes in deep snow too.
+- **Zombies attack the wall, not your path.** From a stone path or farmland they used
+  to dig up the ground or do nothing.
+- **Your things survive a crash.** If the server dies right after someone kills your
+  survivor zombie, the body comes back with everything on it.
+- **Zombies stand around less.** They find their way over uneven ground, and stop
+  pushing against corners and low beams.
+- **A narrow open doorway no longer stops the big crowd.** It breaks the sides to get
+  through. Land claims still protect your walls.
+- **Hordes remember.** Kills and defenders survive a restart, and starting a horde
+  by hand on a horde night counts once.
+- **Eye bandages work in every world**, not only where their item number matched.
+- Creative time pauses an infection.
+- Admins: `/zombiemap` works with the minimap on.
+
 # 2.10.0 — fair play, held ground, busy servers (unreleased)
 **Back up your world first.** Worlds from every older version load, but a world
 saved by 2.10 will not open in 2.9 or older.

@@ -62,12 +62,14 @@ public partial class SeventhNightSystem
     }
     public bool CanFitVariant(Vec3d pos, int dimension, double radius, double height = 1.85)
     {
+        int feet = (int)Math.Floor(pos.Y);
         for (int x = (int)Math.Floor(pos.X - radius); x <= (int)Math.Floor(pos.X + radius); x++)
         for (int z = (int)Math.Floor(pos.Z - radius); z <= (int)Math.Floor(pos.Z + radius); z++)
-        for (int y = (int)Math.Floor(pos.Y); y <= (int)Math.Floor(pos.Y + height - .01); y++)
+        for (int y = feet; y <= (int)Math.Floor(pos.Y + height - .01); y++)
         {
             var block = new BlockPos(x, y, z, dimension);
-            if (Server.World.BlockAccessor.GetChunkAtBlockPos(block) == null || !IsClearSpawnSpace(block)) return false;
+            if (Server.World.BlockAccessor.GetChunkAtBlockPos(block) == null ||
+                !(y == feet ? GroundCover(block) != null : IsClearSpawnSpace(block))) return false;
         }
         return true;
     }
@@ -93,7 +95,7 @@ public partial class SeventhNightSystem
                 var feet = new BlockPos(x, (int)Math.Floor(origin.Y) + dy, z, dimension);
                 if (world.BlockAccessor.GetChunkAtBlockPos(feet.DownCopy()) == null ||
                     !world.BlockAccessor.GetBlock(feet.DownCopy()).SideSolid[BlockFacing.UP.Index]) continue;
-                var point = new Vec3d(x + .5, feet.Y, z + .5);
+                var point = new Vec3d(x + .5, feet.Y + (GroundCover(feet) ?? 0), z + .5);
                 if (!CanFitVariant(point, dimension, kind == ZombieVariant.Bloater ? .48 : .33,
                         ZombieVariantRules.Height(kind)) ||
                     (Settings.ProtectClaims && (world.Claims.Get(feet)?.Length ?? 0) > 0) ||

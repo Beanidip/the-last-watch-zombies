@@ -53,8 +53,7 @@ before any release.
 2. Decide on `DetectionRange` minimum clamp (32).
 3. ✅ Never-called `Upgrade*` routines removed. Policy for future default
    changes: versioned marker + explicit migration, as `MigrateCorpseDrops` does.
-4. Client durability sync for funeral masks (KI#15) — e.g. send server values
-   via a small network channel or watched config.
+4. ✅ Client durability of funeral masks (KI#15): sent with the item types (2.10.1).
 5. Generate `CONFIG-REFERENCE.md` from the same tool or retire it in favour of
    `docs/CONFIGURATION.md`.
 

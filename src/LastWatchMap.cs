@@ -27,6 +27,7 @@ public sealed class LastWatchMapLayer : MapLayer
     {
         public LastWatchZones.ZoneView[] Zones = Array.Empty<LastWatchZones.ZoneView>();
         public ZonePinRecord[] Pins = Array.Empty<ZonePinRecord>();
+        public bool Hidden; // the admin switched the overlay off (2.10.1)
     }
     // Pin tint for one zone: Safe wins (green), else Epicenter (red), else Threat (orange).
     // `center` is true when an Epicenter pin's own centre zone is this zone.
@@ -53,6 +54,24 @@ public sealed class LastWatchMapLayer : MapLayer
         return true;
     }
     public static bool IsEnabledFor(string uid) => optedInAdmins.Contains(uid);
+    // The game reports a map as opened only when neither the map nor the minimap
+    // was showing, so with the minimap on, pressing M never asks for a snapshot.
+    // Switching the overlay sends one at once, and looking around refreshes it.
+    const long RefreshMs = 10000;
+    readonly Dictionary<string, long> lastSentMs = new();
+    internal bool RefreshDue(string uid, long now) =>
+        !lastSentMs.TryGetValue(uid, out long sent) || now - sent >= RefreshMs;
+    public static bool ToggleAndShow(ICoreServerAPI api, IServerPlayer player)
+    {
+        bool enabled = ToggleFor(player.PlayerUID);
+        api.ModLoader.GetModSystem<WorldMapManager>()?.MapLayers.OfType<LastWatchMapLayer>().FirstOrDefault()?.Show(player, enabled);
+        return enabled;
+    }
+    void Show(IServerPlayer player, bool enabled)
+    {
+        if (enabled) SendSnapshot(player);
+        else Send(player, new MapSnapshot { Hidden = true });
+    }
     ICoreServerAPI sapi;
     bool authorized;
     const int ZoneBlocks=3*GlobalConstants.ChunkSize;
@@ -74,21 +93,29 @@ public sealed class LastWatchMapLayer : MapLayer
     public override void OnMapOpenedServer(IServerPlayer player)
     {
         if (player.HasPrivilege("controlserver") && IsEnabledFor(player.PlayerUID))
-            SendSnapshot(player); // exactly one snapshot per map open
+            SendSnapshot(player);
     }
     public override void OnMapClosedServer(IServerPlayer player) { }
-    public override void OnViewChangedServer(IServerPlayer player,int x1,int z1,int x2,int z2) { }
+    public override void OnViewChangedServer(IServerPlayer player,int x1,int z1,int x2,int z2)
+    {
+        if (IsEnabledFor(player.PlayerUID) && RefreshDue(player.PlayerUID, sapi.World.ElapsedMilliseconds))
+            SendSnapshot(player);
+    }
     void SendSnapshot(IServerPlayer player)
     {
         if(!player.HasPrivilege("controlserver") || !IsEnabledFor(player.PlayerUID)) return;
         var zones=sapi.ModLoader.GetModSystem<LastWatchZones>();
         if(zones==null) return;
+        lastSentMs[player.PlayerUID]=sapi.World.ElapsedMilliseconds;
         // Only nonempty, modified, fortified or infested zones are transmitted;
         // all other white squares are drawn by the client as an empty grid.
         using var timing = sapi.ModLoader.GetModSystem<SeventhNightSystem>().Profiler.Measure("map.snapshot");
         var snapshot=zones.SnapshotAll().Where(z=>z.ActiveZombies>0||z.Dormant>0||
             z.Paths>0||z.Deaths>0||z.Bells>0||z.Strongholds>0||z.BurningBonfires>0||z.AmbientAdded>0||z.Settlement).Take(10000).ToArray();
-        var payload=new MapSnapshot{Zones=snapshot,Pins=zones.Pins.ToArray()};
+        Send(player,new MapSnapshot{Zones=snapshot,Pins=zones.Pins.ToArray()});
+    }
+    void Send(IServerPlayer player,MapSnapshot payload)
+    {
         mapSink.SendMapDataToClient(this,player,Encoding.UTF8.GetBytes(JsonConvert.SerializeObject(payload)));
     }
     public override void OnMapOpenedClient() { authorized=false;cells.Clear();pinList.Clear(); }
@@ -103,7 +130,7 @@ public sealed class LastWatchMapLayer : MapLayer
             if (c != null) cells[new WatchZone(c.Dimension,c.X,c.Z)]=c;
         foreach(var pin in snap?.Pins??Array.Empty<ZonePinRecord>())
             if (pin != null) pinList.Add(pin);
-        authorized=true;
+        authorized=snap?.Hidden!=true;
     }
     public override void Render(GuiElementMap mapElem,float dt)
     {
@@ -198,14 +225,14 @@ public sealed class LastWatchMapLayer : MapLayer
     }
     public override void OnMouseMoveClient(MouseEvent args,GuiElementMap mapElem,StringBuilder hoverText)
     {
-        if (!authorized || api is not ICoreClientAPI capi) return;
+        if (!Active || !authorized || api is not ICoreClientAPI capi) return;
         var view=new Vec2f((float)(args.X-mapElem.Bounds.absX),(float)(args.Y-mapElem.Bounds.absY));
         var pos=new Vec3d();
         mapElem.TranslateViewPosToWorldPos(view,ref pos);
         var zone=WatchZone.FromBlock((int)Math.Floor(pos.X),(int)Math.Floor(pos.Z),
             capi.World.Player.Entity.Pos.Dimension);
         cells.TryGetValue(zone,out var d);
-        hoverText.Append($"\n[Last Watch] zone {zone.X},{zone.Z} — active loaded zombies {d?.ActiveZombies??0}, dormant population {d?.Dormant??0} (map-open snapshot)"+
+        hoverText.Append($"\n[Last Watch] zone {zone.X},{zone.Z} — active loaded zombies {d?.ActiveZombies??0}, dormant population {d?.Dormant??0} (last snapshot)"+
             $"\nAmbient population added today {d?.AmbientAdded??0} (newly created only)" +
             $"\nStone paths {d?.Paths??0}; deaths {d?.Deaths??0}; " +
             $"bells {d?.Bells??0}; strongholds {d?.Strongholds??0}" +
