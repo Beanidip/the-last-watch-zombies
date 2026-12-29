@@ -62,7 +62,7 @@ inventory.
 1. **Back up your world and `ModConfig` folder.**
 2. Remove older `seventhnightzombies_*.zip`, `thelastwatch_*.zip` and
    `thelastwatchzombies_*.zip` from `Mods`.
-3. Put `thelastwatchzombies_2.0.10.zip` in `Mods` on the server **and** on every client.
+3. Put `thelastwatchzombies_2.10.1.zip` in `Mods` on the server **and** on every client.
 4. Start the server. It writes
    `ModConfig/thelastwatchzombiesconfigmain.json` and `…configadvanced.json`.
    `QUICKSTART.md` (also inside the mod ZIP) lists the commands and the most
@@ -90,7 +90,7 @@ dotnet run --project tests/Regression.csproj -c Release -p:VintageStoryPath=$PWD
 .\TEST-WINDOWS.ps1  -GamePath "$env:APPDATA\Vintagestory"
 ```
 
-Output: `dist/thelastwatchzombies_2.0.10.zip`. Details are in
+Output: `dist/thelastwatchzombies_2.10.1.zip`. Details are in
 [`docs/TESTING.md`](docs/TESTING.md).
 
 ## Repository map
