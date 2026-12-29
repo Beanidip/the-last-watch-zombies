@@ -1,4 +1,4 @@
-# 2.10.1 — fixes from a code review (unreleased)
+# 2.10.1 — fixes from a code review
 - **Works in Exploration worlds** and any other world with a monster grace timer.
   Before, the mod failed to start there.
 - **Winter is no longer safe.** Zombies rise and arrive with hordes in deep snow too.

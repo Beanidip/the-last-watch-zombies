@@ -4,7 +4,7 @@ A persistent zombie apocalypse overhaul for **Vintage Story 1.22.7**, featuring
 migration, infection, sieges, settlement ecology and recurring seventh-night
 hordes.
 
-**Author:** Beani · **Version:** 2.0.10 (unreleased) · **Mod ID:** `seventhnightzombies`
+**Author:** Beani · **Version:** 2.10.1 · **Mod ID:** `seventhnightzombies`
 (kept from the original Seventh Night Zombies mod so existing worlds keep their
 items and entities) · **Side:** required on server and clients.
 
