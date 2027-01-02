@@ -4,7 +4,7 @@ A persistent zombie apocalypse overhaul for **Vintage Story 1.22.7**, featuring
 migration, infection, sieges, settlement ecology and recurring seventh-night
 hordes.
 
-**Author:** Beani · **Version:** 2.10.1 · **Mod ID:** `seventhnightzombies`
+**Author:** Beani · **Version:** 2.11.0 · **Mod ID:** `seventhnightzombies`
 (kept from the original Seventh Night Zombies mod so existing worlds keep their
 items and entities) · **Side:** required on server and clients.
 
@@ -62,7 +62,7 @@ inventory.
 1. **Back up your world and `ModConfig` folder.**
 2. Remove older `seventhnightzombies_*.zip`, `thelastwatch_*.zip` and
    `thelastwatchzombies_*.zip` from `Mods`.
-3. Put `thelastwatchzombies_2.10.1.zip` in `Mods` on the server **and** on every client.
+3. Put `thelastwatchzombies_2.11.0.zip` in `Mods` on the server **and** on every client.
 4. Start the server. It writes
    `ModConfig/thelastwatchzombiesconfigmain.json` and `…configadvanced.json`.
    `QUICKSTART.md` (also inside the mod ZIP) lists the commands and the most
@@ -90,7 +90,7 @@ dotnet run --project tests/Regression.csproj -c Release -p:VintageStoryPath=$PWD
 .\TEST-WINDOWS.ps1  -GamePath "$env:APPDATA\Vintagestory"
 ```
 
-Output: `dist/thelastwatchzombies_2.10.1.zip`. Details are in
+Output: `dist/thelastwatchzombies_2.11.0.zip`. Details are in
 [`docs/TESTING.md`](docs/TESTING.md).
 
 ## Repository map

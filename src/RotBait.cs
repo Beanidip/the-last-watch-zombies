@@ -238,7 +238,7 @@ public partial class Zombie
         if (atPile)
         {
             StopNavigation(); SetWalking(false);
-            if (rotBaitSystem.TryEat(World,rotBaitTarget)) AnimManager.StartAnimation("attack");
+            if (rotBaitSystem.TryEat(World,rotBaitTarget)) AnimManager.StartAnimation(Properties.Client.AnimationsByMetaCode.ContainsKey(ZombieAttacks.Bite) ? ZombieAttacks.Bite : ZombieAttacks.Default);
             if (!rotBaitSystem.Available(World,rotBaitTarget)) { ReleaseRotBait(); return false; }
             return true;
         }

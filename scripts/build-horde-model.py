@@ -14,7 +14,8 @@ To make one entity read as a shambling crowd:
     unison;
   * each wrapper gets a slow sway (small forward/back and sideways drift and
     a turn), a slightly different facing and a small lean;
-  * only the front bodies (and B01) swing in the attack animation;
+  * only the front bodies (and B01) swing in the attack animations, each with
+    a different one of the zombie's attacks;
   * die is unchanged (the last body standing is the corpse).
 
 Creatures face -X in Vintage Story; offsets below are in model units (1/16
@@ -36,7 +37,7 @@ OUT = ROOT / "assets/seventhnightzombies/shapes/entity/horde.json"
 # (dx, dz) per body in model units, ordered centre-out: B01 falls last.
 LAYOUT = [(0, 0), (12, 1), (-9, -9), (-8, 10), (7, -11), (6, 12),
           (-15, 1), (-1, -20), (1, 21), (17, -17)]
-FRONT = {1, 3, 4, 7}            # bodies that swing when the horde attacks
+FRONT = [1, 3, 4, 7]            # bodies that swing when the horde attacks
 CYCLE_FRAMES = 100              # idle and walk length after repeating cycles
 SEED = 20261217
 
@@ -124,16 +125,25 @@ def main():
             "sway": rng.uniform(0, 2 * math.pi), "swayX": rng.uniform(.6, 1.4),
             "swayZ": rng.uniform(.8, 1.8), "turn": rng.uniform(5, 12)})
 
+    attacks = [a for a in src["animations"] if a["code"].startswith("attack")]
+    attack_frames = max(a["quantityframes"] for a in attacks)
     anims = []
     for anim in src["animations"]:
         code = anim["code"]
+        attacking = anim in attacks
         looping = code in ("idle", "walk")
         base = lengthen(anim) if looping else copy.deepcopy(anim["keyframes"])
-        q = CYCLE_FRAMES if looping else anim["quantityframes"]
+        q = CYCLE_FRAMES if looping else attack_frames if attacking else anim["quantityframes"]
         merged = {}
         for i, p in enumerate(params, start=1):
-            if code == "attack" and i not in FRONT:
-                continue
+            if attacking:
+                if i not in FRONT:
+                    continue
+                own = attacks[(attacks.index(anim) + FRONT.index(i)) % len(attacks)]
+                base = copy.deepcopy(own["keyframes"])
+                # A shorter attack holds its last pose until the longest one ends.
+                if base[-1]["frame"] < q - 1:
+                    base.append({"frame": q - 1, "elements": copy.deepcopy(base[-1]["elements"])})
             shift = p["walkShift"] if code == "walk" else p["idleShift"] if code == "idle" else 0
             for kf in base:
                 frame = (kf["frame"] + shift) % q

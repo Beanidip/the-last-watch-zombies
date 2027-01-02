@@ -734,7 +734,7 @@ public partial class Zombie : EntityAgent
             if (attack <= 0)
             {
                 attack = C.AttackCooldownSeconds;
-                AnimManager.StartAnimation("attack");
+                PlayAttack();
                 var health = target.GetBehavior<EntityBehaviorHealth>();
                 float before = health?.Health ?? 0;
                 bool received = target.ReceiveDamage(new DamageSource {
@@ -848,6 +848,17 @@ public partial class Zombie : EntityAgent
         int x = (int)Math.Floor(goal.X), y = (int)Math.Floor(goal.Y - offset), z = (int)Math.Floor(goal.Z);
         if (StandingRoom.Find(World.BlockAccessor, x, y, z, Pos.Dimension, up, down) is not int found) return null;
         return found == y ? goal.Clone() : new Vec3d(goal.X, found + offset, goal.Z);
+    }
+
+    string lastAttack;
+
+    // A different blow from the last one. Bodies without the extra attacks (a
+    // survivor zombie wears the game's own player model) keep their single one.
+    internal void PlayAttack()
+    {
+        var defined = Properties.Client.AnimationsByMetaCode;
+        lastAttack = ZombieAttacks.Pick(defined.ContainsKey, code => AnimManager.IsAnimationActive(code), lastAttack, World.Rand);
+        AnimManager.StartAnimation(lastAttack);
     }
 
     void SetWalking(bool walking)

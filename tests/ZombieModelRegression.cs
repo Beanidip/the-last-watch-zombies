@@ -116,7 +116,7 @@ public static class ZombieModelRegression
         // ---- the engine can load and prepare the shape
         Shape shape = null;
         try { shape = JsonUtil.FromString<Shape>(json); } catch (Exception e) { warnings.Add(e.Message); }
-        check(shape?.Elements?.Length > 0 && shape.Animations?.Length == 4, "zombie model: shape deserializes with elements and 4 animations");
+        check(shape?.Elements?.Length > 0 && shape.Animations?.Length == 7, "zombie model: shape deserializes with elements and 7 animations");
         shape.InitForAnimations(logger, "seventhnightzombies:entity/zombie");
         check(warnings.Count == 0, "zombie model: InitForAnimations reports no missing elements (" + string.Join("; ", warnings) + ")");
 
@@ -131,7 +131,7 @@ public static class ZombieModelRegression
                 foreach (var el in kf.Elements.Keys)
                     check(names.Contains(el), $"zombie model: {a.Code} keyframe element {el} exists");
 
-        // ---- 2.2.2: the owner kept the original 2.0.9 body and animations and
+        // ---- 2.2.2: the owner kept the original 2.0.9 body (and, until 2.11, its animations) and
         // only took the new face and clothes texture. No hat, no beard.
         check(!names.Any(n => n.Contains("Hat", StringComparison.Ordinal)), "zombie model: no hat");
         check(!names.Any(n => n.Contains("Beard", StringComparison.Ordinal)) && !json.Contains("Beard", StringComparison.Ordinal),
@@ -213,7 +213,7 @@ public static class ZombieModelRegression
             var on = active.ToDictionary(k => k, k => metas[k]);
             try
             {
-                // 180 frames: the 2.0.9 death animation is 120 frames long and holds its last pose
+                // 180 frames: the death animation is 100 frames long and holds its last pose
                 for (int i = 0; i < 180; i++) animator.OnFrame(on, 1 / 30f);
                 foreach (var n in names)
                     finite &= animator.GetPosebyName(n)?.AnimModelMatrix?.All(float.IsFinite) == true;
@@ -306,7 +306,8 @@ public static class ZombieModelRegression
         check(idleLow > -0.03 && idleLow < 0.03, $"standing: shoes rest on the ground, nothing sinks in (lowest point {idleLow:0.000})");
 
         Frames("idle", "walk");
-        Frames("idle", "walk", "attack");
+        // A third of a second in: the chop has come down in front.
+        animator.OnFrame(new() { ["idle"] = metas["idle"], ["attack"] = metas["attack"] }, .3f);
         var hit = At(animator.GetPosebyName("LowerArmR"), Sz("LowerArmR")[0] / 2, 0, Sz("LowerArmR")[2] / 2);
         check(hit.X < shoulders["R"].X - 0.1, $"attack swings the right arm in front of the zombie (-X) (hand x {hit.X:0.00}, shoulder x {shoulders["R"].X:0.00})");
         Frames("die");

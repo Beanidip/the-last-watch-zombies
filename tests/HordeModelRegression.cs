@@ -49,8 +49,8 @@ public static class HordeModelRegression
 
         // ---- loads, and every keyframe element exists
         var shape = Load();
-        check(shape?.Elements?.Length == HordeEntityRules.ModelBodies && shape.Animations?.Length == 4,
-            "horde model: shape deserializes with 10 root bodies and 4 animations");
+        check(shape?.Elements?.Length == HordeEntityRules.ModelBodies && shape.Animations?.Length == 7,
+            "horde model: shape deserializes with 10 root bodies and 7 animations");
         shape.InitForAnimations(logger, shapeName, "head");
         check(warnings.Count == 0, "horde model: InitForAnimations reports nothing missing (" + string.Join("; ", warnings) + ")");
         check(!json.Contains("trader", StringComparison.OrdinalIgnoreCase), "horde model: no 'trader' anywhere (trader-named shapes are prey)");
@@ -100,6 +100,14 @@ public static class HordeModelRegression
             .SelectMany(k => k.Elements.Keys).Select(n => n.Split('_')[0]).Distinct().OrderBy(n => n).ToArray();
         check(attackers.Length is >= 2 and <= 4 && attackers.Contains("B01"),
             "horde model: only a few front bodies swing when it attacks (" + string.Join(",", attackers) + ")");
+        foreach (var code in ZombieAttacks.Codes)
+        {
+            var strike = shape.Animations.First(a => a.Code == code);
+            var poses = attackers.Select(b => string.Join("|", strike.KeyFrames.Where(k => k.Elements.ContainsKey(b + "_UpperArmR"))
+                .Select(k => k.Frame + ":" + k.Elements[b + "_UpperArmR"].RotationZ))).Distinct().Count();
+            check(poses == attackers.Length && strike.KeyFrames[^1].Frame == strike.QuantityFrames - 1,
+                $"horde model: in {code} every front body strikes its own way ({poses})");
+        }
 
         // ---- animate everything in the engine's animator
         var metas = new Dictionary<string, AnimationMetaData>

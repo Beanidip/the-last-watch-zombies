@@ -1,3 +1,9 @@
+# 2.11.0 — new zombie animations (unreleased)
+- **Zombies shamble.** They limp, drag the left leg and let the head hang.
+- **Four attacks:** a chop, a swipe, a two-handed grab and a bite. They do the same damage.
+- **A new death:** the knees give way, the zombie kneels for a moment, then falls on its face.
+- Survivor zombies look and move as before.
+
 # 2.10.1 — fixes from a code review
 - **Works in Exploration worlds** and any other world with a monster grace timer.
   Before, the mod failed to start there.

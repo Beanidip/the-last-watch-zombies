@@ -45,6 +45,7 @@ Non-ModSystem services owned by `SeventhNightSystem`:
 | `StandaloneConfigStorage` | `src/StandaloneConfigStorage.cs` | Splits `Config` into main/advanced ModConfig JSON; retired keys |
 | `AdminConfiguration` | `src/AdminConfiguration.cs` | `/zombieconfig`, `/zombiediagnostics` (validate, save, and apply live via `ApplyLive`) |
 | `WorkBudget`, `WorkProfiler` | `src/WorkBudget.cs` | Shared per-second budgets for AI scans/routes; optional timing counters |
+| `ZombieAttacks` | `src/ZombieAttacks.cs` | Which attack animation a blow plays (2.11) |
 | `StandingRoom` | `src/StandingRoom.cs` | Nearest place to stand in a column; route goals are snapped to it (2.10.1) |
 | `SpawnRetryBackoff` | `src/SpawnRetryBackoff.cs` | Per-zone 15/30/60 s backoff after repeated placement failures |
 | `ZombieMaskService` | `src/ZombieMaskService.cs` | Funeral-mask camouflage + durability drain |
