@@ -178,6 +178,7 @@ VariantRegression.RunTurned(Check);
 WeatherRegression.Run(Check);
 ReleaseBlockerRegression.Run(Check);
 ZombieModelRegression.Run(Check);
+ZombieAnimationRegression.Run(Check);
 HordeModelRegression.Run(Check);
 VariantModelRegression.Run(Check);
 SafetyRegression.Run(Check);

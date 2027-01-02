@@ -4,6 +4,26 @@ All notable changes to The Last Watch Zombies. Gameplay versions follow
 `modinfo.json`. Repository-only changes (docs, tooling, CI) are listed under
 the version they were made against and do not change the packaged gameplay.
 
+## [2.11.0] — unreleased (branch `claude/zombie-animations`)
+New animations for every zombie that wears the mod's own bodies. Damage, reach, attack
+timing and movement speed are unchanged.
+### Changed: animations
+- **A shamble instead of a walk.** The right leg steps, the left one drags along the
+  ground. The body lurches over the bad leg, the right arm gropes ahead, the left one
+  dangles and the head hangs to one side. The Bloater rocks more with shorter steps.
+  The cycle plays a little faster (0.75, Alphas 1.0, was 0.65), which
+  cuts foot sliding at roaming speed. Chasing zombies still slide, as before.
+- **Four attacks instead of one:** overhead chop, left swipe, two-handed grab and bite.
+  A zombie never uses the same one twice running. In the horde each
+  front body strikes its own way. Zombies eat Rot Concentrate with the bite.
+- **A new death.** The blow throws the chest back, the knees give, the zombie kneels for
+  a moment, then falls on its face and twitches once. It takes 3.3 s (was 4).
+- Survivor zombies use the game's own player model and keep its animations.
+### Tooling
+- `scripts/build-zombie-animations.py` writes the animations into the zombie and the four
+  special bodies, fitted to each one's proportions. CI checks that they match.
+- 3,882 regression assertions. Not run on a server or in a game client.
+
 ## [2.10.1] — unreleased (branch `claude/project-thread-vhbos4`)
 A code review of 2.10.0 against the decompiled 1.22.7 engine. No new features.
 ### Fixed: worlds and saves

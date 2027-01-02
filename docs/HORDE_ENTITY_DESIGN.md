@@ -64,7 +64,8 @@ ten separate zombies.
     inside the clump, so the crowd seems to jostle and shamble rather than
     slide as a block;
   - each body stands at its own angle and lean;
-  - when the horde attacks, only the front bodies (B01, B03, B04, B07) swing.
+  - when the horde attacks, only the front bodies (B01, B03, B04, B07) swing,
+    each with a different one of the four attacks (2.11).
   All of this is animation on the players' screens: the server still runs
   one creature, one AI and one path.
 - **Removing fallen bodies** uses the engine's own hook (checked in 1.22.7

@@ -6,6 +6,7 @@ code, never observed in a running game by this audit; **Partial / inert** =
 code or setting exists but has no effect. "Brief" refers to the onboarding
 mission description; deviations from it are called out.
 
+> **2.11.0** gives the zombies a new walk, four attacks and a new death.
 > **2.10.1** fixes bugs found in a code review; no new features (`CHANGELOG.md`).
 >
 > **2.10.0** adds held ground, growing hordes, cover and sprint detection, day
@@ -24,13 +25,16 @@ mission description; deviations from it are called out.
 | Bloater | `bloater` | 40 | 0.7 | on real death: +32 rot, 4 poison damage + 0.5 HP/s for 10 s to Survival players within 4 blocks with clear line; never on expiry; strips 30 reinforcement within 3 blocks (owners kept, never breaks blocks, 2.1) | Implemented (untested in game) |
 
 * **Look (2.3):** Grabber, Hive Zombie, Screamer and Bloater have their own
-  2.0.9 bodies and animations again (long body and arms, beehive head, long
+  2.0.9 bodies again (long body and arms, beehive head, long
   neck, wide torso); normal and Alpha share the 2.0.9 zombie body. All wear
   the new face and clothes texture painted by `scripts/build-zombie-model.py`
   (mapped onto the special bodies by `scripts/build-variant-models.py`), each
   in its own colour:
   normal grey-green, Grabber cool green, Hive straw yellow, Screamer mauve,
   Bloater sickly olive, Alpha near-black with red eyes. There is no runtime tint.
+* **Movement (2.11, untested in game):** limping walk with a dragged left leg, four attacks
+  picked at random without repeats, and a death that goes down on the knees first
+  (`scripts/build-zombie-animations.py`). Survivor zombies keep the vanilla player's.
 * Variant roll for every natural spawn (ambient, horde, dormant
   reactivation, `/snspawn`): Grabber 4%, Hive 2%, Screamer 1%, Bloater 3%,
   Alpha 1% (2.9.1, `AlphaSpawnChance`), otherwise normal. Alphas also come from

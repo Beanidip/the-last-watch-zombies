@@ -67,6 +67,24 @@
         "weight": 8
       },
       {
+        "code": "attackleft",
+        "animation": "attackleft",
+        "blendMode": "Add",
+        "weight": 8
+      },
+      {
+        "code": "attackgrab",
+        "animation": "attackgrab",
+        "blendMode": "Add",
+        "weight": 8
+      },
+      {
+        "code": "attackbite",
+        "animation": "attackbite",
+        "blendMode": "Add",
+        "weight": 8
+      },
+      {
         "code": "die",
         "animation": "die",
         "blendMode": "Average",

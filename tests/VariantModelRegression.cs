@@ -5,7 +5,7 @@ using Vintagestory.API.MathTools;
 using Vintagestory.API.Util;
 
 // 2.3: Grabber, Hive Zombie, Screamer and Bloater are back on their own 2.0.9
-// bodies and animations, wearing the new zombie face and clothes in their own
+// bodies, wearing the new zombie face and clothes in their own
 // colours (scripts/build-variant-models.py). Loaded and animated with the
 // engine's own Shape and ServerAnimator code.
 public static class VariantModelRegression
@@ -71,7 +71,7 @@ public static class VariantModelRegression
             string json = File.ReadAllText(path);
             var raw = JObject.Parse(json);
 
-            // ---- the original 2.0.9 geometry and animations (build-variant-models.py --check guards them)
+            // ---- the original 2.0.9 geometry (build-variant-models.py --check guards them)
             var els = Walk((JArray)raw["elements"]).ToList();
             var names = els.Select(e => (string)e["name"]).ToHashSet();
             check(bodyParts.All(names.Contains), $"{code}: keeps every zombie body part");
@@ -118,7 +118,7 @@ public static class VariantModelRegression
             var logger = Fake.Make<ILogger>((m, a) => { if (m.Name is "Warning" or "Error") warnings.Add(m.Name + ": " + a[0]); return null; });
             Shape shape = null;
             try { shape = JsonUtil.FromString<Shape>(json); } catch (Exception e) { warnings.Add(e.Message); }
-            check(shape?.Animations?.Length == 4, $"{code}: model deserializes with 4 animations");
+            check(shape?.Animations?.Length == 7, $"{code}: model deserializes with 7 animations");
             if (shape == null) continue;
             shape.InitForAnimations(logger, "seventhnightzombies:entity/" + code, "head");
             check(warnings.Count == 0, $"{code}: engine loads it without warnings ({string.Join("; ", warnings)})");

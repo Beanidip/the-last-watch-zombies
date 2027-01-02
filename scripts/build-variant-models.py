@@ -4,7 +4,7 @@
   python3 -I scripts/build-variant-models.py [--check] [--from-baseline]
 
 Grabber, Hive Zombie, Screamer and Bloater keep their original 2.0.9 shapes
-and animations (assets/seventhnightzombies/shapes/entity/<variant>.json):
+(assets/seventhnightzombies/shapes/entity/<variant>.json):
 the Grabber's long body and arms, the Hive Zombie's beehive (skep) head, the
 Screamer's long neck and the Bloater's wide torso. Every body part that the
 zombie model also has gets the zombie model's faces (texture "#zombie" and
@@ -15,10 +15,12 @@ texture. Parts only the variant has (the skep) keep their own textures.
 Each type's colour comes from its entity file (zombie-grabber.png, ...),
 painted by scripts/build-zombie-model.py.
 
-Geometry and animations are never changed, so running this again on its own
+Geometry and animations are never changed here (the walk, attacks and death come
+from scripts/build-zombie-animations.py), so running this again on its own
 output gives the same files; --check fails if a file would change.
 --from-baseline first restores each variant shape from the 2.0.9 baseline
-commit (b1f4675) before rewriting its faces.
+commit (b1f4675) before rewriting its faces; run build-zombie-animations.py
+after that, because it also brings the old animations back.
 """
 import copy
 import json
@@ -31,15 +33,6 @@ ROOT = Path(__file__).resolve().parent.parent
 SHAPES = ROOT / "assets/seventhnightzombies/shapes/entity"
 VARIANTS = ["grabber", "hivezombie", "screamer", "bloater"]
 BASELINE = "b1f4675"
-
-# Fixes to the original animations, as absolute values so re-running is a
-# no-op. The 2.0.9 Bloater's wide torso sank about a third of a block into
-# the ground once it had fallen; its final death pose is lifted straight up.
-ANIMATION_FIXES = {
-    "bloater": {"die": {105: {"LowerTorso": {"offsetX": -3.77, "offsetY": 5.39, "offsetZ": -2.99}},
-                        119: {"LowerTorso": {"offsetX": -3.77, "offsetY": 5.39, "offsetZ": -2.99}}}},
-}
-
 
 def load(text):
     try:
@@ -64,11 +57,6 @@ def build(variant, source, zombie):
         # Zombie's head: the beehive is its head).
         if e["name"] in faces and e.get("faces"):
             e["faces"] = copy.deepcopy(faces[e["name"]])
-    for anim in shape.get("animations", []):
-        for frame, elements in ANIMATION_FIXES.get(variant, {}).get(anim.get("code"), {}).items():
-            kf = next(k for k in anim["keyframes"] if k["frame"] == frame)
-            for name, values in elements.items():
-                kf["elements"][name].update(values)
     own = {}
     for e in walk(shape["elements"]):
         for f in e.get("faces", {}).values():
